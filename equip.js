@@ -175,7 +175,9 @@ const WA = {
     const N = 9, tongue = (i, sc, col, cls) => { const p = i / (N - 1), ph = (205 - p * 230) * Math.PI / 180, x = cx + rx * Math.cos(ph), y = cy - ry * Math.sin(ph), h = D * (i % 2 ? 0.3 : 0.4) * sc, a = h * 0.36, rot = (90 - (205 - p * 230)) * 0.6;
       return wf`<g transform="translate(${x} ${y}) rotate(${rot})"><path class="wfl ${cls}" style="animation-delay:${-(i * 0.17) % 0.9}s" d="M0 ${h * 0.25}C${-a * 1.5} ${-h * 0.15} ${-a * 0.9} ${-h * 0.6} ${-a * 0.15} ${-h}C${a * 0.2} ${-h * 0.62} ${a * 1.3} ${-h * 0.45} 0 ${h * 0.25}Z" fill="${col}"/></g>`; };
     const all = (sc, col, cls) => Array.from({ length: N }, (_, i) => tongue(i, sc, col, cls)).join('');
-    return wf`<ellipse cx="${cx}" cy="${by}" rx="${rx * 1.25}" ry="${D * 0.07}" fill="${WC.org}" opacity=".55"/>` + all(1.18, '#FF3B1A', '') + all(0.86, WC.org, 'wfl2') + all(0.5, '#FFD21A', '');
+    /* v2.14 가장 높이 닿는 곳(일렁임 최대 = 세로 1.14배일 때 가운데 큰 혀끝) — 첫 화면 무대가 카드 윗변에 맞춰 줄일 때 쓴다(charanim.js auraFit) */
+    const top = cy - ry - D * 0.4 * 1.18 * (1.25 * 1.14 - 0.25);
+    return wf`<g class="wfit" data-top="${top}" data-by="${by}" style="transform-origin:${cx}px ${by}px"><ellipse cx="${cx}" cy="${by}" rx="${rx * 1.25}" ry="${D * 0.07}" fill="${WC.org}" opacity=".55"/>` + all(1.18, '#FF3B1A', '') + all(0.86, WC.org, 'wfl2') + all(0.5, '#FFD21A', '') + '</g>';
   },
   spark(cx, cy, rx, ry, D) {
     const rays = Array.from({ length: 12 }, (_, i) => wf`<path d="M0 0L${-D * 0.04} ${-D * 0.66}L${D * 0.04} ${-D * 0.66}Z" transform="rotate(${i * 30})" fill="${i % 2 ? WC.gold : WC.rose}" opacity=".55"/>`).join('');

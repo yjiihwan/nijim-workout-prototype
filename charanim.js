@@ -113,10 +113,20 @@ function posePlayHome() {
   aplanTap(wrap);
 }
 
+/* v2.14 첫 화면 무대: 불꽃 아우라가 카드 윗변을 넘으면 넘는 만큼만 발밑 기준으로 줄인다(안 넘는 칸은 손대지 않음).
+   기준 = 일렁임 최대(equip.js fire 의 data-top) + 숨쉬기 최대(aBreath 세로 1.022) 때 윗변 안쪽 AURA_FIT.pad px. 레벨별 크기 차이는 그대로 남는다 */
+const AURA_FIT = { pad: 2, breath: 1.022 };
+function auraFit(wrap) {
+  const card = wrap.closest('.card'), ci = wrap.querySelector('.cimg'), fit = ci && ci.querySelector('.wau .wfit'); if (!card || !fit) return;
+  const H = +fit.ownerSVGElement.getAttribute('viewBox').split(' ')[3], k = ci.offsetHeight / H, top = +fit.dataset.top, by = +fit.dataset.by;
+  const gap = ci.getBoundingClientRect().bottom - card.getBoundingClientRect().top, sc = pad => ((gap - pad) / (k * AURA_FIT.breath) - (H - by)) / (by - top), s = sc(AURA_FIT.pad);
+  if (sc(0.5) < 1 && s > 0) fit.style.scale = s.toFixed(4);   // 실제로 넘는 칸만(반 픽셀 안쪽까지는 넘는 것으로 본다 — 화면 반올림 몫)
+}
 /* render() 뒤 — 홈 무대 예약 (v1.87: 내 캐릭터 화면의 «시그니처 포즈»·«알통 자랑» 칸은 없앰 — 홈 무대 포즈는 그대로) */
 function animMount() {
   aplanStop();
   const wrap = $('stageWrap'); if (!wrap) { clearTimeout(SIG.timer); return; }
+  auraFit(wrap);
   if (wrap.classList.contains('aplan')) { clearTimeout(SIG.timer); SIG.playing = false; aplanStart(wrap); return; }
   if ($('sigClip')) { SIG.playing = false; sigSchedule(); } else clearTimeout(SIG.timer);
 }

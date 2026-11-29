@@ -206,13 +206,15 @@ const WSCENE = {
    아래(뒤) → 위: 배경·아우라·망토·요가 매트(그림 뒤) → 캐릭터 → 다리·발·벨트·매트 끈 → 팔(다시 덮음) → 짐백·목 → 머리(다시 덮음) → 얼굴 표정 → 손목·손 → 얼굴 → 머리 */
 const wearPc = (n, d) => (Math.round(n / d * 10000) / 100) + '%';
 const wearBox = (g, x, y, w, h) => `left:${wearPc(x, g.W)};top:${wearPc(y, g.H)};width:${wearPc(w, g.W)};height:${wearPc(h, g.H)}`;
+/* A안 폴짝 때 배경 카드가 제자리에 있도록(style.css aHopStay) — 그림 칸(.cimg)의 발밑 가운데를 이 상자 기준으로 옮긴 값 */
+const wearStay = (g, x, y, w, h) => `--hox:${((g.W / 2 - x) / w * 100).toFixed(2)}%;--hoy:${((g.H - y) / h * 100).toFixed(2)}%;--hk:${(g.H / h).toFixed(4)}`;
 const wearFull = (g, cls, inner) => inner ? `<svg class="wr ${cls}" viewBox="0 0 ${g.W} ${g.H}" style="left:0;top:0;width:100%;height:100%" aria-hidden="true">${inner}</svg>` : '';
 /* 목 자리 계산: 가운데 x, 목 y, 반폭, 머리 밑으로 올리는 길이, 목이 없는 캐릭터 여부 */
 function wearNeck(g, R) { const [dx, dy, nx, L0] = g.tw, col = g.tw[5] === 1, f = R && R.p.front; return { cx: g.fx + dx * g.k, ny: g.fy + dy * g.k, nx, L0, col, up: f && !col ? 30 * g.k : 0, f }; }
 function wearBack(t, cut, g, sl) {   // 그림 뒤
   const B = g.B, bb = B.bb || [0, 0, g.W, g.H], bw = bb[2] - bb[0], bh = bb[3] - bb[1], cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2, D = Math.max(bw, bh);
   let out = '';
-  if (sl.bg && WSCENE[sl.bg]) { const side = D * 1.14, x = cx - side / 2, y = bb[3] + D * 0.05 - side; out += `<svg class="wr wbg" viewBox="0 0 100 100" preserveAspectRatio="none" style="${wearBox(g, x, y, side, side)}" aria-hidden="true">${WSCENE[sl.bg]()}</svg>`; }
+  if (sl.bg && WSCENE[sl.bg]) { const side = D * 1.14, x = cx - side / 2, y = bb[3] + D * 0.05 - side; out += `<svg class="wr wbg" viewBox="0 0 100 100" preserveAspectRatio="none" style="${wearBox(g, x, y, side, side)};${wearStay(g, x, y, side, side)}" aria-hidden="true">${WSCENE[sl.bg]()}</svg>`; }
   if (sl.bg === 'aura_fire') out += wearFull(g, 'wau', WA.fire(cx, cy + bh * 0.06, bw * 0.4, bh * 0.4, D, bb[3] - D * 0.01) + wStar(bb[0] - D * 0.02, bb[1] + bh * 0.2, D * 0.06, 0) + wStar(bb[2] + D * 0.03, bb[1] + bh * 0.42, D * 0.05, 1));
   if (sl.bg === 'aura_spark') out += wearFull(g, 'wau', WA.spark(cx, cy, bw * 0.5, bh * 0.5, D));
   const nk = B.nk, ny = g.fy + g.tw[1] * g.k;

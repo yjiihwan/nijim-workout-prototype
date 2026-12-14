@@ -2,7 +2,7 @@
 /* v1.12 — v1.11(C안 1/4 고객 앱 기록 흐름 전부) + 결정 33: 아이템 경험치는 한도 없음(운동 경험치만 하루 600·주 1,800).
    경험치·레벨·표정·랭킹 계산은 engine.js 한 곳(CFG·sessionXP·capGain·applyXP·judgeIntensity·exprFor·forecastWeek). 이 파일은 화면만 */
 const KEY = 'nijim_workout_proto_v111';
-const VER = 'v2.18';
+const VER = 'v2.19';
 /* 확정 12종(결정 22~25) — design v13 정본 · 레벨 띠 11컷 · 표정 5종. 12종 모두 처음부터 선택 가능(결정 25) */
 const CH = {
   mungchi:   { name: '뭉치', josa: '가', intro: '느긋하고 솔직한 땀방울 슬라임' },
@@ -37,8 +37,6 @@ const ITEMS = [
   { id:'boost1', img:'headband_gold', kind:'effect', use:1, name:'2배 부스터 · 운동 1번', desc:'다음 운동 1번 2배 · 한도 없음', price:300 },
   { id:'boost7', img:'shaker', kind:'effect', use:1, name:'2배 부스터 · 7일', desc:'7일 동안 운동 2배 · 한도 없음', price:1500 },
   { id:'potion', img:null, kind:'effect', use:1, name:'경험치 물약 +300', desc:'운동 없이 +300 · 한도 없음 · 💰', price:1000 },
-  { id:'ticket', img:null, kind:'effect', hold:1, name:'쉬어가기 티켓', desc:'운동 못 간 주 1회 보호', price:0 },   // v1.82: 파는 물건이 아님(매달 1일 1장) — 남은 장수만 보여 준다
-  { id:'charm', img:'charm', kind:'effect', hold:1, name:'연속 보호권', desc:'운동 못 간 주 1회 보호', price:500 },
   { id:'crown', img:'crown', kind:'effect', name:'리그 왕관', desc:'리그 표시 꾸미기 · 7일', price:800 },
   /* v1.70: 장착 아이템 27종 — 목록·값·효과·유효기간은 item_config.js GEAR 한 곳 */
   ...GEAR.map(g => ({ id:g.id, img:g.img || null, kind:'look', gear:g, name:g.name, desc:gearFxText(g), price:g.price || 0 })),
@@ -114,8 +112,8 @@ const fresh = () => ({ type:'mungchi', chosen:false, onboarded:false, perm:{ not
   level:18, xp:need(18) - 120, exLv:18, exXp:need(18) - 120, points:2450,
   events:[], pending:null, placeholder:false, demo:'none', quitDemo:false,
   exprDemo:'auto', moodDemo:'auto', mood:null, lowRun:0,
-  owned:{ cap:1 }, equipped:{ cap:true }, inv:{ boost1:0, boost7:0, potion:0, charm:0 }, boostNext:false, boost7Until:null, nextBoosts:[], timedBoosts:[], eatCat:'all', paidLog:[], shields:0,
-  records: seedRecords(), hist: seedHist(), streakWeeks: 5, ticketLeft: 1, missDone: null, custom: [],
+  owned:{ cap:1 }, equipped:{ cap:true }, inv:{ boost1:0, boost7:0, potion:0 }, boostNext:false, boost7Until:null, nextBoosts:[], timedBoosts:[], eatCat:'all', paidLog:[],
+  records: seedRecords(), hist: seedHist(), streakWeeks: 5, missDone: null, custom: [],
   session:null, lastResult:null, entryDemo:true, verifyDemo:'auto', holdDemo:false, selfieSeen:false, selfieStep:'guide', selfieFor:null, bump:0,
   tab:'home', sub:null, wseg:'mine', fTab:'week', rkMode:'all', sTab:'effect', pick:null, cur:null, recId:null, editRec:null, part:'all', gear:'all', q:'', placeQ:'', cx:null,
   calc:null });
@@ -148,9 +146,10 @@ function sanitize() {
   S.level = lvOk(Math.round(+S.level)) ? Math.round(+S.level) : F.level; S.exLv = lvOk(Math.round(+S.exLv)) ? Math.round(+S.exLv) : S.level;
   const xpOk = (lv, x) => !num(x) ? 0 : lv >= 99 ? 0 : x < 0 && lv > 1 ? 0 : Math.min(x, need(lv) - 1);   // 필요량을 넘는 값(«Lv.19까지 -99,486 XP») 방지
   S.xp = xpOk(S.level, S.xp); S.exXp = xpOk(S.exLv, S.exXp);
-  ['points', 'streakWeeks', 'ticketLeft', 'shields', 'lowRun'].forEach(k => { if (!num(S[k]) || S[k] < 0) S[k] = F[k]; });
-  if (plainObj(S.inv) && S.inv.charm > 0) { S.shields += S.inv.charm; S.inv.charm = 0; }   // v1.82: 보호권은 사면 바로 장수로(«사용» 단계 없음)
-  delete S.ticketAuto;
+  ['points', 'streakWeeks', 'lowRun'].forEach(k => { if (!num(S[k]) || S[k] < 0) S[k] = F[k]; });
+  /* v2.19(형 12-14 B안): 쉬어가기 티켓·연속 보호권 폐지 — 옛 저장값의 남은 장수·보유 표시를 지운다(포인트 환불 없음, 시연 값) */
+  delete S.ticketAuto; delete S.ticketLeft; delete S.shields;
+  ['inv', 'owned', 'equipped'].forEach(k => { delete S[k].ticket; delete S[k].charm; });
   delete S.goal; delete S.goalNext;   // v1.42: 주간 목표 삭제(옛 저장값 정리)
   const okItem = it => plainObj(it) && !!EX[it.ex] && (it.sets == null || Array.isArray(it.sets));
   const fixSets = it => { if (it.sets) it.sets = it.sets.filter(plainObj); return it; };
@@ -500,7 +499,7 @@ function vWorkout() {
     <div class="hacts"><button class="hact" data-act="sub" data-v="me" id="goMe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="ctxt">내 캐릭터 보기</span></button><button class="hact" data-act="coach" id="coachBtn" aria-label="${esc(askTitle())}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span class="ctxt">${chNm().length <= 4 ? esc(askTitle()) : '물어보기'}</span></button></div>
     <button class="btn" data-act="start" id="goRecord">${S.session ? '운동 이어서 하기' : '오늘 운동 기록하기'}</button>
     <div class="muted hhint">${S.session ? `${esc(S.session.place.name)}에서 운동 중 · <span data-clock="sess">${clock(Date.now() - S.session.startedAt)}</span>` : gymQuiet() ? '운동을 시작할 때 눌러 주세요' : `<span class="cbtxt">${CB_TXT}</span>`}</div></div>
-  <div class="card" id="streakCard"><div style="display:flex;justify-content:space-between;align-items:center"><div class="h2" style="margin:0;font-size:16px" id="weekCnt">이번 주 ${wk}회 운동</div><span class="pill ${wk>=1?'tier4':'tier1'}">🔥 ${S.streakWeeks}주 연속</span></div>
+  <div class="card" id="streakCard"><div style="display:flex;justify-content:space-between;align-items:center"><div class="h2" style="margin:0;font-size:16px" id="weekCnt">이번 주 ${wk}회 운동</div><span class="pill ${wk>=1?'tier4':'tier1'}">🔥 ${streakNow()}주 연속</span></div>
     <div class="week">${week}</div>
     <div class="wxp" id="weekXP"><span>이번 주 운동 경험치</span><b>${weekXP().toLocaleString()}/${CFG.WEEK_CAP.toLocaleString()}</b></div><div class="bar thin"><i style="width:${Math.min(100, Math.round(weekXP() / CFG.WEEK_CAP * 100))}%"></i></div>${centerWeek() ? `<div class="wxp itm" id="weekCenterXP"><span>+ 입점센터 보너스</span><b>${centerWeek().toLocaleString()} · 따로 계산</b></div>` : ''}${itemWeek() ? `<div class="wxp itm" id="weekItemXP"><span>+ 아이템 경험치</span><b>${itemWeek().toLocaleString()} · 한도 없음</b></div>` : ''}
     <div class="muted" style="margin-top:8px;font-weight:700;color:var(--ink)">${now.getMonth()+1}월</div><div class="cal">${cal}</div></div>
@@ -740,6 +739,7 @@ function vCardio() {
    ×1 인 줄은 숨긴다(QA 중3: «1.5배 적용 중»인데 «×1»로 보여 헷갈림) */
 function xpRows(rec) {
   const b = rec.br; if (!b) return '';
+  const sw = b.streakW != null ? b.streakW : rec.ctx && rec.ctx.streakWeeks != null ? rec.ctx.streakWeeks : null;   // v2.19: 그 운동 때의 연속 주(지금 값 아님)
   if (b.demoXP) return `<div class="xrow"><span>연출 미리보기용 경험치</span><b>+${fmt(b.demoXP)}</b></div>`;
   const R = [], add = (l, n, cls = '', k = '') => R.push({ l, n, cls, k }), note = l => R.push({ l, n: null, cls: 'note' });
   const volPct = Math.round((CFG.VOL_BONUS.mult - 1) * 100);
@@ -753,7 +753,7 @@ function xpRows(rec) {
   else if (b.vm < 1) { const dy = R.find(x => x.l === '운동 완료'); if (dy) dy.n -= b.dayDone || 0;   // 고정 몫(배율 없음)은 잠깐 빼 두고
     R.forEach(x => { if (x.n != null) x.n = Math.round(x.n * b.vm); }); if (dy) dy.n += b.dayDone || 0;
     const big = R.filter(x => x.n != null).sort((p, q) => q.n - p.n)[0]; if (big) { big.n += afterV - (R.reduce((t, x) => t + (x.n || 0), 0) - (b.dayDone || 0)); big.k = big.k || 'v'; } }
-  if (b.sm !== 1) add(b.comeback ? `오랜만에 한 운동 ×${b.sm.toFixed(2)}` : `연속 ${b.streakW ?? S.streakWeeks}주 ×${b.sm.toFixed(2)}`, sAmt, 'mul', 's');
+  if (b.sm !== 1) add(b.comeback ? `오랜만에 한 운동 ×${b.sm.toFixed(2)}` : (sw != null ? `연속 ${sw}주 ×${b.sm.toFixed(2)}` : `연속 운동 ×${b.sm.toFixed(2)}`), sAmt, 'mul', 's');
   if (b.catchUp) add('오늘 먼저 한 운동과 합쳐 평소보다 많이 함', b.catchUp, 'vol');
   if (b.boostPart - (b.gearPart || 0) > 0) add(`×${b.bm || CFG.BOOST.mul} 부스터 · 한도 없음`, b.boostPart - (b.gearPart || 0), 'gold');
   (b.gearRows || []).forEach(g => add(`${esc(g.name)} +${g.pct}%`, g.xp, 'gold gear', 'gear'));   // v1.70 착용 효과: 무엇 덕에 얼마 더 받았는지
@@ -960,7 +960,7 @@ function vSettings() {
 }
 
 /* ===== 상점 · 부스터·물약 계산기 ===== */
-const itemImg = i => i.img ? `<img src="assets/item_${i.img}.png" alt="">` : i.gear ? gearIcon(i.id) : i.id === 'ticket' ? TICKET : FLASK;
+const itemImg = i => i.img ? `<img src="assets/item_${i.img}.png" alt="">` : i.gear ? gearIcon(i.id) : FLASK;
 function vShop() {
   if (S.sTab === 'food') return `${subHead('아이템 상점')}<div class="sec"><div style="display:flex;justify-content:flex-end;margin-bottom:8px"><b>${S.points.toLocaleString()}P</b></div>
   <div class="seg"><button data-act="stab" data-v="effect">효과</button><button data-act="stab" data-v="look">장착 아이템</button><button class="on" data-act="stab" data-v="food" id="stabFood">먹고 마시는</button></div>${vEatTab()}</div>`;
@@ -971,7 +971,6 @@ function vShop() {
   <div class="seg"><button class="${S.sTab==='effect'?'on':''}" data-act="stab" data-v="effect">효과</button><button class="${S.sTab==='look'?'on':''}" data-act="stab" data-v="look" id="stabLook">장착 아이템</button><button class="${S.sTab==='food'?'on':''}" data-act="stab" data-v="food" id="stabFood">먹고 마시는</button></div>
   ${S.sTab === 'effect' ? `<div class="muted wkleft" id="wkLeft">이번 주 운동 경험치 ${weekXP().toLocaleString()}/${CFG.WEEK_CAP.toLocaleString()} · <b>아이템 경험치는 한도 없어요</b>${boostOn() ? ` · <b>${boostLabel()} 부스터 적용 중</b>` : ''}</div>` : ''}
   <div class="grid2">${list.map(i => { const n = i.use ? (S.inv[i.id] || 0) : 0, own = i.use ? n > 0 : S.owned[i.id], eq = S.equipped[i.id];
-    if (i.hold) return `<div class="item" data-id="${i.id}" id="hold_${i.id}"><span class="tag">${holdCnt(i.id)}장</span>${itemImg(i)}<b>${i.name}</b><small>${i.desc}</small>${i.id === 'ticket' ? '<button class="btn ghost glock" data-act="holdInfo" id="ticketInfo">매달 1일에 1장</button>' : `<button class="btn" data-act="buy" data-id="${i.id}">${i.price.toLocaleString()}P</button>`}</div>`;
     return `<div class="item">${i.use ? (n ? `<span class="tag">${n}개</span>` : '') : eq?'<span class="tag">장착 중</span>':own?'<span class="tag">보유</span>':''}${itemImg(i)}<b>${i.name}</b><small>${i.desc}</small>
     ${i.use ? (n ? `<div class="grid2 ib"><button class="btn ghost" data-act="buy" data-id="${i.id}">${i.price.toLocaleString()}P</button><button class="btn" data-act="use" data-id="${i.id}">사용</button></div>` : `<button class="btn" data-act="buy" data-id="${i.id}">${i.price.toLocaleString()}P</button>`)
       : own ? `<button class="btn ${eq?'ghost':''}" data-act="equip" data-id="${i.id}">${eq?'해제':'장착'}</button>` : `<button class="btn" data-act="buy" data-id="${i.id}">${i.price.toLocaleString()}P</button>`}</div>`; }).join('')}</div>
@@ -1045,12 +1044,13 @@ const EDIT_KEEP_MS = 864e5;
 const editKeeps = r => typeof r.id === 'number' && r.id > 1e12 && Date.now() - r.id >= 0 && Date.now() - r.id < EDIT_KEEP_MS;
 const keepUntil = r => { const d = new Date(r.id + EDIT_KEEP_MS); return `${md(ymd(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function editCalc(r, items) {
-  const keep = editKeeps(r), ctx = r.ctx ? { ...r.ctx } : { firstToday: true, weekParts: [], streakWeeks: S.streakWeeks, lastDays: 1, prToday: 0, boost: false };
+  const keep = editKeeps(r), ctx = r.ctx ? { ...r.ctx } : { firstToday: true, weekParts: [], streakWeeks: r.br && r.br.streakW != null ? r.br.streakW : S.streakWeeks, lastDays: 1, prToday: 0, boost: false };   // v2.19: 고쳐도 그 운동 때의 연속 주
   if (!(r.br && r.br.dayDone != null)) ctx.oldRule = { goal: (r.br && r.br.goal) || 0 };   // v1.41 이전 기록 = 옛 규칙 그대로(주간 보너스 유지·완료 고정분 없음)
   const L = ledgerOf([...S.records.filter(q => q.id !== r.id), ...S.paidLog.map(p => ({ ...p, paid: true }))], r.date, weekDaysOf(r.date));
   if (!keep) {
     const x = sessionXP({ verify: 'V0', selfie: false, items, prCount: 0 }, { ...ctx, boost: !!r.boosted });   // 이미 쓴 부스터는 수정해도 유지
     const cap = capGain(x, L, true);
+    x.streakW = ctx.streakWeeks;
     return { keep, xp: cap.gained, br: x, cap, cbr: { cb: 0, cut: 0 }, prCount: 0 };
   }
   const prCount = Math.min(r.prCount || 0, items.reduce((a, it) => a + (it.sets || []).filter(q => q.done && q.pr).length, 0));   // 값을 고친 세트는 PR 표시가 빠진다(eSet)
@@ -1058,6 +1058,7 @@ function editCalc(r, items) {
   const x = sessionXP({ verify: K2V[vk(r.v)] || 'V0', selfie: hadSelfie ? SELFIE_SHOT : false, items, prCount },
     { ...ctx, boost: r.boosted ? (ctx.boost || true) : false, selfieToday: hadSelfie ? 0 : ctx.selfieToday });
   const cap = capGain(x, L, x.v === 'V0'), cbr = centerBonus(x, L, false);
+  x.streakW = ctx.streakWeeks;
   return { keep, xp: cap.gained + cbr.cb, br: x, cap, cbr, prCount };
 }
 /* 수정 화면 안내 — 규칙 한 줄 + «지금 → 수정 후» 한 줄 + 달라지는 양 한 줄 */
@@ -1274,6 +1275,7 @@ function endSession0(s, auto) {
     <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="discard">기록 없이 끝내기</button><button class="btn" data-act="shClose">계속 운동하기</button></div>`);
   if (!hasWork && auto) { S.session = null; save(); toast('3시간 동안 적은 게 없어서 운동을 끝냈어요'); go('workout'); return null; }
   const batch = s.rapid === 'batch', ctx = sessCtx(), r = sessionXP(effSess(s), ctx), L = ledger(), isDemo = S.demo !== 'none';
+  r.streakW = ctx.streakWeeks;   // v2.19: 결과 줄 «연속 n주 ×배율»은 그 운동 때의 연속 주(나중에 연속이 줄어도 배율과 숫자가 맞게)
   const cap = capGain(r, L, r.v === 'V0');
   let gained = isDemo ? demoXP() : cap.gained, held = 0;
   if (!isDemo && (S.holdDemo || sessHeld(s))) { held = gained; gained = 0; }
@@ -1430,13 +1432,14 @@ function applySelfie() {
 function sheet(html, keep = false) { const el = $('sheet'); el.innerHTML = `<div class="sh-bg" data-act="shClose"></div><div class="sh${keep ? ' still' : ''}" role="dialog">${html}</div>`; el.classList.add('on'); }
 function shClose() { const el = $('sheet'); el.classList.remove('on'); el.innerHTML = ''; }
 
-/* ===== v1.82 운동 못 간 주 — 설정의 «자동으로 쓰기»는 없앴다. 지난주에 운동이 한 번도 없으면 다음에 운동기록을 열 때 한 번 묻는다 =====
-   순서: 행운 부적 목걸이(착용 중이면 저절로) → 쉬어가기 티켓 → 연속 보호권. 티켓·보호권이 없으면 묻지 않고 절반.
-   S.missDone = 이미 답한(처리한) 주의 월요일 · S.missSim = 시연용(?miss=1·시연 도구)으로 «못 간 주»라 치는 주 */
-const TICKET = '<svg viewBox="0 0 64 64" class="itemsvg"><g transform="rotate(-8 32 32)"><path d="M7 21a4 4 0 0 1 4-4h42a4 4 0 0 1 4 4v5.5a5.5 5.5 0 0 0 0 11V43a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4v-5.5a5.5 5.5 0 0 0 0-11z" fill="#FFE3EE" stroke="#16161C" stroke-width="3" stroke-linejoin="round"/><path d="M23 19v26" stroke="#16161C" stroke-width="2.5" stroke-dasharray="3 4"/><path d="M32 30.5c0-3.8 5-5 7-1.5 2-3.5 7-2.3 7 1.5 0 4-4.5 6.3-7 8-2.5-1.700-7-4-7-8z" fill="#FF0065"/></g></svg>';
+/* ===== 운동 못 간 주 — v2.19(형 12-14 B안): 쉬어가기 티켓·연속 보호권과 «쓸래/안 쓸래» 창을 없앴다.
+   지난주에 운동이 한 번도 없으면 다음에 운동기록을 열 때 저절로 처리: 행운 부적 목걸이(착용 중·이번 달 횟수 남음)면 연속 그대로 + 한 줄 알림,
+   아니면 묻지 않고 연속 절반(halfStreak) + 한 줄 알림. 사용자가 고르거나 누를 것은 없다.
+   S.missDone = 이미 처리한 주의 월요일 · S.missSim = 시연용(?miss=1·시연 도구)으로 «못 간 주»라 치는 주 */
 const missWeek = () => { const d = new Date(TODAY); d.setDate(d.getDate() - 7); return weekDaysOf(ymd(d)); };
+/* v2.19: 화면에 보이는 «지금 연속 주»는 모두 이 값(첫 화면·프로필·공유 카드·배지·주간 리포트가 같은 숫자) — 시연 «그래프 데이터» 바꿔 보기도 따라간다 */
+const streakNow = () => typeof streakVal === 'function' ? streakVal() : S.streakWeeks;
 const halfStreak = n => Math.max(1, Math.floor(n / 2));
-const missHave = () => S.ticketLeft > 0 ? 'ticket' : S.shields > 0 ? 'shield' : null;
 function missPending() {
   if (!S.chosen || !S.onboarded) return null;
   const wd = missWeek(), key = wd[0];
@@ -1449,29 +1452,12 @@ function missDue() {
     const key = missPending(); if (!key) return;
     if (S.tab !== 'workout' || S.session || S.pending || $('sheet').classList.contains('on') || /^#admin/.test(location.hash) || ['result', 'selfie'].includes(S.sub)) return;
     const n = S.streakWeeks, done = () => { S.missDone = key; if (S.missSim) delete S.missSim; save(); };
-    if (n < 2) return done();   // 줄어들 연속이 없으면 묻지 않는다
+    if (n < 2) return done();   // 줄어들 연속이 없으면 아무것도 안 한다
     if (typeof charmUse === 'function' && charmUse()) { done(); return void setTimeout(() => toast(`지난주엔 운동을 못 갔지만 행운 부적 목걸이가 연속 ${n}주를 지켜 줬어요`), 500); }
-    if (!missHave()) { S.streakWeeks = halfStreak(n); done(); return void setTimeout(() => { render(); toast(`지난주에 운동을 못 가서 연속이 ${n}주에서 ${S.streakWeeks}주로 줄었어요`); }, 450); }
-    setTimeout(() => { if (!$('sheet').classList.contains('on') && missPending() === key && !S.session) missSheet(); }, 450);
+    S.streakWeeks = halfStreak(n); done();
+    setTimeout(() => { render(); toast(`지난주에 운동을 못 가서 연속이 ${n}주에서 ${S.streakWeeks}주로 줄었어요`); }, 450);
   } catch (e) { console.error('[miss]', e); }
 }
-function missSheet() {
-  const k = missHave(), n = S.streakWeeks, tk = S.ticketLeft, sh = S.shields, nm = k === 'ticket' ? '쉬어가기 티켓' : '연속 보호권';
-  const have = tk > 0 && sh > 0 ? `쉬어가기 티켓 <b>${tk}장</b> · 연속 보호권 <b>${sh}장</b> 있어요 · 티켓부터 써요` : `${nm} <b>${k === 'ticket' ? tk : sh}장</b> 남았어요`;
-  sheet(`<div id="missAsk" data-k="${k}"><div class="h2" id="missT">지난주엔 운동을 못 갔어요</div>
-  <div class="missbody" id="missBody">${nm}을 쓰면 <b>연속 ${n}주</b>가 그대로 지켜져요.<br>안 쓰면 연속이 ${halfStreak(n)}주로 줄어요.</div>
-  <div class="misshave" id="missHave">${k === 'ticket' ? TICKET : '<img src="assets/item_charm.png" alt="">'}<span>${have}</span></div>
-  <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="missNo" id="missNo">안 쓰기</button><button class="btn" data-act="missUse" id="missUse">${k === 'ticket' ? '티켓' : '보호권'} 쓰기</button></div></div>`);
-}
-function missAnswer(use) {
-  const key = missPending(), k = missHave(), n = S.streakWeeks; shClose(); if (!key) return;
-  S.missDone = key; if (S.missSim) delete S.missSim;
-  if (use && k) { if (k === 'ticket') S.ticketLeft--; else S.shields--; }
-  else S.streakWeeks = halfStreak(n);
-  save(); render();
-  toast(use && k ? `${k === 'ticket' ? `쉬어가기 티켓을 썼어요 · 연속 ${n}주 그대로예요 · 남은 티켓 ${S.ticketLeft}장` : `연속 보호권을 썼어요 · 연속 ${n}주 그대로예요 · 남은 보호권 ${S.shields}장`}` : `연속이 ${n}주에서 ${S.streakWeeks}주로 줄었어요`);
-}
-const holdCnt = id => id === 'ticket' ? S.ticketLeft : S.shields;
 
 /* ===== 효과형 아이템 사용 — 계산기와 같은 함수로 효과 미리 보여 주기(결정 33: 아이템 경험치는 한도 없음) ===== */
 function useItem(id) {
@@ -1606,10 +1592,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, id = b.dataset.id, v = b.dataset.v, dd = +b.dataset.d || 0;
   const s = S.session, it = curItem();
   if (a === 'pose') { posePlayHome(); return; }
-  if (a === 'shClose') return $('missAsk') ? missAnswer(false) : shClose();   // v1.82: 묻는 창을 그냥 닫으면 «안 쓰기»
-  if (a === 'missUse') return missAnswer(true);
-  if (a === 'missNo') return missAnswer(false);
-  if (a === 'holdInfo') return toast('쉬어가기 티켓은 매달 1일에 1장씩 들어와요 · 운동 못 간 주가 생기면 쓸지 물어봐요');
+  if (a === 'shClose') return shClose();
   if (a === 'myItems') { shClose(); go('workout', 'me'); const e = $('myItems'); if (e) e.scrollIntoView({ block: 'center' }); return; }
   if (a === 'sub') { if (v === 'calc') S.calc = null; shClose(); return go('workout', v); }
   if (a === 'goPhotos') { shClose(); go('workout', 'settings'); const pc = $('photoCard'); if (pc) pc.scrollIntoView({ block: 'center' }); return; }
@@ -1722,7 +1705,7 @@ document.addEventListener('click', e => {
   else if (a === 'gear') { S.gear = v; }
   else if (a === 'buy') { const x = ITEMS.find(i => i.id === id); if (id === 'potion' && S.level >= 99) return toast('최고 레벨이라 경험치 물약은 효과가 없어요 · 포인트는 그대로예요'); if (x.gear && !S.owned[id] && gearBlock(x.gear)) return toast(gearBlock(x.gear)); if (S.points < x.price) return toast('포인트가 부족해요 · 니짐 포인트 충전 화면으로 넘어가요');
     const had = !!S.owned[id]; if (x.gear && had && !x.gear.days) return;   // 기간 없는 장착 아이템은 한 번만 산다
-    S.points -= x.price; if (id === 'charm') S.shields++; else if (x.use) S.inv[id] = (S.inv[id] || 0) + 1; else S.owned[id] = 1; toast(x.gear ? gearBought(x.gear, had) : id === 'charm' ? `연속 보호권 ${S.shields}장 · 운동 못 간 주가 생기면 쓸지 물어봐요` : `${x.name} 구매 완료 · -${x.price}P`); }
+    S.points -= x.price; if (x.use) S.inv[id] = (S.inv[id] || 0) + 1; else S.owned[id] = 1; toast(x.gear ? gearBought(x.gear, had) : `${x.name} 구매 완료 · -${x.price}P`); }
   else if (a === 'use') return useItem(id);
   else if (a === 'eatUse') return eatUse(id);
   else if (a === 'buyFood') return buyFood(id);

@@ -135,14 +135,16 @@ const repOf = p => bdPick(bdOf(p));
 const bdIco = (a, sz = 0) => /^\d+$/.test(a.icon) ? `<b class="bnum${a.icon.length > 2 ? ' n3' : ''}">${a.icon}</b>` : `<svg viewBox="0 0 24 24">${AI[a.icon]}</svg>`;
 const bdMark = (a, cls = '') => `<span class="bdg t-${BT[a.tier][0]} ${a.done ? 'on' : ''} ${cls}">${bdIco(a)}${a.done ? '' : `<span class="blk">${LOCK}</span>`}</span>`;
 /* 닉네임 옆 이름표 — 대표배지 없으면 아무것도 안 붙인다 */
-const bTag = (a, id = '') => a ? `<span class="btag t-${BT[a.tier][0]}"${id ? ` id="${id}"` : ''} title="대표 배지 · ${BT[a.tier][1]}"><i></i>${esc(a.name)}</span>` : '';
+/* v2.19(형 12-14): «4주 연속» 배지 이름이 닉네임 옆에 붙으면 지금 연속 주 숫자처럼 읽혀(실제 연속 5주와 어긋나 보임) → 이름표에선 «4주 연속 달성». 저장 키(CFG.ACH)는 이름 그대로 */
+const bdLabel = a => a.cat === '꾸준함' && a.unit === '주' ? `${a.goal}주 연속 달성` : a.name;
+const bTag = (a, id = '') => a ? `<span class="btag t-${BT[a.tier][0]}"${id ? ` id="${id}"` : ''} title="대표 배지 · ${BT[a.tier][1]}"><i></i>${esc(bdLabel(a))}</span>` : '';
 const bTagOf = (p, id) => bTag(repOf(p), id);
 const bdWhen = a => a.ym ? `${a.ym.slice(0, 4)}년 ${+a.ym.slice(5)}월` : a.date ? a.date.replace(/-/g, '.') : '';
 const bdProg = a => a.req && a.cur >= a.goal ? `${a.req.cur}/${a.req.goal}${a.req.unit}` : `${a.unit === 'kg' || a.unit === 'km' ? fmt(a.cur) : a.cur}/${fmt(a.goal)}${a.unit === 'kg' || a.unit === 'km' ? a.unit : ''}`;
 
 function achieveCard() {
   const L = achieveList(), done = L.filter(a => a.done).length, rep = bdPick(L);
-  const repBox = rep ? `<button class="bdrep tap" data-act="ach" data-v="${L.indexOf(rep)}" id="bdRep">${bdMark(rep, 'lg')}<div><small>대표 배지 · 닉네임 옆에 붙어요</small><b>${esc(rep.name)}</b><span class="btier t-${BT[rep.tier][0]}">${BT[rep.tier][1]}</span> <em>${bdWhen(rep)}</em></div></button>`
+  const repBox = rep ? `<button class="bdrep tap" data-act="ach" data-v="${L.indexOf(rep)}" id="bdRep">${bdMark(rep, 'lg')}<div><small>대표 배지 · 닉네임 옆에 붙어요</small><b>${esc(bdLabel(rep))}</b><span class="btier t-${BT[rep.tier][0]}">${BT[rep.tier][1]}</span> <em>${bdWhen(rep)}</em></div></button>`
     : '<div class="bdrep none" id="bdRep"><div><small>대표 배지</small><b>아직 딴 배지가 없어요</b><em>첫 운동을 기록하면 «첫 기록» 배지를 받아요</em></div></div>';
   const legend = `<div class="bdleg" id="bdLegend">${BT.map(([k, l]) => `<span class="t-${k}"><i></i>${l}</span>`).join('')}</div>`;
   const secs = BD_CATS.map(([c, d]) => { const xs = L.filter(a => a.cat === c); if (!xs.length) return '';

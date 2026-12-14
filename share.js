@@ -523,7 +523,7 @@ const nickOf = () => S.nick || '나';
 const shareItems = r => (r && r.items || []).filter(it => setCount(it) > 0 || it.min > 0).map(it => ({ ...it, sets: it.sets ? doneSets(it) : undefined }));
 function cardData(st) {
   const r = S.records.find(x => x.id === st.recId), date = r ? r.date : TODAY, [dl, ds, dlong] = fmtDate(date), items = shareItems(r);
-  const base = { size: st.size, t: S.type, nick: nickOf(), date: dl, date_s: ds, date_long: dlong, streak: S.streakWeeks, items };
+  const base = { size: st.size, t: S.type, nick: nickOf(), date: dl, date_s: ds, date_long: dlong, streak: streakNow(), items };
   if (st.kind === 'workout') return { ...base, kind: 'workout', lv: S.level, dur_min: r && r.dur || 0, shift: st.shift || 0 };
   if (st.kind === 'levelup') return { ...base, kind: 'levelup', lv: r.lvUp.to, lv_from: r.lvUp.from };
   const L = achieveList(), a = L[st.ach];

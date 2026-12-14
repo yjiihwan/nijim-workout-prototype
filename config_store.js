@@ -4,6 +4,7 @@
 const ADMIN_KEY = 'nijim_workout_admin_v114';
 const adminLoad = () => { try { return JSON.parse(localStorage.getItem(ADMIN_KEY) || '{}'); } catch { return {}; } };
 const ADM = Object.assign({ cfg: {}, levels: {}, ex: {}, exAdd: [], shop: {}, shop82: {}, rewards: {}, rollout: 10, fraud: {}, log: [] }, adminLoad());
+delete ADM.shop.ticket; delete ADM.shop.charm;   // v2.19: 쉬어가기 티켓·연속 보호권 폐지(옛 본사 가격 설정 정리)
 applyConfig(ADM);
 
 /* H1 — 이름·부위·별칭 수정은 사전에 덮어쓰고, 비활성은 «고르는 목록»(EX_DICT)에서 빼고 off 표시(칩에서도 숨김).

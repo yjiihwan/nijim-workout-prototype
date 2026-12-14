@@ -58,7 +58,7 @@ function gearBought(g, had) {
 }
 const gearBlock = g => g.ach ? `${gearAchText(g)} 달성 보상이라 상점에서는 살 수 없어요` : !gearOnSale(g) ? `${GEAR_CFG.season[g.season].label}에만 팔아요` : null;
 
-/* ----- 행운 부적 목걸이: 차고 있는 동안 한 달에 N번 연속 기록 자동 보호(쉬어가기 티켓·보호권보다 먼저) ----- */
+/* ----- 행운 부적 목걸이: 차고 있는 동안 한 달에 N번 연속 기록 자동 보호(v2.19: 티켓·보호권 폐지 — 운동 못 간 주를 지켜 주는 건 이 목걸이뿐) ----- */
 const charmOn = () => !!(S.owned.amulet && S.equipped.amulet);
 const charmLeft = () => { ensureGear(); const m = gearToday().slice(0, 7); return Math.max(0, GEAR_CFG.charmPerMonth - (S.charmUsed.m === m ? S.charmUsed.n : 0)); };
 function charmUse() {   // 운동 못 간 주가 생겼을 때 서버가 부를 자리. 지켰으면 true
@@ -151,7 +151,7 @@ function gearAct(a, v, id) {
   if (a === 'gearDay') { ensureGear(); S.gearShift = +v ? S.gearShift + +v : 0; gearTick(); return true; }
   if (a === 'gearDemo') { ensureGear();
     if (v === 'cnt') S.gearDemo.cnt += 100; else if (v === 'streak') S.gearDemo.streak = gearStreak() + 4; else if (v === 'pt') S.points += 5000; else if (v === 'reset') S.gearDemo = { cnt: 0, streak: null };
-    else if (v === 'miss') { S.missSim = missWeek()[0]; S.missDone = null; save(); go('workout'); return 'done'; }   // v1.82: 지난주를 못 간 주로 치고 첫 화면에서 묻는 창을 띄운다
+    else if (v === 'miss') { S.missSim = missWeek()[0]; S.missDone = null; save(); go('workout'); return 'done'; }   // 지난주를 못 간 주로 치고 첫 화면으로 — 목걸이면 저절로 지키고, 아니면 연속 절반(v2.19: 묻는 창 없음)
     gearTick(); return true; }
   return false;
 }

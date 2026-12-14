@@ -562,22 +562,7 @@ function vCoach() {
     <div class="rline">💬 질문은 한 달에 ${COACH_MAX}번까지 무료예요.</div>
     <button class="btn" data-act="coachAgree" id="coachAgree">알겠어요, 시작할게요</button><div class="muted" style="text-align:center;margin-top:8px">이 안내는 처음 1번만 보여요</div></div></div>`;
   ensureMe(); if (!S.me.asked) { if (!S.me.ob) obStart(); return coachObHTML(head, t); }
-  const sum = meSummary(), info = `<button class="card replink tap mibar" data-act="myinfo" data-v="coach" id="coachInfo"><div><b>내 정보</b><small>${esc(sum || '안 적음 · 적으면 무게·쉬는 시간을 더 정확히 말해 줘요')}</small></div><span class="muted">고치기 ›</span></button>`;
-  const greet = `<div class="msg bot"><div class="cbox">${charFit(t, S.level, 30)}</div><div><div class="bub">${realRecs().length ? '안녕! 네가 운동한 건 내가 다 기억해. 궁금한 거 편하게 물어봐 💬' : '안녕! 이제부터 네 운동은 내가 다 기억할게. 궁금한 거 편하게 물어봐 💬'}</div></div></div>`;
-  const msgs = c.msgs.map(m => m.who === 'me' ? `<div class="msg me"><div class="bub">${esc(m.text)}</div></div>`
-    : `<div class="msg bot"><div class="cbox">${charFit(t, S.level, 30)}</div><div><div class="bub ${m.fixed ? 'fixed' : ''}">${m.lines.map(esc).join('<br>')}${m.hint ? `<small class="hintl">${esc(m.hint)}</small>` : ''}</div><small class="mtag">${m.fixed ? '🛡 안전 안내 · 질문 횟수는 줄지 않아요' : m.kind === 'unknown' ? '' : m.kind === 'info' ? '내 정보 저장 · 질문 횟수는 줄지 않아요' : ''}</small></div></div>`).join('');
-  const full = left <= 0;
-  const chips = `<div class="qchips" id="coachChips">${Object.entries(KINDS).filter(([k]) => k !== 'alt' || eqCtx().mode === 'equip').map(([k, v]) => `<button class="chip" data-act="coachQ" data-v="${k}" ${full ? 'disabled' : ''}>${v.q}</button>`).join('')}<button class="chip med" data-act="coachQ" data-v="pain">무릎이 아파</button><button class="chip med" data-act="coachQ" data-v="disease">고혈압 있는데 괜찮아?</button></div>`;
-  return `${subHead(esc(askTitle()))}<div class="sec">${head}${eqCoachCard()}${info}
-  <div class="chat" id="chat">${greet}${msgs}</div>
-  ${full ? `<div class="notice limit" id="coachFull"><span>이번 달 질문 ${COACH_MAX}번을 다 썼어요. <b>다음 달 1일</b>에 다시 ${COACH_MAX}번 생겨요.<br>아프거나 불편하면 운동을 멈추고 센터 선생님에게 말해 주세요.</span></div>` : ''}
-  <div class="h3" style="margin-top:4px">이렇게 물어봐요</div>${chips}
-  <div class="cin" id="coachIn"><input id="coachQ" placeholder="${full ? '다음 달에 다시 물어볼 수 있어요' : '궁금한 걸 적어 주세요'}" maxlength="80" autocomplete="off" ${full ? 'disabled' : ''}><button class="btn sm" data-act="coachSend" ${full ? 'disabled' : ''}>보내기</button></div>
-  <div class="muted" style="margin-top:8px">의학적 조언이 아니에요 · 통증이나 병에 관한 질문에는 미리 정해 둔 안내만 드려요</div>
-  <button class="card replink tap" data-act="report" data-v="coach" style="margin-top:12px"><div><b>주간 리포트 보기</b><small>지난주 부위·PR·다음 주 제안</small></div><span class="muted">›</span></button>
-  ${demoCard('남은 횟수', 'coachUsed', String(c.used), [['3', '17번 남음'], ['19', '1번 남음'], ['20', '20번 도달']])}
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:-4px"><button class="btn sm ghost demochip" data-act="coachClear" style="margin:0">🧪 대화 지우기</button><button class="btn sm ghost demochip" data-act="coachReset" style="margin:0">🧪 첫 진입 고지 다시</button><button class="btn sm ghost demochip" data-act="coachNewUser" id="coachNewUser" style="margin:0">🧪 새 사용자(기록 0)</button></div>
-  <div class="muted demoonly" style="margin-top:6px">새 사용자 시연은 지난 기록을 모두 비워요 · 되돌리기는 설정 › 처음 상태로</div></div>`;
+  return ccView();   // v2.16 짝꿍 대화창(coach_chat.js) — 상단 캐릭터 고정 영역·상태 6종·••• 표시
 }
 
 /* ===== 연결: 화면 등록 · 기존 화면 보강 · 버튼 ===== */

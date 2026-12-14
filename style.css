@@ -1349,3 +1349,81 @@ body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padd
 .hact .ctxt{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hcard #goRecord{margin-top:14px}
 .hcard .hhint{text-align:center;margin-top:8px;font-size:13px}
+
+/* v2.16 짝꿍 대화창(coach_chat.js) — design nijim_coach_chat_states_20261214 preview/index.html·motion_spec.md 값 그대로 */
+.ccw{position:fixed;top:0;left:0;right:0;margin:0 auto;max-width:430px;text-align:left;height:100vh;height:100dvh;background:#F4F4F6;z-index:8;display:flex;flex-direction:column;overflow:hidden;color:var(--ink)}
+.cc-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;padding:0 16px 14px}
+.cc-pad{flex:1 0 262px}
+.cc-tools{display:flex;flex-direction:column;gap:0;margin-bottom:12px}
+.cc-tools .card{margin-bottom:10px}
+.cc-demo{display:flex;flex-wrap:wrap;gap:8px}.cc-demo .btn{margin:0}
+.cc-chat{display:flex;flex-direction:column;gap:10px}
+.cc-msg{display:flex}.cc-msg.me{justify-content:flex-end}.cc-msg.me.r{padding-bottom:14px}
+.cc-bub{position:relative;max-width:290px;padding:11px 14px;border-radius:18px 18px 18px 6px;background:#fff;font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;transition:opacity .12s linear}
+.cc-msg.me .cc-bub{background:#FF0065;color:#fff;border-radius:18px 18px 6px 18px;max-width:260px}
+.cc-bub.cc-hid{opacity:0;pointer-events:none;transition:none}
+.cc-sub{display:block;margin-top:4px;font-size:12.5px;line-height:1.45;color:#8A8A95}
+.cc-retry{display:inline-flex;align-items:center;gap:6px;margin-top:10px;height:36px;padding:0 14px;border:0;border-radius:12px;background:#FFF0F5;color:#FF0065;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.cc-retry svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cc-typing{width:66px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;transform-origin:0 100%;animation:ccDotsIn .18s cubic-bezier(.22,1,.36,1)}
+.cc-typing i{width:7px;height:7px;border-radius:50%;background:#9A9AA5;display:block;opacity:.45;animation:ccDot 1.2s linear infinite}
+.cc-typing i:nth-child(2){animation-delay:.15s}.cc-typing i:nth-child(3){animation-delay:.3s}
+@keyframes ccDot{0%,33.3%,100%{transform:none;opacity:.45}16.7%{transform:translateY(-4px);opacity:1}}
+@keyframes ccDotsIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.cc-pop .cc-bub{transform-origin:100% 100%;animation:ccPop .22s cubic-bezier(.22,1,.36,1)}
+@keyframes ccPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.cc-react{position:absolute;right:-6px;bottom:-16px;width:28px;height:28px;border-radius:14px;background:#fff;border:.6px solid #DCDCE0;box-shadow:0 2px 6px rgba(22,22,28,.10);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}
+.cc-react.pop{animation:ccReact .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes ccReact{from{transform:scale(0)}to{transform:scale(1)}}
+.cc-spark{position:absolute;right:5.5px;bottom:-4.5px;width:5px;height:5px;border-radius:50%;opacity:0;pointer-events:none;animation:ccSpark .6s cubic-bezier(.22,1,.36,1)}
+@keyframes ccSpark{from{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.6)}}
+.cc-full{margin-top:12px;padding:12px 14px;border-radius:14px;background:#FFF0F5;color:#3F3F48;font-size:14px;line-height:1.5}
+/* 상단 고정 영역: y 246까지 불투명, 그 밑 16px만 흐려짐 */
+.cc-top{position:absolute;top:0;left:0;right:0;height:262px;z-index:3;pointer-events:none}
+.cc-fade{position:absolute;inset:0;background:linear-gradient(to bottom,#F4F4F6 0,#F4F4F6 246px,rgba(244,244,246,0) 262px)}
+.cc-back{position:absolute;top:58px;left:16px;width:40px;height:40px;padding:0;border-radius:20px;background:#fff;border:.6px solid #DCDCE0;box-shadow:0 2px 8px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer}
+.cc-back svg{width:20px;height:20px;fill:none;stroke:#16161C;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cc-quota{position:absolute;top:64px;right:16px;height:28px;padding:0 11px;border-radius:14px;background:#E3F4FF;color:#1E90E0;font-size:12.5px;font-weight:700;display:flex;align-items:center}
+.cc-quota.out{background:#FFECEF;color:#D93A48}
+.cc-ava{position:absolute;top:44px;left:50%;width:128px;height:128px;margin-left:-64px}
+.cc-disc{position:absolute;left:24px;top:114px;width:80px;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(22,22,28,.16),rgba(22,22,28,0))}
+.cc-ch{position:absolute;inset:0;background-repeat:no-repeat;will-change:opacity}
+.ccw.still .cc-ch{display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;box-sizing:border-box;transition:opacity .12s linear}
+.cc-tag{position:absolute;top:156px;left:50%;transform:translateX(-50%);min-width:64px;padding:0 14px;height:30px;box-sizing:border-box;border-radius:15px;background:#fff;border:.6px solid #DCDCE0;box-shadow:0 2px 8px rgba(22,22,28,.07);overflow:hidden;text-align:center;transition:height .22s cubic-bezier(.22,1,.36,1)}
+.cc-tag.two{height:46px;transition-duration:.24s}
+.cc-tag b{display:block;font-size:14px;font-weight:700;line-height:29px;white-space:nowrap}
+.cc-tag small{display:block;font-size:11.5px;font-weight:500;color:#8A8A95;line-height:13px;margin-top:-4px;white-space:nowrap;opacity:0;transition:opacity .08s linear}
+.cc-tag.two small{opacity:1;transition:opacity .16s linear .08s}
+.cc-tag small.err{color:#D93A48}
+/* 아래: 추천 칩 + 입력칸 */
+.cc-bottom{flex:none;padding:0 12px calc(8px + env(safe-area-inset-bottom));position:relative;z-index:4}
+.cc-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 10px;padding:0 16px;max-height:36px;transition:opacity .28s cubic-bezier(.22,1,.36,1),max-height .28s cubic-bezier(.22,1,.36,1),margin .28s cubic-bezier(.22,1,.36,1)}
+.cc-chips::-webkit-scrollbar{display:none}
+.ccw.typing .cc-chips,.ccw.busy .cc-chips{opacity:0;max-height:0;margin-bottom:0;pointer-events:none}
+.cc-chip{flex:none;height:36px;padding:0 14px;border-radius:18px;background:#fff;border:.6px solid #DCDCE0;color:#16161C;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.cc-chip.med{color:#5E5E69}
+.cc-chip:disabled{opacity:.45;cursor:default}
+.cc-bar{height:50px;border-radius:25px;background:#fff;border:.6px solid #DCDCE0;box-shadow:0 2px 10px rgba(22,22,28,.06);display:flex;align-items:center;padding:0 7px 0 18px;box-sizing:border-box}
+.cc-bar input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:none;font:inherit;font-size:16px;color:#16161C;caret-color:#FF0065;padding:0;-webkit-appearance:none;appearance:none}
+.cc-bar input::placeholder{color:#A4A4AE}
+.cc-send{flex:none;width:36px;height:36px;padding:0;border:0;border-radius:18px;display:flex;align-items:center;justify-content:center;background:#D9D9DF;cursor:pointer}
+.cc-send.on{background:#FF0065}.cc-send.stop{background:#16161C}
+.cc-send svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cc-send span{width:11px;height:11px;border-radius:3px;background:#fff}
+@media (prefers-reduced-motion:reduce){
+  .cc-tag,.cc-tag.two{transition:none}
+  .cc-tag small,.cc-tag.two small{transition:opacity .12s linear}
+  .cc-typing{animation:none}
+  .cc-typing i{animation-name:ccDotFade}
+  @keyframes ccDotFade{0%,33.3%,100%{opacity:.45}16.7%{opacity:1}}
+  .cc-pop .cc-bub{animation:ccFade .12s linear}
+  .cc-react.pop{animation:ccFade .12s linear}
+  .cc-spark{display:none}
+  .cc-chips{transition:opacity .12s linear}
+  @keyframes ccFade{from{opacity:0}to{opacity:1}}
+}
+.cc-links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.cc-link{height:32px;padding:0 12px;border-radius:16px;background:#fff;border:.6px solid #DCDCE0;color:#3F3F48;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.cc-link.demo{background:transparent;border-style:dashed;color:#5E5E69}
+.cc-demobox{margin-bottom:10px}.cc-demobox .card{margin-bottom:8px}
+.cc-note{font-size:12.5px;line-height:1.45;color:#8A8A95;margin-top:2px}

@@ -1,0 +1,62 @@
+{
+ "idle": {
+  "file": "sprite_idle.webp",
+  "n": 77,
+  "cols": 12,
+  "loop": 1,
+  "fps": 24.062,
+  "dur": 3.2,
+  "cell": 256,
+  "kb": 502
+ },
+ "listen": {
+  "file": "sprite_listen.webp",
+  "n": 58,
+  "cols": 12,
+  "loop": 1,
+  "fps": 24.167,
+  "dur": 2.4,
+  "cell": 256,
+  "kb": 426
+ },
+ "think": {
+  "file": "sprite_think.webp",
+  "n": 48,
+  "cols": 12,
+  "loop": 1,
+  "fps": 24.0,
+  "dur": 2.0,
+  "cell": 256,
+  "kb": 405
+ },
+ "type": {
+  "file": "sprite_type.webp",
+  "n": 48,
+  "cols": 12,
+  "loop": 1,
+  "fps": 24.0,
+  "dur": 2.0,
+  "cell": 256,
+  "kb": 295
+ },
+ "done": {
+  "file": "sprite_done.webp",
+  "n": 24,
+  "cols": 12,
+  "loop": 0,
+  "fps": 24.0,
+  "dur": 1.0,
+  "cell": 256,
+  "kb": 174
+ },
+ "error": {
+  "file": "sprite_error.webp",
+  "n": 58,
+  "cols": 12,
+  "loop": 1,
+  "fps": 24.167,
+  "dur": 2.4,
+  "cell": 256,
+  "kb": 444
+ }
+}

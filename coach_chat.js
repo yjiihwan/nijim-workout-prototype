@@ -142,13 +142,38 @@ function ccFlow(q, kind) {
       if (dots) dots.remove();
       if (bot.err) { ccSet('error'); ccPill(CC_LABEL.error, true); ccAppend(ccBubble(bot, meI + 1)); ccEnd(false); return; }
       ccPill(CC_LABEL.answer);
-      const react = bot.fixed || bot.kind === 'unknown' ? '' : bot.kind === 'session' || bot.kind === 'lesson' ? '👏' : '💪';
+      const react = ccReact(bot);
       if (react) { me.react = react; save(); if (meEl) meEl.classList.add('r'); const b = meEl && meEl.querySelector('.cc-bub'); if (b) b.insertAdjacentHTML('beforeend', `<span class="cc-react pop">${react}</span>${ccReduce() ? '' : ccSparks()}`); }
       const el = ccAppend(ccBubble(bot, meI + 1)); if (!el) return ccEnd(true);
       el.classList.add('cc-in'); ccStream(el, bot, () => ccEnd(true));
     }, CC_T.write);
   }, think);
 }
+/* ===== v2.17 반응 이모지: 실제로 만들어진 답(답 종류 + 답 문장)을 보고 위에서부터 처음 맞는 하나. 랜덤 없음 =====
+   정본 표 = docs/COACH_REACT_EMOJI.md (실서비스에선 AI 가 답을 쓸 때 같은 목록에서 하나를 고름) */
+const CC_REACT = [
+  ['', b => !b || b.err || b.fixed || !!MED_FIXED[b.kind] || b.kind === 'unknown' || b.stopped || !(b.lines || []).length],   // 아픔·질환·식단·못 알아들음·멈춘 답 = 없음
+  ['❤️', b => b.kind === 'thanks'],
+  ['👋', b => b.kind === 'greet'],
+  ['😆', b => b.kind === 'joke'],
+  ['🤗', b => b.kind === 'tired'],
+  ['😊', b => b.kind === 'mood'],
+  ['🤔', (b, t) => b.kind === 'vague' || /알 수 없어|볼 수 없어|아직 몰라|말하긴 어려워|적어 주면|잘 모르겠어/.test(t) || (/기록이 없어|레슨이 없어/.test(b.lines[0]) && !['next', 'rest', 'start'].includes(b.kind))],   // 정보가 모자라 더 알려 달라는 답
+  ['🎉', (b, t) => b.kind === 'goal' || /축하/.test(t)],
+  ['😴', (b, t) => (b.kind === 'rest' || b.kind === 'sleep') && /쉬자|쉬거나|쉬는 게 먼저|쉬었다가|쉰 지/.test(t)],   // 답이 «쉬어»라고 할 때만(«오늘 해도 좋아»면 💪)
+  ['🔥', (b, t) => b.kind === 'record' && /연속 출석|최고 기록/.test(t)],
+  ['😮', (b, t) => b.kind === 'total' && /합치면/.test(t)],
+  ['✨', (b, t) => b.kind === 'body' && /좋아졌다/.test(t)],
+  ['👍', b => b.kind === 'plan'],
+  ['👏', b => ['session', 'lesson', 'week'].includes(b.kind)],   // 기록·수업 칭찬
+  ['💪', () => true],   // 그 밖의 운동 답 = 다음 운동 추천·힘내
+];
+function ccReact(bot) { const t = bot && bot.lines ? bot.lines.join(' ') : ''; return CC_REACT.find(([, f]) => f(bot, t))[0]; }
+const CC_REACT_TESTS = [   // 시험용 질문(추천 칩에 안 넣음) — 14종 + 이모지 없음 4개
+  ['👏', '오늘 운동 어땠어?'], ['🎉', '나 목표 달성했어!'], ['🔥', '나 최고 기록 뭐야?'], ['💪', '오늘 뭐 하면 좋아?'], ['👍', '오늘 하체 할게'], ['👋', '안녕'], ['😴', '어제 잠을 못 잤어'],
+  ['🤗', '요즘 너무 지쳤어'], ['😊', '오늘 기분 좋아'], ['😆', '웃긴 얘기 해 줘'], ['😮', '지금까지 총 몇 kg 들었어?'], ['🤔', '이거 괜찮아?'], ['✨', '나 몸 좋아졌어?'], ['❤️', '고마워'],
+  ['', '무릎이 아파'], ['', '고혈압 있는데 운동해도 괜찮아?'], ['', '단백질 얼마나 먹어?'], ['', '내일 날씨 어때?'],
+];
 function ccSparks() {
   const cols = ['#E5B158', '#FF0065', '#39B4FF', '#E5B158', '#39B4FF', '#FF0065'];
   return cols.map((c, i) => { const a = (-150 + i * 42) * Math.PI / 180; return `<span class="cc-spark" style="background:${c};--dx:${(Math.cos(a) * 28).toFixed(1)}px;--dy:${(Math.sin(a) * 28).toFixed(1)}px;--sx:${(Math.cos(a) * 8).toFixed(1)}px;--sy:${(Math.sin(a) * 8).toFixed(1)}px"></span>`; }).join('');

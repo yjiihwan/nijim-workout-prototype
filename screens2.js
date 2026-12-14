@@ -520,7 +520,37 @@ function coachReply(kind, q = '') {
     const cd = cardioOf(last)[0], wr = (last.items || []).find(it => COACH_CFG.BEGIN_1RM[it.ex] && doneSets(it).some(x => x.w > 0));
     return [`${md(last.date)} ${last.summary.split(' · ')[0]} 해냈네!`, `${placeBase(last.place)}에서 ${fmt(last.xp)} XP 쌓였어.`, '다음엔 같은 무게로 1세트만 더 가 보자.', cd ? (kcalLine(cd) || H('w')) : null, wr ? bwRatioLine(rs, wr.ex, P) : null];
   };
+  /* v2.17 시연용 대화(반응 이모지 14종 시험 — 추천 칩에는 없음). 숫자는 실제 기록으로만, 없으면 «알 수 없어» */
+  const wrTops = () => { const m = {}; rs.forEach(r => (r.items || []).forEach(it => { if (!EX[it.ex] || EX[it.ex].mode !== 'wr') return; const t = Math.max(0, ...doneSets(it).map(x => x.w || 0)); if (!t) return; (m[it.ex] = m[it.ex] || []).push({ date: r.date, w: t }); })); return m; };
+  const recordAns = () => {
+    if (run >= 2) return [`${run}일 연속 출석 중이야!`, '이 흐름 그대로 가 보자.'];
+    const T = wrTops(), best = Object.entries(T).map(([ex, a]) => { const b = Math.max(...a.map(x => x.w)); return { ex, w: b, date: a.find(x => x.w === b).date }; }).sort((a, b) => b.w - a.w)[0];
+    return best ? [`${EX[best.ex].name} ${kg(best.w)}, ${md(best.date)}에 세운 게 지금 최고 기록이야!`, '다음 새 기록도 같이 만들어 보자.'] : ['아직 무게 기록이 없어서 최고 기록을 알 수 없어.', '한 번 기록하면 바로 알려 줄게!'];
+  };
+  const totalAns = () => {
+    const sum = rs.reduce((a, r) => a + (r.items || []).reduce((b, it) => b + doneSets(it).reduce((c, x) => c + (x.w || 0) * (x.r || 0), 0), 0), 0);
+    if (!sum) return ['아직 무게 기록이 없어서 다 합친 무게를 알 수 없어.', '기록이 쌓이면 합쳐서 알려 줄게!'];
+    return sum >= 1000 ? [`지금까지 들어 올린 무게를 다 합치면 ${(Math.round(sum / 100) / 10).toLocaleString()}톤이야!`, `${sum >= 4000 ? '코끼리 한 마리보다 무거워. ' : ''}진짜 엄청나다.`] : [`지금까지 들어 올린 무게를 다 합치면 ${Math.round(sum).toLocaleString()}kg이야!`, '벌써 이만큼이라니 엄청나다.'];
+  };
+  const bodyAns = () => {
+    const up = Object.entries(wrTops()).map(([ex, a]) => { const s = [...a].sort((x, y) => x.date.localeCompare(y.date)); return { ex, from: s[0].w, to: Math.max(...s.map(x => x.w)) }; }).filter(x => x.to > x.from).sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
+    if (!rs.length) return ['아직 기록이 없어서 얼마나 좋아졌는지 알 수 없어.', '몇 번 기록하면 처음과 비교해 줄게!'];
+    return up ? [`${EX[up.ex].name} 처음 ${kg(up.from)}에서 ${kg(up.to)}까지 올라왔어.`, '그만큼 몸이 좋아졌다는 뜻이야. 자세도 같이 잡혀 가고 있어!'] : ['기록상 무게는 아직 처음과 같아.', '꾸준히 하면 곧 숫자로 보일 거야. 같이 가자!'];
+  };
+  const planAns = () => { const pt = ['가슴', '등', '하체', '어깨', '팔', '유산소', '스트레칭'].find(x => q.includes(x)); return [pt ? `좋아, 오늘 ${pt} 계획 좋다!` : '좋아, 그 계획 좋다!', '끝나면 기록만 남겨 줘. 내가 기억해 둘게.']; };
+  const TALK = {
+    greet: ['안녕! 와 줘서 반가워.', '운동 얘기라면 뭐든 편하게 물어봐.'],
+    thanks: ['나야말로 고마워!', '네가 꾸준히 와 주니까 나도 힘이 나.'],
+    joke: ['덤벨이 왜 인기가 많은 줄 알아?', '다들 들었다 놨다 하거든!'],
+    sleep: ['잠이 모자라면 오늘은 쉬자.', '푹 자는 것도 운동이야. 내일 개운할 때 같이 하자.'],
+    tired: ['많이 지쳤구나. 그럴 때도 있어.', '오늘은 10분만 걷거나 스트레칭만 해도 충분해. 무리하지 말자.'],
+    mood: ['기분 좋은 날이구나! 나도 덩달아 신나.', '오늘 하루도 즐겁게 보내자.'],
+    vague: ['어떤 걸 말하는 건지 내가 잘 모르겠어.', '운동 이름이나 무게를 같이 알려 주면 바로 봐 줄게!'],
+    goal: ['목표 달성 축하해!', '해낸 날은 꼭 기록에 남겨 두자. 다음 목표도 같이 정해 보자.'],
+  };
+  if (TALK[kind]) return TALK[kind];
   return ({
+    record: recordAns, total: totalAns, body: bodyAns, plan: planAns,
     session: sessAns, next: nextAns, safety: safetyAns, rest: restAns, start: startAns, burn: burnAns,
     alt: () => eqAltReply(q, [...rs].reverse().flatMap(r => (r.items || []).filter(it => EX[it.ex] && EX[it.ex].mode === 'wr').map(it => it.ex))[0]),
   }[kind] || (() => ({
@@ -535,8 +565,14 @@ function classify(q) {
   if (/임신|심장|혈압|당뇨|질환|수술|천식|디스크/.test(q)) return 'disease';
   if (/칼로리|kcal/i.test(q) && /소모|썼|쓴|태웠|탔|유산소|운동/.test(q) && !/먹|식단|섭취|하루|빼|다이어트/.test(q)) return 'burn';   // v1.24: 운동으로 쓴 양(추정)만 · 먹는 쪽은 아래 고정 안내
   if (/다이어트|살 ?빼|칼로리|식단|보충제|단백질|약 /.test(q)) return 'diet';
+  /* v2.17 시연용 대화 종류(가벼운 말) — 운동 질문 낱말보다 먼저 본다. 운동 질문 분류는 그대로 */
+  const talk = [['greet', /^(안녕|하이|반가워|hi\b|hello)/i], ['thanks', /고마워|고맙|감사/], ['joke', /농담|웃긴|웃겨|재밌는 ?(얘기|이야기)/], ['sleep', /잠.{0,3}못|못 ?잤|잠이 ?부족|졸려/], ['tired', /지쳤|지쳐|힘들어|힘드네|의욕 ?없|하기 ?싫/],
+    ['mood', /기분 ?(좋|최고|짱)|신나|행복해/], ['vague', /^(이거|그거|저거|이건|그건)/], ['goal', /목표.*(달성|성공|이뤘)|달성했/], ['record', /최고 ?기록|신기록|몇 ?일 ?째|연속 ?(몇|며칠)|출석/],
+    ['total', /(총|다 ?합치면|합쳐서).*(들었|무게|kg)/i], ['body', /(몸|자세|체력).*(좋아졌|나아졌|변했)/], ['plan', /(할게|할 거야|할거야|하려고)[.!?~]*$/]];
+  const t = talk.find(([, re]) => re.test(q)); if (t) return t[0];
+  /* v2.17: «오늘 운동 어땠어?»가 «오늘»(다음 운동 추천)에 먼저 걸리던 것 고침 — 기록 질문(어땠·잘했)을 «뭐 할까» 앞에서 본다 */
   const map = [['alt', /대신|대체|다른 ?운동|자리 ?없|기구 ?없/], ['plateau', /정체|안 ?늘|제자리|그대로/], ['week', /이번 ?주|지난 ?주|정리|리포트/], ['balance', /밸런스|균형|부위/], ['rest', /쉬|휴식|피곤|연속/],
-    ['start', /처음.*(무게|kg|키로)|시작 ?무게|몇 ?(kg|키로)/i], ['safety', /무게|올려|증량|무거/], ['lesson', /PT|피티|레슨|수업|선생님/i], ['next', /뭐 ?하|뭐 ?해|처음|추천|루틴|오늘/], ['session', /어땠|잘했|기록/]];
+    ['start', /처음.*(무게|kg|키로)|시작 ?무게|몇 ?(kg|키로)/i], ['safety', /무게|올려|증량|무거/], ['lesson', /PT|피티|레슨|수업|선생님/i], ['session', /어땠|잘했/], ['next', /뭐 ?하|뭐 ?해|처음|추천|루틴|오늘/], ['session', /기록/]];
   const hit = map.find(([, re]) => re.test(q)); return hit ? hit[0] : 'unknown';
 }
 function ask(q, kind = classify(q)) {

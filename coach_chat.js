@@ -21,11 +21,14 @@ const ccNow = () => performance.now() / 1000;
 const ccLeft = () => Math.max(0, COACH_MAX - S.coach.used);
 
 /* ===== 그리기(HTML) ===== */
+// v2.18 숫자+단위(65.7톤·57.5kg·10/23·180 XP)는 줄 끝에서 갈리지 않게 한 덩어리로 묶는다
+const CC_NUM = /\d+(?:[.,:/]\d+)*(?:\s?(?:톤|kg|km|cm|kcal|XP|회|세트|분|초|번|개|일|주|시간|%|명|위|단계|층|살))?/g;
+function ccTxt(s) { s = String(s); let o = '', i = 0; s.replace(CC_NUM, (m, at) => { o += esc(s.slice(i, at)) + `<span class="cc-nw">${esc(m)}</span>`; i = at + m.length; return m; }); return o + esc(s.slice(i)); }
 function ccBubble(m, i) {
   if (m.who === 'me') return `<div class="cc-msg me${m.react ? ' r' : ''}" data-i="${i}"><div class="cc-bub">${esc(m.text)}${m.react ? `<span class="cc-react">${m.react}</span>` : ''}</div></div>`;
   if (m.err) return `<div class="cc-msg" data-i="${i}"><div class="cc-bub">앗, 연결이 잠깐 끊겼어. 한 번만 다시 보내 줄래?<span class="cc-sub">이번 질문은 남은 횟수에서 빠지지 않았어요</span><button class="cc-retry" data-act="ccRetry" data-v="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>다시 보내기</button></div></div>`;
   const tag = m.fixed ? '🛡 안전 안내 · 질문 횟수는 줄지 않아요' : m.kind === 'info' ? '내 정보 저장 · 질문 횟수는 줄지 않아요' : '';
-  return `<div class="cc-msg" data-i="${i}"><div class="cc-bub"><span class="cc-txt">${m.lines.map(esc).join('<br>')}</span>${m.hint ? `<span class="cc-sub">${esc(m.hint)}</span>` : ''}${tag ? `<span class="cc-sub">${tag}</span>` : ''}</div></div>`;
+  return `<div class="cc-msg" data-i="${i}"><div class="cc-bub"><span class="cc-txt">${m.lines.map(ccTxt).join('<br>')}</span>${m.hint ? `<span class="cc-sub">${esc(m.hint)}</span>` : ''}${tag ? `<span class="cc-sub">${tag}</span>` : ''}</div></div>`;
 }
 function ccFace(st) {   // 스프라이트가 없을 때: 지금 그림 + 표정만
   return charFit(S.type, S.level, 116, st === 'done' ? 'excited' : st === 'error' ? 'meh' : null);
@@ -39,7 +42,7 @@ function ccView() {
   const tools = `<div class="cc-tools">
     <div class="cc-links"><button class="cc-link" data-act="myinfo" data-v="coach" id="coachInfo">내 정보 · ${esc(sum ? '고치기' : '안 적음')}</button><button class="cc-link" data-act="report" data-v="coach">주간 리포트</button><button class="cc-link demo demoonly" data-act="ccDemo" aria-expanded="${CCS.demo ? 'true' : 'false'}">🧪 시연 도구 ${CCS.demo ? '접기' : '열기'}</button></div>
     ${CCS.demo ? `<div class="cc-demobox">${demoCard('남은 횟수', 'coachUsed', String(c.used), [['3', '17번 남음'], ['19', '1번 남음'], ['20', '20번 도달']])}
-    <div class="cc-demo"><button class="btn sm ghost demochip" data-act="coachClear">🧪 대화 지우기</button><button class="btn sm ghost demochip" data-act="ccFail" id="ccFail">🧪 다음 질문은 연결 끊김</button><button class="btn sm ghost demochip" data-act="coachReset">🧪 첫 진입 고지 다시</button><button class="btn sm ghost demochip" data-act="coachNewUser" id="coachNewUser">🧪 새 사용자(기록 0)</button></div></div>` : ''}
+    <div class="cc-demo"><button class="btn sm ghost demochip" data-act="coachClear">🧪 대화 지우기</button><button class="btn sm ghost demochip" data-act="ccFail" id="ccFail">🧪 다음 질문은 연결 끊김</button><button class="btn sm ghost demochip" data-act="coachReset">🧪 첫 진입 고지 다시</button><button class="btn sm ghost demochip" data-act="coachNewUser" id="coachNewUser">🧪 새 사용자(기록 0)</button></div><p class="cc-failnote${CCS.failNext ? ' on' : ''}" id="ccFailNote" aria-live="polite">다음 질문 1번은 연결이 끊긴 것처럼 보여 줘요 (시연)</p></div>` : ''}
     ${eqCoachCard()}
     <div class="cc-note">의학적 조언이 아니에요 · 통증이나 병에 관한 질문에는 미리 정해 둔 안내만 드려요</div></div>`;
   const chips = `<div class="cc-chips" id="ccChips">${Object.entries(KINDS).filter(([k]) => k !== 'alt' || eqCtx().mode === 'equip').map(([k, v]) => `<button class="cc-chip" data-act="coachQ" data-v="${k}" ${full ? 'disabled' : ''}>${esc(v.q)}</button>`).join('')}<button class="cc-chip med" data-act="coachQ" data-v="pain">무릎이 아파</button><button class="cc-chip med" data-act="coachQ" data-v="disease">고혈압 있는데 괜찮아?</button></div>`;
@@ -118,13 +121,15 @@ function ccSendBtn(mode) {   // off · on · stop
   b.innerHTML = mode === 'stop' ? '<span></span>' : '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   b.setAttribute('aria-label', mode === 'stop' ? '답 멈추기' : '보내기');
 }
+// v2.18 연결 끊김 시연 안내는 떠 있는 알림(입력칸 위에 겹침) 대신 시연 도구 상자 안 미리 잡아 둔 자리에 켜고 끔
+function ccFailMark() { const n = $('ccFailNote'), b = $('ccFail'); if (n) n.classList.toggle('on', CCS.failNext); if (b) { b.classList.toggle('on', CCS.failNext); b.setAttribute('aria-pressed', CCS.failNext ? 'true' : 'false'); } }
 function ccAppend(html) { const ch = $('ccChat'); if (!ch) return null; ch.insertAdjacentHTML('beforeend', html); return ch.lastElementChild; }
 function ccFlow(q, kind) {
   const c = S.coach; q = String(q || '').trim().slice(0, 80); if (!q || CCS.busy) return;
   kind = kind || classify(q);
   const fixed = !!MED_FIXED[kind], fail = CCS.failNext && !fixed;
   if (!fixed && c.used >= COACH_MAX) return toast(`이번 달 질문 ${COACH_MAX}번을 다 썼어요`);
-  ccClear(); CCS.busy = true; CCS.failNext = false;
+  ccClear(); CCS.busy = true; CCS.failNext = false; ccFailMark();
   const inp = $('coachQ'); if (inp) { inp.value = ''; inp.blur(); }
   if (fail) { c.msgs.push({ who: 'me', text: q }); c.msgs.push({ who: 'bot', err: true, q, kind }); c.msgs = c.msgs.slice(-30); }
   else ask(q, kind);   // 답을 바로 만들어 저장(횟수도 여기서) — 화면에는 차례대로 보여 줌
@@ -183,7 +188,7 @@ function ccStream(el, bot, done) {   // 답 글자가 ••• 자리에서 흘
   const full = bot.lines.join('\n');
   if (ccReduce()) { ccToEnd(false); return done(); }
   subs.forEach(s => { s.style.display = 'none'; });
-  const t0 = ccNow(), put = n => { box.innerHTML = esc(full.slice(0, n)).replace(/\n/g, '<br>'); };
+  const t0 = ccNow(), put = n => { box.innerHTML = full.slice(0, n).split('\n').map(ccTxt).join('<br>'); };
   put(0);
   CCS.stream = { el, bot, full, n: 0, done, subs, raf: 0 };
   const step = () => {
@@ -247,7 +252,7 @@ document.addEventListener('click', e => {
   if (a === 'coachSend') { e.stopImmediatePropagation(); e.preventDefault(); if (CCS.busy) return ccStop(); const el = $('coachQ'); ccFlow(el ? el.value : ''); return; }
   if (a === 'coachQ') { e.stopImmediatePropagation(); e.preventDefault(); const v = b.dataset.v; ccFlow(KINDS[v] ? KINDS[v].q : v === 'pain' ? '무릎이 아파' : '고혈압 있는데 운동해도 괜찮아?', v); return; }
   if (a === 'ccDemo') { e.stopImmediatePropagation(); CCS.demo = !CCS.demo; CCS.demoJump = true; render(); return; }
-  if (a === 'ccFail') { e.stopImmediatePropagation(); CCS.failNext = true; toast('다음 질문 1번은 연결이 끊긴 것처럼 보여 줘요(시연)'); return; }
+  if (a === 'ccFail') { e.stopImmediatePropagation(); CCS.failNext = true; ccFailMark(); return; }
   if (a === 'ccRetry') { e.stopImmediatePropagation(); if (CCS.busy) return;
     const c = S.coach, i = +b.dataset.v, m = c.msgs[i]; if (!m || !m.err) return;
     c.msgs.splice(i - 1, 2); save(); CCS.st = 'idle'; render(); ccFlow(m.q, m.kind); return; }

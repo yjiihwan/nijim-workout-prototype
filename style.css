@@ -1425,5 +1425,8 @@ body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padd
 .cc-links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .cc-link{height:32px;padding:0 12px;border-radius:16px;background:#fff;border:.6px solid #DCDCE0;color:#3F3F48;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .cc-link.demo{background:transparent;border-style:dashed;color:#5E5E69}
-.cc-demobox{margin-bottom:10px}.cc-demobox .card{margin-bottom:8px}
+.cc-demobox{margin-bottom:10px}
+.cc-nw{white-space:nowrap}
+.cc-failnote{margin:8px 2px 0;min-height:19px;font-size:13px;line-height:19px;color:#FF0065;font-weight:600;word-break:keep-all;visibility:hidden}.cc-failnote.on{visibility:visible}
+#ccFail.on{border-color:#FF0065;color:#FF0065;background:#FFF0F6}.cc-demobox .card{margin-bottom:8px}
 .cc-note{font-size:12.5px;line-height:1.45;color:#8A8A95;margin-top:2px}

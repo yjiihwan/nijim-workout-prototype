@@ -12,6 +12,7 @@ const AI_COACH = {
 };
 const AI_Q = (() => { const m = /[?&]ai=(off|local)\b/.exec(location.search); return m ? m[1] : ''; })();
 if (AI_Q === 'local' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) AI_COACH.url = 'http://' + location.hostname + ':8799/v1/coach-line';
+try { const q = new URLSearchParams(location.search).get('api') || sessionStorage.getItem('nj_api'); if (q && /^http:\/\/localhost:\d{2,5}$/.test(q)) AI_COACH.url = q + '/v1/coach-line'; } catch {}   // 로컬 시험 서버를 고르면 오늘의 한마디도 같은 서버로
 const AI_RT = { busy: null, tried: {} };   // 이 페이지를 연 동안의 요청 상태(저장 안 함)
 addEventListener('pagehide', () => { AI_RT.leaving = true; });
 addEventListener('pageshow', () => { AI_RT.leaving = false; });

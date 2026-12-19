@@ -1,0 +1,246 @@
+'use strict';
+/* v2.20 홈 탭 = 코치 대화창. 운동기록 쪽 코치와 같은 창·같은 대화 기록(서버에 한 벌).
+   여기엔 «말풍선 안 카드»(센터·외부·이벤트·운동 그림·그림 묶음)·사진 보내기·길게 누르기 메뉴·«⋯» 메뉴(기억·세기·말투·신고·대화 지우기)만 있다.
+   코치가 하는 말은 전부 하네스(HX) — 여기 글자는 버튼 이름뿐. */
+const HC = { synced: false, hello: '', lpTimer: 0, lpMsg: null, photoBlob: null, photoUrl: '', simDay: 0 };
+const okImg = p => typeof p === 'string' && /^assets\/[\w/.-]+\.(png|jpe?g|webp)$/.test(p);
+const okMap = u => typeof u === 'string' && /^https:\/\/(map\.kakao\.com|map\.naver\.com|naver\.me)\//.test(u);
+const FINDS = /^(find_|events|subscribe|trial|day_pass|new_centers|pass_types)/;
+
+/* ===== 말풍선 안 덧붙이(.cc-x — 글자가 다 흘러나온 뒤에 보임) ===== */
+function hcCenter(c) {
+  const U = HX.ui.find;
+  if (c.type === 'ext') return `<div class="hc-card ext" data-id="${esc(c.id)}"><div class="hc-ph none"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></div>
+    <div class="hc-cb"><b>${esc(c.name)}</b><small>${esc([c.category, c.dist != null ? `${c.dist}km` : '', c.hours].filter(Boolean).join(' · '))}</small><span class="hc-unreg">${esc(U.card_unreg)}</span>
+    <div class="hc-btns">${okMap(c.mapUrl) ? `<a class="hc-btn" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">${esc(U.card_map)}</a>` : ''}</div></div></div>`;
+  return `<div class="hc-card" data-id="${esc(c.id)}"><div class="hc-ph">${okImg(c.photo) ? `<img src="${esc(c.photo)}" alt="" loading="lazy">` : ''}${c.dist != null ? `<span class="hc-dist">${esc(c.dist)}km</span>` : ''}</div>
+    <div class="hc-cb"><b>${esc(c.name)}</b><small>${esc([c.area, c.hours].filter(Boolean).join(' · '))}</small>
+    <div class="hc-tags">${(c.chips || []).slice(0, 3).map(t => `<span>${esc(t)}</span>`).join('')}</div>
+    ${c.price ? `<div class="hc-price">${esc(c.price)}</div>` : ''}
+    <div class="hc-btns"><button class="hc-btn ghost" data-act="hcMore" data-v="${esc(c.name)}">${esc(U.card_more)}</button><button class="hc-btn" data-act="hcPay" data-v="${esc(c.name)}">${esc(U.card_pay)}</button></div></div></div>`;
+}
+function hcEvent(e) {
+  return `<div class="hc-ev"><b>${esc(e.title)}</b><p>${esc(e.body)}</p><small>${esc(e.center ? e.center.name : '')}${e.until ? ` · ${esc(e.until.slice(5).replace('-', '/'))}까지` : ''}</small>   // harness-ok: 날짜 표시(…까지)
+    ${e.center ? `<div class="hc-btns"><button class="hc-btn ghost" data-act="hcMore" data-v="${esc(e.center.name)}">${esc(HX.ui.find.card_more)}</button></div>` : ''}</div>`;
+}
+function hcMedia(m) {
+  if (m.type === 'ex') return `<div class="hc-ex"><div class="hc-exi">${[m.a, m.b].filter(okImg).map((s, k) => `<figure><img src="${esc(s)}" alt="${esc(m.name)} ${k ? '끝' : '시작'} 자세" loading="lazy"><figcaption>${k ? '끝' : '시작'}</figcaption></figure>`).join('')}</div><b>${esc(m.name)}</b>${m.tip ? `<p>${esc(m.tip)}</p>` : ''}</div>`;
+  if (m.type === 'img' && okImg(m.src)) return `<figure class="hc-img"><img src="${esc(m.src)}" alt="" loading="lazy">${m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : ''}</figure>`;
+  return '';
+}
+function hcExtras(m, i) {
+  let h = '';
+  const media = (m.media || []).map(hcMedia).filter(Boolean);
+  if (media.length) h += `<div class="cc-x hc-media${media.length > 1 ? ' row' : ''}">${media.join('')}</div>`;
+  const cards = m.cards || [], ev = cards.filter(c => c.type === 'event'), ctr = cards.filter(c => c.type !== 'event');
+  if (ctr.length) h += `<div class="cc-x hc-row" role="list">${ctr.map(hcCenter).join('')}</div>`;
+  if (ev.length) h += `<div class="cc-x hc-row ev">${ev.map(hcEvent).join('')}</div>`;
+  if (m.chips && m.chips.length) h += `<div class="cc-x hc-chips">${m.chips.map(t => `<button class="hc-chip" data-act="coachQ" data-v="q:${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  if (m.recordAdd && m.recordAdd.length) h += `<div class="cc-x"><button class="hc-rec${m.recDone ? ' done' : ''}" data-act="hcRecAdd" data-v="${i}" ${m.recDone ? 'disabled' : ''}>${esc(m.recDone ? HX.ui.record_add.done : HX.ui.record_add.button)}</button></div>`;
+  if (m.action === 'memo') h += `<div class="cc-x"><button class="hc-chip" data-act="hcMemo">코치가 기억하는 것</button></div>`;
+  if (m.action === 'report') h += `<div class="cc-x"><button class="hc-chip" data-act="hcReport">코치 신고하기</button></div>`;
+  return h;
+}
+
+/* ===== 사진(본인 토큰으로만 받아 봄 — 공개 주소 없음) ===== */
+function hcHydrate(root) {
+  (root || document).querySelectorAll('.cc-photo[data-photo]').forEach(el => {
+    const id = el.dataset.photo; if (el.querySelector('img')) return;
+    if (CC_PHOTO[id]) { el.innerHTML = `<img src="${CC_PHOTO[id]}" alt="보낸 사진">`; return; }
+    if (CC_PHOTO[id] === null) { el.classList.add('gone'); return; }
+    CC_PHOTO[id] = '';
+    capi('/v1/photo/' + encodeURIComponent(id)).then(r => r.ok ? r.blob() : null).then(b => {
+      CC_PHOTO[id] = b ? URL.createObjectURL(b) : null;
+      document.querySelectorAll(`.cc-photo[data-photo="${CSS.escape(id)}"]`).forEach(x => { if (b) x.innerHTML = `<img src="${CC_PHOTO[id]}" alt="보낸 사진">`; else x.classList.add('gone'); });
+    }).catch(() => { delete CC_PHOTO[id]; });
+  });
+}
+async function hcShrink(file) {
+  const L = HX.limits, url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = url; });
+    const k = Math.min(1, L.photo_max_px / Math.max(im.naturalWidth, im.naturalHeight));
+    const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+    for (const q of [0.82, 0.7, 0.58, 0.45]) { const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); if (b && b.size <= L.photo_max_kb * 1024) return b; }
+    return null;
+  } finally { URL.revokeObjectURL(url); }
+}
+function hcPhotoSheet() {
+  sheet(`<div class="h2">사진 보내기</div><div class="hc-pv"><img src="${HC.photoUrl}" alt="고른 사진"></div>
+    <div class="hc-field"><input id="hcPhotoQ" maxlength="80" autocomplete="off" placeholder="물어볼 말(안 써도 돼요) — 예: 이 기구 어떻게 써?"></div>
+    <div class="muted hc-note">사진은 대화 기록에 남고 나만 볼 수 있어요 · 대화를 지우면 같이 지워져요</div>
+    <div class="grid2" style="margin-top:12px"><button class="btn ghost" data-act="hcPhotoCancel">다른 사진</button><button class="btn" data-act="hcPhotoSend" id="hcPhotoSend">보내기</button></div>`);
+}
+async function hcPhotoSend() {
+  const b = HC.photoBlob, q = ($('hcPhotoQ') || {}).value || ''; if (!b) return;
+  const btn = $('hcPhotoSend'); if (btn) { btn.disabled = true; btn.textContent = '올리는 중…'; }
+  try {
+    const r = await capi('/v1/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: b }), j = await r.json();
+    if (!j.ok) throw new Error(j.why);
+    CC_PHOTO[j.id] = HC.photoUrl; HC.photoBlob = null; HC.photoUrl = ''; shClose();
+    ccFlow(q, null, { photoId: j.id });
+  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '보내기'; } toast('사진을 못 올렸어요. 다시 한 번 눌러 주세요'); }
+}
+
+/* ===== 서버 대화 기록과 맞추기(앱을 열 때 1번) + 오늘 첫마디 ===== */
+const kstDay = () => new Date(Date.now() + 9 * 3600e3 + HC.simDay * 864e5).toISOString().slice(0, 10);
+function hcMerge(server) {
+  const loc = S.coach.msgs.filter(m => m.localOnly);
+  const all = [...server, ...loc].sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+  const keep = new Map(S.coach.msgs.filter(m => m.id).map(m => [m.id, m]));
+  S.coach.msgs = all.map(m => { const o = keep.get(m.id); return o ? { ...m, react: o.react, lpHint: o.lpHint, recDone: o.recDone } : m; }).slice(-200);
+}
+function hcSyncOnce(force) {
+  if ((HC.synced && !force) || !HX) return; HC.synced = true; const gen = HC.gen = (HC.gen || 0) + 1;
+  capi('/v1/chat').then(r => r.json()).then(j => {
+    if (!j.ok || gen !== HC.gen) return; if (CCS.busy) return;
+    hcMerge(j.msgs || []); S.coach.used = j.quota; HC.settings = j.settings; save();
+    if (typeof coachSyncRecords === 'function') coachSyncRecords();
+    if ($('cc')) render();
+    const day = kstDay();
+    if (S.coach.helloDay === day) return;
+    S.coach.helloDay = day; save();
+    return capi('/v1/hello').then(r => r.json()).then(h => { if (!h.ok || gen !== HC.gen) return; const add = [h.line, h.news].filter(Boolean); if (!add.length) return; S.coach.msgs.push(...add); save(); if ($('cc') && !CCS.busy) render(); });
+  }).catch(() => { HC.synced = false; });
+}
+function hcClearChat() {
+  sheet(`<div class="h2">대화를 지울까요?</div><div class="muted" style="line-height:1.6;word-break:keep-all">지금까지 나눈 대화와 보낸 사진, 코치가 적어 둔 메모가 지워져요.<br>말투·말 걸기 세기·싫다고 한 주제는 그대로 둬요.</div>
+    <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="shClose">그대로 두기</button><button class="btn danger" data-act="hcClearOk" id="hcClearOk">지우기</button></div>`);
+}
+function hcNewGuest() { HC.gen = (HC.gen || 0) + 1; ['local', 'stg'].forEach(k => localStorage.removeItem('nj_coach_tok_' + k)); Object.keys(CC_PHOTO).forEach(k => delete CC_PHOTO[k]); HC.synced = false; REC_SENT = ''; }
+function hcSimQuota(n) { capi('/v1/sim-quota', { method: 'POST', json: { used: n } }).then(r => r.json()).then(j => { if (j.ok) { S.coach.used = j.quota; save(); render(); } }).catch(() => {}); }
+
+/* ===== 길게 누르기(모바일)·우클릭(PC) → [복사][코치 신고하기] ===== */
+function hcMenuAt(msgEl, x, y) {
+  const i = +msgEl.dataset.i, m = S.coach.msgs[i]; if (!m || m.who !== 'bot' || m.err) return;
+  HC.lpMsg = m; hcMenuClose();
+  const w = 180, vw = innerWidth, vh = innerHeight;
+  const el = document.createElement('div'); el.className = 'hc-menu'; el.id = 'hcMenu'; el.setAttribute('role', 'menu');
+  el.style.left = Math.max(8, Math.min(vw - w - 8, x - w / 2)) + 'px'; el.style.top = Math.max(8, Math.min(vh - 120, y - 110)) + 'px';
+  el.innerHTML = `<button data-act="hcCopy" role="menuitem"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>복사</button><button data-act="hcReportMsg" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>코치 신고하기</button>`;
+  document.body.appendChild(el); msgEl.classList.add('hc-picked');
+  const bg = document.createElement('div'); bg.className = 'hc-menubg'; bg.id = 'hcMenuBg'; bg.dataset.act = 'hcMenuClose'; document.body.appendChild(bg);
+}
+function hcMenuClose() { ['hcMenu', 'hcMenuBg'].forEach(id => { const e = $(id); if (e) e.remove(); }); document.querySelectorAll('.hc-picked').forEach(e => e.classList.remove('hc-picked')); }
+document.addEventListener('contextmenu', e => { const m = e.target.closest('#cc .cc-msg.bot[data-i]'); if (!m || +m.dataset.i < 0) return; e.preventDefault(); hcMenuAt(m, e.clientX, e.clientY); });
+document.addEventListener('touchstart', e => {
+  const m = e.target.closest('#cc .cc-msg.bot[data-i]'); if (!m || +m.dataset.i < 0 || e.target.closest('button,a,.hc-row')) return;
+  const t = e.touches[0], x = t.clientX, y = t.clientY; clearTimeout(HC.lpTimer);
+  HC.lpTimer = setTimeout(() => { HC.lpFired = true; if (navigator.vibrate) navigator.vibrate(12); hcMenuAt(m, x, y); }, 480);
+}, { passive: true });
+['touchend', 'touchmove', 'touchcancel'].forEach(t => document.addEventListener(t, e => { clearTimeout(HC.lpTimer); if (t === 'touchend' && HC.lpFired) { HC.lpFired = false; e.preventDefault(); } }, { passive: false }));
+
+/* ===== 신고 창 ===== */
+function hcReportSheet(picked) {
+  HC.rep = { msgId: picked ? picked.id : null, reason: null };
+  const recent = S.coach.msgs.filter(m => m.who === 'bot' && m.id && !m.err).slice(-5).reverse();
+  const pickList = picked ? `<div class="hc-repq"><small>신고할 답</small><p>${esc((picked.lines || []).join(' ').slice(0, 140))}</p></div>`
+    : `<div class="hc-sec"><small>어떤 답이 이상했어? (안 골라도 돼)</small>${recent.map(m => `<button class="hc-pick" data-act="hcRepPick" data-v="${esc(m.id)}">${esc((m.lines || []).join(' ').slice(0, 60))}</button>`).join('') || '<div class="muted">아직 코치 답이 없어요</div>'}</div>`;
+  sheet(`<div class="h2">코치 신고하기</div>${pickList}
+    <div class="hc-sec"><small>무엇이 문제였어?</small><div class="hc-reasons">${HX.report.reasons.map(r => `<button class="hc-reason" data-act="hcRepReason" data-v="${esc(r.key)}">${esc(r.label)}</button>`).join('')}</div></div>
+    <div class="hc-field"><textarea id="hcRepNote" maxlength="200" rows="2" placeholder="더 알려 줄 게 있으면 적어 줘(안 써도 돼요)"></textarea></div>
+    <div class="grid2" style="margin-top:12px"><button class="btn ghost" data-act="shClose">닫기</button><button class="btn" data-act="hcRepSend" id="hcRepSend" disabled>신고 보내기</button></div>`);
+}
+async function hcRepSend() {
+  const R = HC.rep; if (!R || !R.reason) return;
+  const b = $('hcRepSend'); if (b) b.disabled = true;
+  try {
+    const r = await capi('/v1/report', { method: 'POST', json: { msgId: R.msgId, reason: R.reason, note: ($('hcRepNote') || {}).value || '' } }), j = await r.json();
+    if (!j.ok) throw new Error(j.why);
+    sheet(`<div class="hc-done"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg><div class="h2">${esc(j.thanks)}</div></div><button class="btn" data-act="shClose" id="hcRepOk" style="margin-top:14px">확인</button>`);
+  } catch (e) { if (b) b.disabled = false; toast(e.message === 'report_limit' ? '오늘은 신고를 더 보낼 수 없어요' : '신고를 못 보냈어요. 다시 눌러 주세요'); }
+}
+
+/* ===== «⋯» 메뉴 · 기억하는 것 · 세기 · 말투 ===== */
+const FREQ_L = { often: '자주', sometimes: '가끔', ask: '내가 물을 때만' };
+function hcMoreSheet() {
+  const s = HC.settings || {};
+  sheet(`<div class="h2">코치 메뉴</div><div class="hc-menu2">
+    <button data-act="hcMemo" id="hcMenuMemo"><b>코치가 기억하는 것</b><small>보고 지우기</small><span>›</span></button>
+    <div class="hc-set"><b>먼저 말 걸기</b><div class="hc-seg">${Object.entries(FREQ_L).map(([k, l]) => `<button class="${(s.freq || HX.limits.default_freq) === k ? 'on' : ''}" data-act="hcFreq" data-v="${k}">${l}</button>`).join('')}</div><small>알림은 하루 1번까지 · 밤 10시~아침 8시엔 안 보내요</small></div>
+    <div class="hc-set"><b>말투</b><div class="hc-seg">${Object.entries(HX.ui.tone).map(([k, l]) => `<button class="${(s.tone || 'soft') === k ? 'on' : ''}" data-act="hcTone" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
+    <button data-act="hcReport" id="hcMenuReport"><b>코치 신고하기</b><small>이상한 답 알려 주기</small><span>›</span></button>
+    <button data-act="hcClear" id="hcMenuClear"><b>대화 지우기</b><small>대화·사진·메모</small><span>›</span></button>
+  </div><button class="btn ghost" data-act="shClose" style="margin-top:10px">닫기</button>`);
+}
+async function hcMemoSheet() {
+  sheet(`<div class="h2">코치가 기억하는 것</div><div class="muted">불러오는 중…</div>`);
+  try {
+    const j = await (await capi('/v1/memo')).json(); if (!j.ok) throw new Error();
+    HC.settings = { ...(HC.settings || {}), tone: j.tone, freq: j.freq };
+    sheet(`<div class="h2">코치가 기억하는 것</div><div class="muted hc-note">대화에서 들은 걸 적어 둔 거예요 · 지우면 다시 꺼내지 않아요 · 다른 사람은 못 봐요</div>
+      <div class="hc-memo" id="hcMemoList">${j.items.length ? j.items.map(i => `<div class="hc-mi"><span>${esc(i.text)}</span><button data-act="hcMemoDel" data-v="${esc(i.id)}" aria-label="지우기">지우기</button></div>`).join('') : '<div class="muted">아직 적어 둔 게 없어요</div>'}</div>
+      ${j.banned.length ? `<div class="hc-sec"><small>먼저 꺼내지 않는 얘기</small><div class="hc-tags">${j.banned.map(b => `<span>${esc(b)}</span>`).join('')}</div></div>` : ''}
+      <button class="btn ghost" data-act="shClose" style="margin-top:12px">닫기</button>`);
+  } catch { sheet(`<div class="h2">코치가 기억하는 것</div><div class="muted">지금은 못 불러왔어요. 잠시 뒤에 다시 열어 주세요</div><button class="btn ghost" data-act="shClose" style="margin-top:12px">닫기</button>`); }
+}
+async function hcSet(k, v) {
+  const j = await (await capi('/v1/settings', { method: 'POST', json: { [k]: v } })).json().catch(() => ({}));
+  if (!j.ok) return toast('못 바꿨어요. 다시 눌러 주세요');
+  HC.settings = { tone: j.tone, freq: j.freq }; toast(k === 'freq' ? HX.ui.freq[v] : `말투: ${HX.ui.tone[v]}`); hcMoreSheet();
+}
+
+/* ===== [오늘 기록에 넣기] — 코치가 고른 운동을 오늘 운동에 바로 담는다 ===== */
+function hcRecAdd(i) {
+  const m = S.coach.msgs[i]; if (!m || !m.recordAdd || m.recDone) return;
+  const ids = m.recordAdd.filter(id => EX[id]); if (!ids.length) return;
+  if (!S.session) { const now = Date.now(), p = lastPlace(); S.session = { id: now, startedAt: now, lastAt: now, place: p && p !== '집' && p !== '야외' ? { name: p, kind: 'center' } : { name: '집', kind: 'home' }, verify: 'V0', items: [], light: false, selfie: null, photo: null, prCount: 0, times: {} }; }
+  const had = ids.every(id => S.session.items.some(it => it.ex === id));
+  ids.forEach(id => { if (!S.session.items.some(it => it.ex === id)) S.session.items.push(newItem(id)); });
+  m.recDone = true; save(); toast(had ? HX.ui.record_add.already : HX.ui.record_add.done); render();
+}
+
+/* ===== 홈 탭 ===== */
+MAIN.home = () => vCoach('home');
+function hcDemoTools() {
+  return `<button class="btn sm ghost demochip${CC_LOC ? ' on' : ''}" data-act="hcLoc" id="hcLoc">🧪 위치 ${CC_LOC ? '끄기' : '켜기(구로디지털단지역)'}</button><button class="btn sm ghost demochip" data-act="hcNextDay" id="hcNextDay">🧪 하루 넘기기${HC.simDay ? ` (+${HC.simDay}일)` : ''}</button><button class="btn sm ghost demochip" data-act="hcLeave" id="hcLeave">🧪 탈퇴(코치 자료 모두 지움)</button>`;
+}
+const DEMO_LOC = { lat: 37.4852, lng: 126.9014 };   // 구로디지털단지역 — 시험판 가짜 센터가 이 근처
+function hcChip(t) {
+  if (t !== '위치 켜기') return false;
+  CC_LOC = DEMO_LOC; toast('시험판은 구로디지털단지역 자리로 위치를 켰어요');
+  const last = [...S.coach.msgs].reverse().find(m => m.who === 'me' && m.text); setTimeout(() => ccFlow(last && new RegExp(HX.words.parts.near_again).test(last.text) ? last.text : '내 주변 헬스장'), 50);
+  return true;
+}
+function hcAction(bot) { if (bot.action === 'report') hcReportSheet(null); }
+
+document.addEventListener('change', e => {
+  if (e.target.id !== 'ccFile') return;
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  hcShrink(f).then(b => { if (!b) return toast('사진이 너무 커요. 다른 사진을 골라 주세요'); HC.photoBlob = b; if (HC.photoUrl) URL.revokeObjectURL(HC.photoUrl); HC.photoUrl = URL.createObjectURL(b); hcPhotoSheet(); }).catch(() => toast('이 사진은 열 수 없어요. 다른 사진을 골라 주세요'));
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  const H = {
+    ccSearch: () => { const i = $('coachQ'); if (i) i.focus(); },
+    ccBell: () => toast('실제 앱 «알림» 화면으로 가요(시험판)'),
+    ccMore: () => hcMoreSheet(),
+    ccPhoto: () => { if (CCS.busy) return; const f = $('ccFile'); if (f) f.click(); },
+    hcPhotoCancel: () => { shClose(); const f = $('ccFile'); if (f) f.click(); },
+    hcPhotoSend: () => hcPhotoSend(),
+    hcMore: () => toast(`실제 앱 «${v}» 센터 화면으로 가요(시험판)`),
+    hcPay: () => toast(`실제 앱 «${v}» 결제 화면으로 가요(시험판)`),
+    hcRecAdd: () => hcRecAdd(+v),
+    hcCopy: () => { const m = HC.lpMsg; hcMenuClose(); if (!m) return; const t = (m.lines || []).join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('복사했어요'), () => toast('복사를 못 했어요')); },
+    hcReportMsg: () => { const m = HC.lpMsg; hcMenuClose(); hcReportSheet(m); },
+    hcMenuClose: () => hcMenuClose(),
+    hcReport: () => hcReportSheet(null),
+    hcRepPick: () => { HC.rep.msgId = HC.rep.msgId === v ? null : v; document.querySelectorAll('.hc-pick').forEach(x => x.classList.toggle('on', x.dataset.v === HC.rep.msgId)); },
+    hcRepReason: () => { HC.rep.reason = v; document.querySelectorAll('.hc-reason').forEach(x => x.classList.toggle('on', x.dataset.v === v)); const s = $('hcRepSend'); if (s) s.disabled = false; },
+    hcRepSend: () => hcRepSend(),
+    hcMemo: () => hcMemoSheet(),
+    hcMemoDel: () => capi('/v1/memo/' + encodeURIComponent(v), { method: 'DELETE' }).then(() => { toast('지웠어요 · 다시 꺼내지 않아요'); hcMemoSheet(); }),
+    hcFreq: () => hcSet('freq', v),
+    hcTone: () => hcSet('tone', v),
+    hcClear: () => hcClearChat(),
+    hcClearOk: () => capi('/v1/chat', { method: 'DELETE' }).then(r => { if (!r.ok) throw 0; S.coach.msgs = []; S.coach.hinted = {}; Object.keys(CC_PHOTO).forEach(k => delete CC_PHOTO[k]); save(); shClose(); toast('대화를 지웠어요'); render(); }).catch(() => toast('못 지웠어요. 다시 눌러 주세요')),
+    hcLoc: () => { CC_LOC = CC_LOC ? null : DEMO_LOC; render(); },
+    hcNextDay: () => { HC.simDay++; window.CC_SIM_NOW = new Date(Date.now() + HC.simDay * 864e5).toISOString(); S.coach.helloDay = null; HC.synced = false; save(); render(); },
+    hcLeave: () => capi('/v1/account', { method: 'DELETE' }).then(() => { hcNewGuest(); S.coach.msgs = []; S.coach.used = 0; S.coach.helloDay = null; save(); toast('코치 자료를 모두 지웠어요(시연 탈퇴)'); render(); }),
+  };
+  if (!H[a]) return;
+  e.stopImmediatePropagation(); e.preventDefault(); H[a]();
+}, true);
+if (S.tab === 'home') render();

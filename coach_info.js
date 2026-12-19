@@ -4,7 +4,7 @@
 const CC = COACH_CFG;
 const ensureMe = () => { S.me = Object.assign({ sex: null, age: null, height: null, asked: false, ob: null }, S.me || {}); };
 const me = () => { ensureMe(); return { sex: S.me.sex, age: S.me.age, height: S.me.height, w: S.bodyweight || null }; };
-const SEX_LABEL = { m: '남', f: '여', n: '선택 안 함' };
+const SEX_LABEL = { m: '남자', f: '여자', n: '선택 안 함' };
 const ageBand = age => age == null ? 'unknown' : (CC.AGE_BANDS.find(([a, b]) => age >= a && age < b) || [0, 0, 'f60'])[2];
 const meSummary = (p = me()) => [p.sex ? SEX_LABEL[p.sex] : null, p.age ? `${p.age}살` : null, p.height ? `${+p.height.toFixed(1)}cm` : null, p.w ? kg(p.w) : null].filter(Boolean).join(' · ');
 const kg2 = w => `${+w.toFixed(2)}kg`;   // 1.25kg 처럼 둘째 자리까지
@@ -28,28 +28,11 @@ function incOf(exId, p = me()) {
   return CC.INC[low ? 'lower' : 'upper'][big ? 'big' : 'small'];
 }
 const incPair = (p = me()) => { if (!p.sex && !p.w) return null; const big = p.sex === 'm' && p.w >= CC.INC_BIG.minW && (p.age == null || p.age < CC.INC_BIG.maxAge); return { up: CC.INC.upper[big ? 'big' : 'small'], low: CC.INC.lower[big ? 'big' : 'small'] }; };
-/* 기구 최소 단위보다 작으면 «횟수 먼저» */
-function nextStepLine(exId, lastW, p = me()) {
-  const inc = incOf(exId, p), e = EX[exId], st = e.step || 2.5; if (inc == null) return null;
-  if (inc < st) return `${jo(e.name, '은', '는')} ${kg(st)}씩 올라가니까, 지난번 ${kg(lastW)} 그대로 2회 더 한 다음 ${kg(lastW + st)}으로 올리자.`;
-  return `${e.name} 지난번 ${kg(lastW)}이면 다음엔 ${kg(lastW + roundTo(inc, st))}으로 8회부터 해 보자.`;
-}
-
-/* ⑧ 몸무게 대비 — 최근 30일 최고 / 그 전 30일 최고. 성장 방향으로만 말한다 */
-function bwRatioLine(rs, exId, p = me()) {
-  if (!p.w || !CC.BEGIN_1RM[exId]) return null;
-  const top = (from, to) => Math.max(0, ...inRange(rs, from, to).flatMap(r => (r.items || []).filter(it => it.ex === exId).flatMap(it => doneSets(it).map(x => x.w || 0))));
-  const now = top(addD(TODAY, -29), TODAY), prev = top(addD(TODAY, -59), addD(TODAY, -30)); if (!now) return null;
-  const f = v => `${+(v / p.w).toFixed(2)}배`, nm = EX[exId].name;
-  if (prev && now > prev) return `몸무게 대비 ${nm} ${f(now)} — 지난달 ${f(prev)}에서 늘었어!`;
-  if (prev && now === prev) return `몸무게 대비 ${nm} ${f(now)} — 지난달 수준 잘 지키고 있어.`;
-  return `${nm}, 지금 몸무게의 ${f(now)}야. 이 숫자 같이 키워 보자!`;
-}
+/* 다음 무게·몸무게 대비 문장은 coach_core.js(하네스 문장) */
 
 /* ⑨ 같은 부위 쉬는 시간 — 나이 모르면 null */
 const restHours = (p = me()) => p.age == null ? null : CC.REST_H[ageBand(p.age)];
 const needWarmup = (p = me()) => p.age != null && p.age >= CC.WARMUP_FROM;
-const WARMUP_LINE = '시작 전에 가벼운 무게로 워밍업 1~2세트(12~15회) 꼭 하고 가자.';
 
 /* ⑩ 유산소 kcal 대략치 — 몸무게 없으면 null */
 function kcalOf(it, p = me()) {
@@ -65,60 +48,58 @@ function kcalOf(it, p = me()) {
 }
 
 /* ③ «알려 주면 더 정확히» 안내 — 항목마다 대화 1번만(대화 지우기 전까지) */
-const HINT = { w: '몸무게 알려 주면 더 정확히 말해 줄게 · 위 «내 정보»에 적어 줘', age: '나이 알려 주면 쉬는 시간을 더 정확히 말해 줄게 · 위 «내 정보»에 적어 줘', sex: '성별 알려 주면 처음 무게를 더 정확히 잡아 줄게 · 위 «내 정보»에서 골라 줘' };
-function hintOnce(key) { const c = S.coach; c.hinted = c.hinted || {}; if (c.hinted[key]) return null; c.hinted[key] = 1; return HINT[key]; }
+function hintOnce(key) { const c = S.coach; c.hinted = c.hinted || {}; if (c.hinted[key]) return null; c.hinted[key] = 1; return T('hint.' + key); }
 
 /* ===== 첫 대화(coachAgree 바로 뒤) ===== */
-const OB_Q = [
-  { k: 'sex', q: ['먼저 성별은? 처음 무게 잡을 때 써.'] },
-  { k: 'age', q: ['나이는 몇 살이야? 쉬는 시간이랑 워밍업 정할 때 써.'], unit: '살', ph: '예: 32', mode: 'numeric' },
-  { k: 'height', q: ['키는 몇 cm야? 소수점도 괜찮아.'], unit: 'cm', ph: '예: 168.5', mode: 'decimal' },
-  { k: 'weight', q: ['마지막으로 몸무게는 몇 kg이야? 소수점도 돼.', '처음 무게·올리는 폭·유산소 칼로리 계산에 써.'], unit: 'kg', ph: '예: 62.5', mode: 'decimal' },
-];
-const LATER = '나중에 바꿀 수 있어';
+/* 질문 문장은 하네스 onboarding — 하네스를 받은 뒤에 꺼낸다 */
+const OB_META = [{ k: 'sex' }, { k: 'age', unit: '살', ph: '예: 32', mode: 'numeric' }, { k: 'height', unit: 'cm', ph: '예: 168.5', mode: 'decimal' }, { k: 'weight', unit: 'kg', ph: '예: 62.5', mode: 'decimal' }];
+const OB_Q = { get length() { return OB_META.length; } };
+OB_META.forEach((m, i) => Object.defineProperty(OB_Q, i, { get: () => ({ ...m, q: TOB('q.' + m.k) }) }));
+const LATER_T = () => TOB('later');
 function obStart() {
   ensureMe();
   S.me.ob = { step: 0, log: [
-    { who: 'bot', lines: ['나는 너랑 같이 운동하는 짝꿍이야. 네가 운동하면 나도 같이 커!'] },
-    { who: 'bot', lines: ['시작하기 전에 4가지만 물어볼게.', '성별·나이·키·몸무게를 알면 너한테 맞는 운동 무게를 더 정확히 맞춰 줄 수 있어.'] },
-    { who: 'bot', lines: ['말하기 싫은 건 «나중에 할게» 눌러도 돼. 안 적어도 나한테 물어보는 건 그대로야. 다른 사람한텐 안 보여.'] },
-    { who: 'bot', lines: OB_Q[0].q, small: LATER },
+    { who: 'bot', lines: TOB('intro1') },
+    { who: 'bot', lines: TOB('intro2') },
+    { who: 'bot', lines: TOB('intro3') },
+    { who: 'bot', lines: OB_Q[0].q, small: LATER_T() },
   ] };
 }
 /* 값 검사 — 맞으면 {v}, 아니면 캐릭터 말 */
 function checkVal(k, raw) {
-  const t = String(raw).trim().replace(/\s/g, '').replace(',', '.').replace(/(kg|cm|살|세)$/i, '');
-  const [lo, hi] = CC.RANGE[k], nm = { age: '나이', height: '키', weight: '몸무게' }[k], u = { age: '살', height: 'cm', weight: 'kg' }[k];
-  if (!t) return { msg: `${nm}를 적어 줄래? 아니면 «나중에 할게»를 눌러도 돼.` };
-  if (k === 'age' ? !/^\d{1,3}$/.test(t) : !/^\d{1,3}(\.\d)?$/.test(t)) return { msg: k === 'age' ? '나이는 숫자로만 적어 줄래? (예: 32)' : `숫자로 적어 줄래? 소수점은 한 자리까지 돼 (예: ${k === 'height' ? '168.5' : '62.5'})` };
+  const t = String(raw).trim().replace(/\s/g, '').replace(',', '.').replace(/(kg|cm|살|세)$/i, '');   // harness-ok: 입력값에서 단위 떼기
+  const [lo, hi] = CC.RANGE[k], nm = { age: '나이', height: '키', weight: '몸무게' }[k], u = { age: '살', height: 'cm', weight: 'kg' }[k];   // harness-ok: 칸 이름(나이·키·몸무게)
+  if (!t) return { msg: TOB('check.empty', { nm }) };
+  if (k === 'age' ? !/^\d{1,3}$/.test(t) : !/^\d{1,3}(\.\d)?$/.test(t)) return { msg: k === 'age' ? TOB('check.ageNum') : TOB('check.num', { ex: k === 'height' ? '168.5' : '62.5' }) };
   const v = +t;
-  if (v < lo || v > hi) return { msg: `음, ${nm}가 ${v}${u}? 조금 이상한데 🙂 한 번만 다시 알려 줄래? (${lo}~${hi}${u})` };
+  if (v < lo || v > hi) return { msg: TOB('check.range', { nm, v, u, lo, hi }) };
   return { v };
 }
 const setVal = (k, v) => { ensureMe(); if (k === 'weight') S.bodyweight = v; else S.me[k] = v; };
 function obAnswer(val, skip) {
   ensureMe(); const ob = S.me.ob; if (!ob) return;
   const Q = OB_Q[ob.step];
-  if (skip) ob.log.push({ who: 'me', text: '나중에 할게' });
-  else if (Q.k === 'sex') { setVal('sex', val); ob.log.push({ who: 'me', text: { m: '남자', f: '여자', n: '선택 안 할래' }[val] }); }
+  if (skip) ob.log.push({ who: 'me', text: '나중에 할게' });   // harness-ok: 사용자 쪽 버튼 말
+  else if (Q.k === 'sex') { setVal('sex', val); ob.log.push({ who: 'me', text: { m: '남자', f: '여자', n: '선택 안 할래' }[val] }); }   // harness-ok: 사용자 쪽 버튼 말
   else {
     ob.log.push({ who: 'me', text: String(val).trim() || '(빈칸)' });
     const r = checkVal(Q.k, val); if (r.msg) { ob.log.push({ who: 'bot', lines: [r.msg] }); return; }
     setVal(Q.k, r.v); ob.log[ob.log.length - 1].text = `${+r.v.toFixed(1)}${Q.unit}`;
   }
   ob.step++;
-  if (ob.step < OB_Q.length) { ob.log.push({ who: 'bot', lines: OB_Q[ob.step].q, small: LATER }); return; }
+  if (ob.step < OB_Q.length) { ob.log.push({ who: 'bot', lines: OB_Q[ob.step].q, small: LATER_T() }); return; }
   const sum = meSummary();
-  S.coach.msgs.push({ who: 'bot', kind: 'info', lines: sum ? ['고마워! 이제 이 정보로 맞춰서 말해 줄게 💪', `${sum} · 위 «내 정보»에서 언제든 바꿀 수 있어.`] : ['알겠어! 지금은 기록만 보고 도와줄게.', '알려 주고 싶어지면 위 «내 정보»에서 적어 줘.'] });
+  S.coach.msgs.push({ who: 'bot', kind: 'info', localOnly: true, at: new Date().toISOString(), lines: sum ? TOB('done.sum', { sum }) : TOB('done.none') });
   S.me.asked = true; S.me.ob = null;
+  if (typeof coachFlushPending === 'function') setTimeout(coachFlushPending, 0);
 }
-function coachObHTML(head, t) {
+function coachObHTML(head, t, top) {
   const ob = S.me.ob, Q = OB_Q[ob.step], bot = m => `<div class="msg bot"><div class="cbox">${charFit(t, S.level, 30)}</div><div><div class="bub">${m.lines.map(esc).join('<br>')}${m.small ? `<small class="later">${esc(m.small)}</small>` : ''}</div></div></div>`;
   const log = ob.log.map(m => m.who === 'me' ? `<div class="msg me"><div class="bub">${esc(m.text)}</div></div>` : bot(m)).join('');
   const dock = Q.k === 'sex'
-    ? `<div class="obbtns">${[['m', '남자'], ['f', '여자'], ['n', '선택 안 할래']].map(([v, l]) => `<button class="chip" data-act="obSex" data-v="${v}">${l}</button>`).join('')}</div>`
+    ? `<div class="obbtns">${[['m', '남자'], ['f', '여자'], ['n', '선택 안 할래']].map(([v, l]) => `<button class="chip" data-act="obSex" data-v="${v}">${l}</button>`).join('')}</div>`   // harness-ok: 성별 버튼 이름
     : `<div class="cin obin"><label class="obfield"><input id="obIn" type="text" inputmode="${Q.mode}" enterkeyhint="done" autocomplete="off" maxlength="6" placeholder="${Q.ph}" aria-label="${Q.k}"><i>${Q.unit}</i></label><button class="btn sm" data-act="obOk" id="obOk">확인</button></div>`;
-  return `${subHead(esc(askTitle()))}<div class="sec">${head}
+  return `${top || subHead(esc(askTitle()))}<div class="sec">${head}
   <div class="chat" id="obChat">${log}</div>
   <div class="obdock" id="obDock"><div class="obprog2">${ob.step + 1}/${OB_Q.length}</div>${dock}<button class="btn ghost sm oblater" data-act="obSkip" id="obSkip">나중에 할게</button></div></div>`;
 }

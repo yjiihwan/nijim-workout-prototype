@@ -541,10 +541,7 @@ function eqMachineFor(id, ctx) {
   return null;
 }
 const eqMName = m => `'${m.name}'${m.brand && m.brand !== 'etc' ? `(${m.brand})` : ''}`;
-function eqMachineLine(ids, ctx) {
-  const hit = ids.slice(0, 2).map(id => [id, eqMachineFor(id, ctx)]).filter(x => x[1]); if (!hit.length) return null;
-  return `이 센터에선 ${hit.map(([id, m]) => `${jo(EX[id].name, '은', '는')} ${eqMName(m)}`).join(', ')}에서 하면 돼.`;
-}
+/* 기구 안내 문장(eqMachineLine)·대체 운동 답(eqAltReply)은 coach_core.js — 문장은 하네스 */
 /* 이 센터 기구 목록(종류·부위로 좁혀 보기) */
 let EQV = { type: '', body: '' };
 function eqListHTML(center) {
@@ -574,14 +571,6 @@ function eqCoachCard() {
     <div class="muted">이 센터는 아직 기구 정보가 없어요. 지금은 ${esc(chJo('이', '가'))} 내 운동 기록만 보고 답해요.</div>
     ${did ? `<div class="gymsg" id="eqMsg">요청을 남겼어요 · 지금 ${eqWaitN(c.center)}명이 요청했어요</div><div class="muted">센터가 기구 정보를 올리면 바로 알려 드릴게요</div>` : `<button class="btn" data-act="eqReq" data-v="${esc(c.center)}" id="eqReqBtn">기구 정보 요청하기</button>`}</div>`;
 }
-/* 대체 운동 답(규칙이 고른다 — 말투만 캐릭터) */
-function eqAltReply(q, lastEx) {
-  const c = eqCtx(), ex = exHit(q) || lastEx; if (!ex) return ['바꾸고 싶은 운동 이름을 말해 줘.', '예: «레그프레스 대신 뭐 해?»'];
-  const e = EX[ex], alt = eqAlt(ex, c);
-  if (!alt.length) return [`${e.name} 대신 할 만한 ${e.part} 운동을 아직 못 찾았어.`, '센터 선생님에게 한번 물어봐 줘.'];
-  return [`${e.name} 대신 ${alt.map(id => EX[id].name).join('나 ').replace(/([가-힣A-Za-z)])나 /g, (m0, c) => c + (((c.charCodeAt(0) - 0xAC00) % 28 > 0 && c >= '가') ? '이나 ' : '나 '))} 어때?`, `둘 다 같은 ${e.part} 운동이야.`.replace('둘 다', alt.length > 1 ? '둘 다' : '이것도'), c.mode === 'equip' ? (eqMachineLine(alt, c) || `${c.center}에 있는 기구로 할 수 있어.`) : null];
-}
-
 /* ===== 알림(실제 앱에서는 푸시) — 입점 성사 · 5명 모임 · 센터가 기구 정보를 올림 ===== */
 function gymNoteSheet() {
   ensureGym(); const n = S.gymNotes.shift(); if (!n) return;

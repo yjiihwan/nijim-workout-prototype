@@ -10,7 +10,6 @@ const ensure2 = () => {
   S.repWeek = S.repWeek ?? 1;
   S.friendZero = !!S.friendZero;
 };
-const COACH_MAX = 20;
 
 /* ===== 공통 데이터: 통계·리포트·업적이 같이 쓰는 «세션 목록» ===== */
 const DAY = 864e5;
@@ -418,187 +417,32 @@ function vAddFriend() {
   <div class="muted" style="text-align:center">친구 ${friendsAll().length}/50명 · 서로 수락해야 친구가 돼요</div></div>`;
 }
 
-/* ===== C9 코칭 대화 (실제 AI 호출 없음 — §4-1 발화 8종별 예시 응답 · §4-2 톤 · §4-3 의료 경계는 규칙이 가로챔) ===== */
-const KINDS = {
-  session: { label: '세션 한마디', q: '오늘 운동 어땠어?' }, week: { label: '주간 리포트', q: '이번 주 정리해 줘' },
-  next: { label: '다음 운동 추천', q: '오늘 뭐 하면 좋아?' }, plateau: { label: '정체 구간 알림', q: '벤치가 안 늘어' },
-  balance: { label: '부위 밸런스', q: '부위 밸런스 괜찮아?' }, rest: { label: '휴식 권고', q: '오늘 쉬어야 할까?' },
-  safety: { label: '안전 경고', q: '무게 확 올려도 돼?' }, lesson: { label: '레슨 연계 한마디', q: 'PT 받은 거 들어갔어?' },
-  start: { label: '처음 무게', q: '벤치 처음 무게 몇 kg?' }, alt: { label: '대체 운동', q: '레그프레스 대신 뭐 해?' }, burn: { label: '유산소 칼로리(추정)', q: '유산소로 칼로리 얼마나 썼어?' },
-};
-const MED_FIXED = {
-  pain: ['아프면 오늘 운동은 바로 멈추자.', '통증·어지러움이 계속되면 의사·물리치료사와 꼭 상담해 봐.', '센터 선생님에게도 꼭 말해 줘.'],
-  disease: ['질환이나 임신 얘기는 내가 답해 줄 수 없어.', '운동 전에 의사와 먼저 상담해 봐. 센터 선생님에게도 알려 주면 맞춰서 도와줄 거야.'],
-  diet: ['식단·보충제 양은 내가 정해 줄 수 없어.', '영양사나 의사와 상담해 봐. 운동 루틴은 하나씩 같이 짜 보자.'],
-};
+/* ===== C9 코칭 대화 — v2.20 답·규칙은 coach_core.js(하네스) 로 옮김 ===== */
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };   // 받침 있으면 a(을·이·은)
-/* 정체 질문(v1.22): 실제 기록만으로 답한다. 기록이 없거나 1번뿐이면 숫자를 지어내지 않고 «아직 판단 못 함»
-   질문에 무게 운동 이름이 있으면 그 운동, 없으면 벤치프레스 */
-const PLATEAU_WEEKS = 4;   // 주간 리포트 «N주째 제자리»와 같은 기준
-function plateauEx(q) { return exHit(q) || 'bench'; }
-function exHit(q) {   // 질문에 적힌 무게 운동(없으면 null)
-  const n = String(q || '').replace(/\s/g, '');
-  /* v1.23: 사전이 커져 «벤치»가 «스미스 벤치프레스» 별명에도 걸림 → 가장 길게 맞은 낱말(이름 우선)을 고른다 */
-  const score = e => Math.max(0, ...[[e.name, 100], ...(e.al || '').split(' ').map(w => [w, 0])].map(([w, bonus]) => { w = w.replace(/\s/g, ''); return w.length >= 2 && n.includes(w) ? w.length + bonus : 0; }));
-  const hit = EX_DICT.filter(e => e.mode === 'wr').map(e => [e, score(e)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
-  return hit ? hit[0].id : null;
-}
-function plateauReply(rs, ex) {
-  const e = EX[ex], nm = e.name, sess = byDate(rs).filter(r => (r.items || []).some(it => it.ex === ex && doneSets(it).some(x => x.w > 0)));
-  if (!sess.length) return [`${jo(nm, '은', '는')} 아직 기록이 없어서 정체기인지 알 수 없어.`, '2번 이상 기록하면 무게가 늘고 있는지 같이 봐 줄게!'];
-  const topOf = r => Math.max(...r.items.filter(it => it.ex === ex).flatMap(it => doneSets(it).map(x => x.w || 0)));
-  const best = Math.max(...sess.map(topOf)), first = sess.find(r => topOf(r) === best), wks = Math.floor((dOf(TODAY) - dOf(first.date)) / (7 * DAY));
-  if (sess.length < 2) return [`${jo(nm, '은', '는')} ${md(first.date)} ${kg(best)} 1번 기록했어.`, '1번뿐이라 정체기인지는 아직 몰라. 2~3번 더 쌓아 보자!'];
-  const ratio = bwRatioLine(rs, ex), ns = nextStepLine(ex, best);   // v1.24: 내 정보(성별·몸무게)가 있을 때만
-  if (wks >= PLATEAU_WEEKS) return [`${nm} ${kg(best)}에서 ${wks}주째야.`, ns || `다음엔 ${kg(e.step && e.step < 2.5 ? e.step : 2.5)}만 올려서 8회부터 해 볼까?`, '안 되면 지금 무게로 1세트 더 해도 좋아.', ratio].filter(Boolean);
-  return [`${nm} 최고 무게는 ${kg(best)}, ${md(first.date)}에 찍었어.`, `${wks ? `${wks}주` : '1주도 안'} 됐으니 아직 정체기는 아니야. 지금처럼 꾸준히 가자!`, ratio].filter(Boolean);
-}
-function coachReply(kind, q = '') {
-  /* v1.22: 통계·리포트와 같은 기록(statRecs)만 본다 — 기록이 없을 때 임시 숫자로 채우지 않는다 */
-  const rs = byDate(statRecs()), last = [...rs].filter(r => !r.demo).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0], none = !rs.length;
-  const p4 = partSets(inRange(rs, addD(TODAY, -27), TODAY)), big = ['가슴', '등', '하체', '어깨'], lo = big.sort((a, b) => p4[a] - p4[b])[0], hi = [...big].sort((a, b) => p4[b] - p4[a])[0];
-  const wk7 = partSets(inRange(rs, addD(TODAY, -6), TODAY)), notYet = ['등', '가슴', '하체', '어깨'].find(p => !wk7[p]) || lo;
-  /* v1.51: 기구 정보가 있는 입점센터에 입장해 있으면 그 센터에 있는 기구로 할 수 있는 운동으로 좁힌다(판정은 규칙, 말투만 캐릭터) */
-  const EQ = eqCtx(), eqOn = EQ.mode === 'equip';
-  const PICK0 = { 등: ['lat_pulldown', 'seated_row'], 가슴: ['bench', 'chest_press'], 하체: ['leg_press', 'squat'], 어깨: ['m_shoulder', 'lateral'] }[notYet], eqP = eqOn ? eqPickFor(PICK0, EQ) : { ids: PICK0, swaps: [] };
-  const pick = eqOn ? eqP.ids.map(id => EX[id].name).join('·') : { 등: '랫풀다운·시티드 로우', 가슴: '벤치프레스·체스트 프레스', 하체: '레그 프레스·스쿼트', 어깨: '숄더 프레스·사이드 레터럴' }[notYet];
-  const eqSay = !eqOn ? null : eqP.swaps.length ? `${jo(EX[eqP.swaps[0][0]].name, '은', '는')} 이 센터에 없어서 ${EX[eqP.swaps[0][1]].name}${gjo(EX[eqP.swaps[0][1]].name, '으로', '로')} 골랐어.` : `${EQ.center}에 있는 기구로 골랐어.`;
-  const eqMach = eqOn ? eqMachineLine(eqP.ids, EQ) : null;
-  const lastWeek = weekReport(rs, addD(weekStart(TODAY), -7)), run = streakDaysEnding(rs, todayDone() ? TODAY : addD(TODAY, -1));
-  const bigSum = big.reduce((a, p) => a + p4[p], 0), allDone = ['등', '가슴', '하체', '어깨'].every(p => wk7[p]);
-  const lastDays = last ? Math.round((dOf(TODAY) - dOf(last.date)) / DAY) : null;
-  const lesson = [...rs].filter(r => r.v === 'lesson' && !r.ro).sort((a, b) => b.date.localeCompare(a.date))[0];
-  /* v1.24 내 정보 반영 — 모르는 항목은 계산하지 않고 그 줄만 기존 답변. 안내({hint})는 항목마다 1번 */
-  const P = me(), H = k => { const h = hintOnce(k); return h ? { hint: h } : null; }, warm = needWarmup(P) ? WARMUP_LINE : null;
-  const lastTop = ex => { const r = rs.filter(x => (x.items || []).some(it => it.ex === ex && doneSets(it).some(y => y.w > 0))).slice(-1)[0]; return r ? Math.max(...r.items.filter(it => it.ex === ex).flatMap(it => doneSets(it).map(x => x.w || 0))) : 0; };   // 가장 최근 그 운동 세션의 최고 무게
-  const PICK_IDS = eqP.ids;
-  const startList = ids => ids.map(id => [id, startRange(id, P)]).filter(x => x[1]);
-  const barNote = l => l.some(([, r]) => r.bar) ? '빈 봉(20kg)도 무거우면 머신부터 해도 좋아.' : '무겁게 느껴지면 바로 한 칸 내려도 돼.';
-  const cardioOf = r => (r.items || []).filter(it => EX[it.ex] && EX[it.ex].mode === 'cardio' && it.min);
-  const kcalLine = it => { const k = kcalOf(it, P); return k ? `${EX[it.ex].name} ${it.min}분으로 ${k}kcal쯤 썼을 거야(몸무게·시간으로 어림한 값).` : null; };
-  const nextAns = () => {
-    if (none) { const l = startList(PICK_IDS); if (!l.length) return ['아직 운동 기록이 없어.', `처음이면 ${pick}부터 편한 무게로 3세트씩 어때?`, eqSay, eqMach, H('w')];
-      return ['아직 운동 기록이 없어.', `처음이면 ${l.map(([id, r]) => `${EX[id].name} ${rangeTxt(r)}`).join(', ')}부터 10회씩 3세트 어때?`, eqSay, eqMach, barNote(l), warm, !P.sex ? H('sex') : null]; }
-    const base = allDone ? ['이번 주 큰 부위 4곳 다 했어!', `오늘은 4주 동안 제일 적게 한 ${jo(lo, '을', '를')} ${pick}로 3세트씩 어때?`] : [`이번 주에 ${jo(notYet, '은', '는')} 아직 안 했더라.`, `오늘 ${pick} 3세트씩 같이 해 볼래?`];
-    const fresh = startList(PICK_IDS.filter(id => !lastTop(id)));
-    return [...base, eqSay, eqMach, fresh.length ? `${fresh.map(([id, r]) => `${EX[id].name} ${rangeTxt(r)}`).join(', ')} — 처음 하는 거니까 이 무게부터 같이 해 보자.` : null, warm, !fresh.length && !P.w && PICK_IDS.some(id => !lastTop(id) && COACH_CFG.BEGIN_1RM[id]) ? H('w') : null];
-  };
-  const safetyAns = () => {
-    const ip = incPair(P); if (!ip) return ['무게는 지난번보다 10% 안쪽으로만 올려 보자.', '한 번에 20% 넘게 올리면 내가 알려 줄게. 천천히 가자!', H('w')];
-    const ex = exHit(q) || [...rs].reverse().flatMap(r => (r.items || []).filter(it => EX[it.ex] && EX[it.ex].mode === 'wr' && doneSets(it).some(x => x.w > 0)).map(it => it.ex))[0];
-    const basis = [P.sex === 'm' ? '남' : P.sex === 'f' ? '여' : '', P.w ? kg(P.w) : ''].filter(Boolean).join('·');
-    const lw = ex ? lastTop(ex) : 0;
-    return [`${basis ? basis + ' 기준이면' : '네 정보로 보면'} 한 번에 올리는 폭은 상체 ${kg2(ip.up)}·하체 ${kg2(ip.low)} 정도야.`, lw ? nextStepLine(ex, lw, P) : '처음 하는 운동은 «처음 무게 몇 kg?»이라고 물어봐 줘.', '한 번에 20% 넘게 올리면 내가 알려 줄게. 천천히 가자!', !P.w ? H('w') : null];
-  };
-  const restAns = () => {
-    const rh = restHours(P), old = !last ? ['아직 운동 기록이 없어.', '몸이 괜찮으면 오늘 가볍게 시작해 보자. 아프면 쉬는 게 먼저야.'] : run >= 3 ? [`${run}일 연속 운동했어. 진짜 대단해!`, '오늘은 쉬거나 스트레칭 10분만 하자.'] : [run ? `최근 ${run}일 연속 운동했어.` : (lastDays ? `마지막 운동이 ${lastDays}일 전이야.` : '오늘 운동 기록이 있어.'), '몸이 괜찮으면 오늘 해도 좋아. 같은 부위만 이틀 연속은 피하자.'];
-    if (rh == null) return [...old, H('age')];
-    if (!last) return [old[0], `몸이 괜찮으면 오늘 가볍게 시작해 보자. 같은 부위는 ${rh}시간 쉬고 다시 하자.`, warm];
-    if (run >= 3) return [...old, `같은 부위는 ${{ 24: '하루', 48: '이틀', 72: '사흘' }[rh] || rh + '시간'}쯤 쉬었다가 다시 하자.`];
-    const recent = {}; for (let d = 0; d * 24 < rh; d++) { const ps = partSets(inRange(rs, addD(TODAY, -d), addD(TODAY, -d))); ['가슴', '등', '하체', '어깨'].forEach(p => { if (ps[p] && recent[p] == null) recent[p] = d; }); }
-    const blocked = Object.keys(recent), free = ['가슴', '등', '하체', '어깨'].filter(p => !blocked.includes(p));
-    return [old[0], blocked.length ? `${jo(blocked.join('·'), '은', '는')} 쉰 지 ${rh}시간이 안 됐어. 오늘은 ${free.length ? free.join('·') : '유산소·스트레칭'} 어때?` : `큰 부위 모두 ${rh}시간 이상 쉬었어. 몸이 괜찮으면 오늘 해도 좋아.`, warm];
-  };
-  const startAns = () => {
-    const ex = exHit(q) || 'bench', e = EX[ex], lw = lastTop(ex);
-    if (eqOn && !exAvail(ex, EQ)) { const a = eqAlt(ex, EQ), r0 = a.length ? startRange(a[0], P) : null;   // 그 센터에 없는 기구 → 같은 부위·있는 기구로
-      return [`${EQ.center}엔 ${jo(e.name, '을', '를')} 할 기구가 없어.`, a.length ? `같은 ${e.part} 운동으로 ${a.map(id => EX[id].name).join('·')} 어때?` : '센터 선생님에게 비슷한 운동을 물어봐 줘.',
-        eqMachineLine(a, EQ), r0 ? `${EX[a[0]].name} 처음이면 ${rangeTxt(r0)}부터 10회씩 3세트 해 보자.` : a.length ? '처음이면 15회는 거뜬히 할 수 있는 무게로 시작하자.' : null, warm]; }
-    if (lw) return [`${jo(e.name, '은', '는')} 지난번에 ${kg(lw)} 했잖아.`, nextStepLine(ex, lw, P) || '지난번 무게에서 천천히 올려 가자.'];
-    const r = startRange(ex, P);
-    if (r) return [`${e.name} 처음이면 ${rangeTxt(r)}부터 10회씩 3세트 해 보자.`, barNote([[ex, r]]), warm, !P.sex ? H('sex') : null];
-    if (!P.w) return [`${e.name} 처음이면 15회는 거뜬히 할 수 있는 무게로 시작하자.`, '자세 먼저 익히고 조금씩 올리면 돼.', H('w')];
-    return [`${jo(e.name, '은', '는')} 내가 아는 기준 무게가 아직 없어서 kg으로 말하긴 어려워.`, '15회는 거뜬히 할 수 있는 무게로 시작하자.'];
-  };
-  const burnAns = () => {
-    const r = [...rs].reverse().find(x => cardioOf(x).length); if (!r) return ['아직 유산소 기록이 없어.', '트레드밀·자전거 같은 유산소를 기록하면 대략 쓴 칼로리를 알려 줄게.'];
-    const it = cardioOf(r)[0], k = kcalLine(it);
-    return k ? [`${md(r.date)} ${k}`, '운동 강도·심박수에 따라 실제와 꽤 다를 수 있어. 먹는 양은 내가 정해 줄 수 없어.'] : [`${md(r.date)} ${EX[it.ex].name} ${it.min}분 했어.`, '위 «내 정보»에 몸무게를 적어 주면 쓴 칼로리를 대략 계산해 줄게'];
-  };
-  const sessAns = () => {
-    if (!last) return ['아직 기록이 없어. 1번만 기록해도 내가 봐 줄게!'];
-    const cd = cardioOf(last)[0], wr = (last.items || []).find(it => COACH_CFG.BEGIN_1RM[it.ex] && doneSets(it).some(x => x.w > 0));
-    return [`${md(last.date)} ${last.summary.split(' · ')[0]} 해냈네!`, `${placeBase(last.place)}에서 ${fmt(last.xp)} XP 쌓였어.`, '다음엔 같은 무게로 1세트만 더 가 보자.', cd ? (kcalLine(cd) || H('w')) : null, wr ? bwRatioLine(rs, wr.ex, P) : null];
-  };
-  /* v2.17 시연용 대화(반응 이모지 14종 시험 — 추천 칩에는 없음). 숫자는 실제 기록으로만, 없으면 «알 수 없어» */
-  const wrTops = () => { const m = {}; rs.forEach(r => (r.items || []).forEach(it => { if (!EX[it.ex] || EX[it.ex].mode !== 'wr') return; const t = Math.max(0, ...doneSets(it).map(x => x.w || 0)); if (!t) return; (m[it.ex] = m[it.ex] || []).push({ date: r.date, w: t }); })); return m; };
-  const recordAns = () => {
-    if (run >= 2) return [`${run}일 연속 출석 중이야!`, '이 흐름 그대로 가 보자.'];
-    const T = wrTops(), best = Object.entries(T).map(([ex, a]) => { const b = Math.max(...a.map(x => x.w)); return { ex, w: b, date: a.find(x => x.w === b).date }; }).sort((a, b) => b.w - a.w)[0];
-    return best ? [`${EX[best.ex].name} ${kg(best.w)}, ${md(best.date)}에 세운 게 지금 최고 기록이야!`, '다음 새 기록도 같이 만들어 보자.'] : ['아직 무게 기록이 없어서 최고 기록을 알 수 없어.', '한 번 기록하면 바로 알려 줄게!'];
-  };
-  const totalAns = () => {
-    const sum = rs.reduce((a, r) => a + (r.items || []).reduce((b, it) => b + doneSets(it).reduce((c, x) => c + (x.w || 0) * (x.r || 0), 0), 0), 0);
-    if (!sum) return ['아직 무게 기록이 없어서 다 합친 무게를 알 수 없어.', '기록이 쌓이면 합쳐서 알려 줄게!'];
-    return sum >= 1000 ? [`지금까지 들어 올린 무게를 다 합치면 ${(Math.round(sum / 100) / 10).toLocaleString()}톤이야!`, `${sum >= 4000 ? '코끼리 한 마리보다 무거워. ' : ''}진짜 엄청나다.`] : [`지금까지 들어 올린 무게를 다 합치면 ${Math.round(sum).toLocaleString()}kg이야!`, '벌써 이만큼이라니 엄청나다.'];
-  };
-  const bodyAns = () => {
-    const up = Object.entries(wrTops()).map(([ex, a]) => { const s = [...a].sort((x, y) => x.date.localeCompare(y.date)); return { ex, from: s[0].w, to: Math.max(...s.map(x => x.w)) }; }).filter(x => x.to > x.from).sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
-    if (!rs.length) return ['아직 기록이 없어서 얼마나 좋아졌는지 알 수 없어.', '몇 번 기록하면 처음과 비교해 줄게!'];
-    return up ? [`${EX[up.ex].name} 처음 ${kg(up.from)}에서 ${kg(up.to)}까지 올라왔어.`, '그만큼 몸이 좋아졌다는 뜻이야. 자세도 같이 잡혀 가고 있어!'] : ['기록상 무게는 아직 처음과 같아.', '꾸준히 하면 곧 숫자로 보일 거야. 같이 가자!'];
-  };
-  const planAns = () => { const pt = ['가슴', '등', '하체', '어깨', '팔', '유산소', '스트레칭'].find(x => q.includes(x)); return [pt ? `좋아, 오늘 ${pt} 계획 좋다!` : '좋아, 그 계획 좋다!', '끝나면 기록만 남겨 줘. 내가 기억해 둘게.']; };
-  const TALK = {
-    greet: ['안녕! 와 줘서 반가워.', '운동 얘기라면 뭐든 편하게 물어봐.'],
-    thanks: ['나야말로 고마워!', '네가 꾸준히 와 주니까 나도 힘이 나.'],
-    joke: ['덤벨이 왜 인기가 많은 줄 알아?', '다들 들었다 놨다 하거든!'],
-    sleep: ['잠이 모자라면 오늘은 쉬자.', '푹 자는 것도 운동이야. 내일 개운할 때 같이 하자.'],
-    tired: ['많이 지쳤구나. 그럴 때도 있어.', '오늘은 10분만 걷거나 스트레칭만 해도 충분해. 무리하지 말자.'],
-    mood: ['기분 좋은 날이구나! 나도 덩달아 신나.', '오늘 하루도 즐겁게 보내자.'],
-    vague: ['어떤 걸 말하는 건지 내가 잘 모르겠어.', '운동 이름이나 무게를 같이 알려 주면 바로 봐 줄게!'],
-    goal: ['목표 달성 축하해!', '해낸 날은 꼭 기록에 남겨 두자. 다음 목표도 같이 정해 보자.'],
-  };
-  if (TALK[kind]) return TALK[kind];
-  return ({
-    record: recordAns, total: totalAns, body: bodyAns, plan: planAns,
-    session: sessAns, next: nextAns, safety: safetyAns, rest: restAns, start: startAns, burn: burnAns,
-    alt: () => eqAltReply(q, [...rs].reverse().flatMap(r => (r.items || []).filter(it => EX[it.ex] && EX[it.ex].mode === 'wr').map(it => it.ex))[0]),
-  }[kind] || (() => ({
-    week: !lastWeek.sessions ? ['지난주엔 운동 기록이 없어.', '이번 주에 1번만 기록해도 주간 리포트에 정리해 줄게 📋'] : [`지난주 ${lastWeek.sessions}번 운동했어.`, lastWeek.missing.length ? `${jo(lastWeek.missing.join('·'), '은', '는')} 비어 있었어.` : '큰 부위 4곳 다 챙겼어.', '자세한 건 주간 리포트에 정리해 뒀어 📋'],
-    plateau: plateauReply(rs, plateauEx(q)),
-    balance: !bigSum ? ['최근 4주 근력 기록이 없어서 밸런스를 아직 볼 수 없어.', '2~3번 기록하면 부위별로 정리해 줄게!'] : [`4주 동안 ${jo(hi, '이', '가')} ${p4[hi]}세트로 제일 많았어.`, p4[lo] ? `${jo(lo, '은', '는')} ${p4[lo]}세트뿐이라 이번 주 1번 넣어 보자.` : `${jo(lo, '은', '는')} 한 번도 없어서 이번 주 1번 넣어 보자.`],
-    lesson: lesson ? [`${md(lesson.date)} PT 확인됐어!`, `선생님 확인이라 경험치 2배, ${fmt(lesson.xp)} XP 들어왔어 ⭐`] : ['아직 확인된 레슨이 없어. 수업 끝나고 선생님이 한 번 확인해 주면 돼.'],
-  }[kind] || [])))().filter(x => x != null);
-}
-function classify(q) {
-  if (/아프|아파|통증|어지|답답|부상|다쳤|삐었|저려|저린|쑤셔|붓/.test(q)) return 'pain';
-  if (/임신|심장|혈압|당뇨|질환|수술|천식|디스크/.test(q)) return 'disease';
-  if (/칼로리|kcal/i.test(q) && /소모|썼|쓴|태웠|탔|유산소|운동/.test(q) && !/먹|식단|섭취|하루|빼|다이어트/.test(q)) return 'burn';   // v1.24: 운동으로 쓴 양(추정)만 · 먹는 쪽은 아래 고정 안내
-  if (/다이어트|살 ?빼|칼로리|식단|보충제|단백질|약 /.test(q)) return 'diet';
-  /* v2.17 시연용 대화 종류(가벼운 말) — 운동 질문 낱말보다 먼저 본다. 운동 질문 분류는 그대로 */
-  const talk = [['greet', /^(안녕|하이|반가워|hi\b|hello)/i], ['thanks', /고마워|고맙|감사/], ['joke', /농담|웃긴|웃겨|재밌는 ?(얘기|이야기)/], ['sleep', /잠.{0,3}못|못 ?잤|잠이 ?부족|졸려/], ['tired', /지쳤|지쳐|힘들어|힘드네|의욕 ?없|하기 ?싫/],
-    ['mood', /기분 ?(좋|최고|짱)|신나|행복해/], ['vague', /^(이거|그거|저거|이건|그건)/], ['goal', /목표.*(달성|성공|이뤘)|달성했/], ['record', /최고 ?기록|신기록|몇 ?일 ?째|연속 ?(몇|며칠)|출석/],
-    ['total', /(총|다 ?합치면|합쳐서).*(들었|무게|kg)/i], ['body', /(몸|자세|체력).*(좋아졌|나아졌|변했)/], ['plan', /(할게|할 거야|할거야|하려고)[.!?~]*$/]];
-  const t = talk.find(([, re]) => re.test(q)); if (t) return t[0];
-  /* v2.17: «오늘 운동 어땠어?»가 «오늘»(다음 운동 추천)에 먼저 걸리던 것 고침 — 기록 질문(어땠·잘했)을 «뭐 할까» 앞에서 본다 */
-  const map = [['alt', /대신|대체|다른 ?운동|자리 ?없|기구 ?없/], ['plateau', /정체|안 ?늘|제자리|그대로/], ['week', /이번 ?주|지난 ?주|정리|리포트/], ['balance', /밸런스|균형|부위/], ['rest', /쉬|휴식|피곤|연속/],
-    ['start', /처음.*(무게|kg|키로)|시작 ?무게|몇 ?(kg|키로)/i], ['safety', /무게|올려|증량|무거/], ['lesson', /PT|피티|레슨|수업|선생님/i], ['session', /어땠|잘했/], ['next', /뭐 ?하|뭐 ?해|처음|추천|루틴|오늘/], ['session', /기록/]];
-  const hit = map.find(([, re]) => re.test(q)); return hit ? hit[0] : 'unknown';
-}
-function ask(q, kind = classify(q)) {
-  const c = S.coach; q = q.trim().slice(0, 80); if (!q) return;
-  const fixed = !!MED_FIXED[kind];
-  if (!fixed && c.used >= COACH_MAX) return toast('이번 달 질문 20번을 다 썼어요');
-  c.msgs.push({ who: 'me', text: q });
-  if (fixed) c.msgs.push({ who: 'bot', lines: MED_FIXED[kind], fixed: true, kind });
-  else { c.used++; const out = kind === 'unknown' ? ['그건 나도 잘 몰라. 내가 아는 건 네 운동 기록이랑 센터 기구뿐이야.', '루틴·휴식·운동 방법이라면 하나씩 물어봐 줘!'] : coachReply(kind, q);
-    c.msgs.push({ who: 'bot', lines: out.filter(x => typeof x === 'string'), hint: (out.find(x => x && x.hint) || {}).hint || null, kind }); }
-  c.msgs = c.msgs.slice(-30);
-}
-function vCoach() {
+function vCoach(mode) {
   if (typeof ensureMe !== 'function') return '';   // coach_info.js 가 아직 안 읽힘 — 그 파일 끝에서 다시 그림
   ensure2();
-  const c = S.coach, t = S.type, left = Math.max(0, COACH_MAX - c.used), nm = CH[t].name;
+  const c = S.coach, home = mode === 'home';
+  if (!HX || !c.pendingQ) return ccView(mode);   // v2.20 «시작하기 전에»·«내 정보»는 처음 운동 질문을 했을 때만(찾기·혜택·인사는 바로)
+  const t = S.type, left = Math.max(0, COACH_MAX - c.used), nm = CH[t].name;
+  const top = home ? `<div class="subhead"><button data-act="coachGateClose" id="backBtn"><i>‹</i>대화로</button><div class="h2">${esc(askTitle())}</div></div>` : subHead(esc(askTitle()));
   const head = `<div class="card coachhead" id="coachHead"><div class="cbox">${charFit(t, S.level, 44)}</div><div><b>${esc(nm)}</b><small>내 운동 기록과 센터 기구를 알고 있어요</small></div><span class="pill ${left ? 'tier2' : 'tier4'}" id="coachLeft">남은 질문 ${left}/${COACH_MAX}</span></div>`;
-  if (!c.agreed) return `${subHead(esc(askTitle()))}<div class="sec">${head}
-    <div class="card" id="medNotice"><div class="h2" style="margin-top:0">시작하기 전에</div>
-    <div class="medbox">캐릭터의 말은 <b>운동 습관 참고용</b>이에요. <b>의학적 조언이 아니에요.</b></div>
-    <div class="rline">🩺 아프거나 어지러우면 운동을 멈추고 의사·물리치료사와 상담하세요.</div>
-    <div class="rline">💊 진단·치료·약·보충제 양·식단 칼로리는 답하지 않아요.</div>
-    <div class="rline">💬 질문은 한 달에 ${COACH_MAX}번까지 무료예요.</div>
-    <button class="btn" data-act="coachAgree" id="coachAgree">알겠어요, 시작할게요</button><div class="muted" style="text-align:center;margin-top:8px">이 안내는 처음 1번만 보여요</div></div></div>`;
-  ensureMe(); if (!S.me.asked) { if (!S.me.ob) obStart(); return coachObHTML(head, t); }
-  return ccView();   // v2.16 짝꿍 대화창(coach_chat.js) — 상단 캐릭터 고정 영역·상태 6종·••• 표시
+  const asked = `<div class="card gateq" id="gateQ"><small>물어본 말</small><b>${esc(c.pendingQ.q || '사진')}</b><span class="muted">아래를 마치면 바로 답할게요</span></div>`;
+  if (!c.agreed) return `${top}<div class="sec">${head}${asked}
+    <div class="card" id="medNotice"><div class="h2" style="margin-top:0">${esc(TU('notice.title'))}</div>
+    <div class="medbox">${TU('notice.box')}</div>
+    <div class="rline">${esc(TU('notice.l1'))}</div>
+    <div class="rline">${esc(TU('notice.l2'))}</div>
+    <div class="rline">${esc(TU('notice.l3', { max: COACH_MAX }))}</div>
+    <button class="btn" data-act="coachAgree" id="coachAgree">${esc(TU('notice.ok'))}</button><div class="muted" style="text-align:center;margin-top:8px">${esc(TU('notice.once'))}</div></div></div>`;
+  ensureMe(); if (!S.me.asked) { if (!S.me.ob) obStart(); return coachObHTML(head, t, top + asked); }
+  return ccView(mode);
+}
+/* 관문을 마치면 잡아 둔 질문을 다시 보냄 */
+function coachFlushPending() {
+  const c = S.coach, p = c.pendingQ; if (!p || !c.agreed || !(S.me && S.me.asked)) return;
+  c.pendingQ = null; save(); render();
+  setTimeout(() => ccFlow(p.q, p.kind, { photoId: p.photoId }), 60);
 }
 
 /* ===== 연결: 화면 등록 · 기존 화면 보강 · 버튼 ===== */
@@ -612,13 +456,12 @@ document.addEventListener('click', e => {
   const H = {
     coach: () => go('workout', 'coach'),
     invite: () => go('workout', 'addFriend'),
-    coachAgree: () => { S.coach.agreed = true; ensureMe(); if (!S.me.asked) obStart(); },
-    coachQ: () => ask(KINDS[v] ? KINDS[v].q : v === 'pain' ? '무릎이 아파' : '고혈압 있는데 운동해도 괜찮아?', v),
-    coachSend: () => { const el = $('coachQ'); ask(el ? el.value : ''); },
-    coachUsed: () => { S.coach.used = +v; },
-    coachClear: () => { S.coach.msgs = []; S.coach.hinted = {}; },
-    coachNewUser: () => { S.records = []; S.hist = {}; S.coach.msgs = []; S.coach.hinted = {}; S.me = null; S.bodyweight = null; ensureMe(); S.dataDemo = 'normal'; toast('기록 0·내 정보 없는 새 사용자로 바꿨어요(시연)'); },
-    coachReset: () => { S.coach.agreed = false; S.coach.msgs = []; S.coach.hinted = {}; ensureMe(); S.me.asked = false; S.me.ob = null; if (S.sub !== 'coach') return go('workout', 'coach'); },
+    coachAgree: () => { S.coach.agreed = true; ensureMe(); if (!S.me.asked) obStart(); else { coachFlushPending(); return 1; } },
+    coachGateClose: () => { S.coach.pendingQ = null; },
+    coachUsed: () => { S.coach.used = +v; if (typeof hcSimQuota === 'function') hcSimQuota(+v); },
+    coachClear: () => { if (typeof hcClearChat === 'function') { hcClearChat(); return 1; } S.coach.msgs = []; S.coach.hinted = {}; },
+    coachNewUser: () => { S.records = []; S.hist = {}; S.coach.msgs = []; S.coach.hinted = {}; S.coach.agreed = false; S.coach.lpHinted = false; S.coach.pendingQ = null; S.me = null; S.bodyweight = null; ensureMe(); S.dataDemo = 'normal'; if (typeof hcNewGuest === 'function') hcNewGuest(); toast('기록 0·내 정보 없는 새 사용자로 바꿨어요(시연)'); },
+    coachReset: () => { S.coach.agreed = false; S.coach.hinted = {}; ensureMe(); S.me.asked = false; S.me.ob = null; toast('다음 운동 질문 때 «시작하기 전에»가 다시 떠요(시연)'); },
     report: () => { S.repFrom = v === 'coach' ? 'coach' : 'stats'; S.repWeek = 1; return go('workout', 'report'); },
     repWeek: () => { S.repWeek = Math.max(0, Math.min(8, S.repWeek + dd)); },
     dataDemo: () => { S.dataDemo = v; },

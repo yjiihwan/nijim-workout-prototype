@@ -38,6 +38,7 @@ function hcExtras(m, i) {
   if (m.chips && m.chips.length) h += `<div class="cc-x hc-chips">${m.chips.map(t => `<button class="hc-chip" data-act="coachQ" data-v="q:${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
   if (m.recordAdd && m.recordAdd.length) h += `<div class="cc-x"><button class="hc-rec${m.recDone ? ' done' : ''}" data-act="hcRecAdd" data-v="${i}" ${m.recDone ? 'disabled' : ''}>${esc(m.recDone ? HX.ui.record_add.done : HX.ui.record_add.button)}</button></div>`;
   if (m.action === 'report') h += `<div class="cc-x"><button class="hc-chip" data-act="hcReport">코치 신고하기</button></div>`;
+  if (m.planBtn && typeof PU === 'function') h += `<div class="cc-x"><button class="hc-chip plan" data-act="plOpen">${esc(PU('fullBtn'))}</button></div>`;
   return h;
 }
 
@@ -97,9 +98,10 @@ function hcSyncOnce(force) {
   if ((HC.synced && !force) || !HX) return; HC.synced = true; const gen = HC.gen = (HC.gen || 0) + 1;
   capi('/v1/chat').then(r => r.json()).then(j => {
     if (!j.ok || gen !== HC.gen) return; if (CCS.busy) return;
-    hcMerge(j.msgs || []); S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; HC.settings = j.settings; save();
+    hcMerge(j.msgs || []); S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; HC.settings = j.settings; HC.plan = j.plan || 'free'; save();
     if (typeof coachSyncRecords === 'function') coachSyncRecords();
     if ($('cc')) render();
+    if (j.planNotice && typeof plNotice === 'function') plNotice(j.planNotice);   // 결제 실패·환불·기간 끝 → 코치 말풍선 1번
     const day = kstDay();
     if (S.coach.helloDay === day) return;
     S.coach.helloDay = day; save();
@@ -250,6 +252,7 @@ function hcMoreSheet() {
   sheet(`<div class="h2">코치 메뉴</div><div class="hc-menu2">
     <div class="hc-set"><b>먼저 말 걸기</b><div class="hc-seg">${Object.entries(FREQ_L).map(([k, l]) => `<button class="${fq === k ? 'on' : ''}" data-act="hcFreq" data-v="${k}">${l}</button>`).join('')}</div>${fn ? `<small id="hcFreqNote">${esc(fn)}</small>` : ''}</div>
     <div class="hc-set"><b>말투</b><div class="hc-seg">${Object.entries(HX.ui.tone).map(([k, l]) => `<button class="${(s.tone || 'soft') === k ? 'on' : ''}" data-act="hcTone" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
+    ${HX.plans ? `<button data-act="hcPlan" id="hcMenuPlan"><b>${esc(HX.plans.ui.my_title)}</b><small>${esc(HX.plans.plans[HC.plan || 'free'].name)} · ${esc(fillT(HX.plans.ui.perDay, { n: COACH_MAX }))}</small><span>›</span></button>` : ''}
     <button data-act="hcReport" id="hcMenuReport"><b>코치 신고하기</b><small>이상한 답 알려 주기</small><span>›</span></button>
   </div><button class="btn ghost" data-act="shClose" style="margin-top:10px">닫기</button>`);
 }
@@ -307,6 +310,7 @@ document.addEventListener('click', e => {
     hcReportMsg: () => { const m = HC.lpMsg; hcMenuClose(); hcReportSheet(m); },
     hcMenuClose: () => hcMenuClose(),
     hcReport: () => hcReportSheet(null),
+    hcPlan: () => { shClose(); if (typeof plMine === 'function') plMine(); },
     hcRepPick: () => { HC.rep.msgId = HC.rep.msgId === v ? null : v; document.querySelectorAll('.hc-pick').forEach(x => x.classList.toggle('on', x.dataset.v === HC.rep.msgId)); },
     hcRepReason: () => { HC.rep.reason = v; document.querySelectorAll('.hc-reason').forEach(x => x.classList.toggle('on', x.dataset.v === v)); const s = $('hcRepSend'); if (s) s.disabled = false; },
     hcRepSend: () => hcRepSend(),

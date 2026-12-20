@@ -73,9 +73,9 @@ function ccView(mode) {
   const corner = home
     ? `<button class="cc-back cc-search" data-act="ccSearch" id="ccSearch" aria-label="대화 검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="cc-back cc-bell" data-act="ccBell" id="ccBell" aria-label="알림"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg></button>`
     : `<button class="cc-back" data-act="back" data-v="" id="backBtn" aria-label="운동기록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`;
-  return `<div class="ccw${ccSprite() ? ' spr' : ' still'}${home ? ' home' : ''}${typeof HC !== 'undefined' && HC.reply ? ' replying' : ''}" id="cc">
+  return `<div class="ccw${ccSprite() ? ' spr' : ' still'}${home ? ' home' : ''}${left > 0 && left <= 3 ? ' low' : ''}${typeof HC !== 'undefined' && HC.reply ? ' replying' : ''}" id="cc">
   <div class="cc-list" id="ccList"><div class="cc-pad"></div>${tools}<div class="cc-chat" id="ccChat">${ccBubble(greet, -1)}${c.msgs.map(ccBubble).join('')}${typeof hcHelloMarkup === 'function' ? hcHelloMarkup() : ''}</div>
-    ${full ? `<div class="cc-full" id="coachFull">${TU('full', { max: COACH_MAX })}</div>` : ''}</div>
+    ${full && !(S.coach.fullDay && S.coach.fullDay === new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) ? `<div class="cc-full" id="coachFull">${TU('full', { max: COACH_MAX })}</div>` : ''}</div>
   <div class="cc-top"><div class="cc-fade"></div>
     ${corner}
     <span class="cc-quota${full ? ' out' : ''}" id="coachLeft">${TU('quotaLabel') || '오늘 남은 질문'} ${left}/${COACH_MAX}</span>
@@ -83,7 +83,7 @@ function ccView(mode) {
     <div class="cc-ava" id="ccAva" role="img" aria-label="${esc(nm)}"><div class="cc-disc"></div><div class="cc-ch" id="ccA"></div><div class="cc-ch" id="ccB"></div></div>
     <div class="cc-tag${pill ? ' two' : ''}" id="ccTag"><b>${esc(nm)}</b><small id="ccTagS" class="${CCS.st === 'error' ? 'err' : ''}">${pill}</small></div>
   </div>
-  <div class="cc-bottom" id="ccBottom">${chips}
+  <div class="cc-bottom" id="ccBottom"><span class="cc-left${left > 0 && left <= 3 ? ' on' : ''}" id="ccLeftN" aria-live="polite">${left > 0 && left <= 3 && typeof PU === 'function' ? esc(PU('left', { n: left })) : ''}</span>${chips}
     <div class="cc-bar" id="coachIn">${typeof hcReplyBar === 'function' ? hcReplyBar() : ''}<button class="cc-att" data-act="ccPhoto" id="ccAtt" aria-label="사진 보내기"><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.4"/><path d="M8.5 6l1.4-2h4.2l1.4 2"/></svg></button><input id="coachQ" placeholder="${full ? '찾기·혜택은 계속 물어볼 수 있어요' : `${esc(nm)}에게 물어보기`}" maxlength="80" autocomplete="off" enterkeyhint="send"><button class="cc-send" data-act="coachSend" id="ccSend" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
     <input type="file" accept="image/*" id="ccFile" class="cc-file" tabindex="-1" aria-hidden="true">
   </div></div>`;
@@ -165,7 +165,7 @@ function ccFlow(q, kind, opt = {}) {
   const cl = photoId && !q ? { kind: 'photo', where: 'server', group: '사진' } : ccReplyRoute(clOf(kind, q), !!rp);
   if (needsGate(cl, !!photoId)) { c.pendingQ = { q, kind: kind || null, photoId }; save(); return render(); }
   const counted = countsK(cl, !!photoId);
-  if (counted && c.used >= COACH_MAX) return toast(TU('fullToast', { max: COACH_MAX }));
+  if (counted && c.used >= COACH_MAX) return typeof plFull === 'function' ? void plFull() : toast(TU('fullToast', { max: COACH_MAX }));
   if (photoId && ccLeft() < COACH_PHOTO_COST) return toast(TU('photoNoLeft'));
   const local = cl.where === 'local' || cl.where === 'fixed' ? localAnswer(q, cl.kind) : null;
   if (local && cl.kind === 'next' && local.ex && local.ex.length) local.recordAdd = true;
@@ -188,7 +188,7 @@ function ccFlow(q, kind, opt = {}) {
     const d = $('ccDots'); if (d) d.remove();
     if (res.e) { const bot = { who: 'bot', err: true, ...(res.e.timeout ? { timeout: true } : {}), cid, q, kind: kind || null, photoId, ...(rp ? { reply: rp } : {}) }; c.msgs.push(bot); save(); ccSet('error'); ccPill(CC_LABEL.error, true); ccAppend(ccBubble(bot, c.msgs.length - 1)); return ccEnd(false); }
     const j = res.j;
-    if (j.quotaFull) { c.msgs.splice(meI, 1); c.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); CCS.busy = false; toast(j.photo ? TU('photoNoLeft') : TU('fullToast', { max: COACH_MAX })); return render(); }
+    if (j.quotaFull) { c.msgs.splice(meI, 1); c.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); CCS.busy = false; render(); if (!j.photo && typeof plFull === 'function') return plFull(); return toast(j.photo ? TU('photoNoLeft') : TU('fullToast', { max: COACH_MAX })); }   // 한도에 닿으면 코치 말풍선 1번(하루에) + «요금제 보기» — 그 뒤엔 짧은 알림만
     Object.assign(meMsg, j.me, photoId ? { photoId } : {}); c.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax;
     const bot = j.bot;
     if (CCS.stopReq) { bot.lines = [TU('stopped')]; bot.stopped = true; bot.cards = []; bot.media = []; bot.chips = []; }
@@ -198,10 +198,13 @@ function ccFlow(q, kind, opt = {}) {
     if (react) { meMsg.react = react; save(); if (meEl) meEl.classList.add('r'); const b = meEl && meEl.querySelector('.cc-bub'); if (b) b.insertAdjacentHTML('beforeend', `<span class="cc-react pop">${react}</span>${ccReduce() ? '' : ccSparks()}`); }
     const el = ccAppend(ccBubble(bot, c.msgs.length - 1)); if (!el) return ccEnd(true);
     el.classList.add('cc-in'); if (typeof hcHydrate === 'function') hcHydrate(el);
-    ccStream(el, bot, () => { ccEnd(true); if (bot.action && typeof hcAction === 'function') hcAction(bot); });
+    ccStream(el, bot, () => { ccEnd(true); if (bot.action && typeof hcAction === 'function') hcAction(bot); if (j.counted && ccLeft() <= 0 && typeof plFull === 'function') plFull(); });
   }
 }
-function ccQuota() { const q2 = $('coachLeft'); if (q2) { q2.textContent = `${TU('quotaLabel') || '오늘 남은 질문'} ${ccLeft()}/${COACH_MAX}`; q2.classList.toggle('out', ccLeft() <= 0); } }
+function ccQuota() {
+  const q2 = $('coachLeft'); if (q2) { q2.textContent = `${TU('quotaLabel') || '오늘 남은 질문'} ${ccLeft()}/${COACH_MAX}`; q2.classList.toggle('out', ccLeft() <= 0); }
+  const n = $('ccLeftN'), l = ccLeft(); if (n) { const on = l > 0 && l <= 3; if (on && typeof PU === 'function') n.textContent = PU('left', { n: l }); n.classList.toggle('on', on); const cc = $('cc'); if (cc) cc.classList.toggle('low', on); }   // 남은 질문 3번 이하일 때만 입력칸 위에 작게
+}
 /* ===== v2.17 반응 이모지: 실제로 만들어진 답(답 종류 + 답 문장)을 보고 위에서부터 처음 맞는 하나. 랜덤 없음 =====
    정본 표 = docs/COACH_REACT_EMOJI.md (실서비스에선 AI 가 답을 쓸 때 같은 목록에서 하나를 고름) */
 const RX = k => new RegExp(HX.words.parts.react[k]);   // 이모지 고르는 낱말 = 하네스 words.parts.react

@@ -44,7 +44,7 @@ function plClose(after) {
   root.id = ''; root.style.pointerEvents = 'none'; const sh = root.querySelector('.pl-sh'), bg = root.querySelector('.pl-bg');
   sh.id = ''; const inn = root.querySelector('#plIn'); if (inn) inn.id = '';
   hcSpring(bg, { o: 0 }, { response: 0.26 });
-  hcSpring(sh, ccReduce() ? { o: 0 } : { y: sh.offsetHeight + 40 }, { response: 0.3, done: () => { root.remove(); if (after) after(); } });
+  hcSpring(sh, ccReduce() ? { o: 0 } : { y: sh.offsetHeight + 40 }, { response: 0.3, done: () => { root.remove(); if (after) after(); if (PL.sayAfter) { const l = PL.sayAfter; PL.sayAfter = null; plSay(l); } } });
 }
 const plSpin = t => `<div class="pl-wait"><i class="pl-spin" aria-hidden="true"></i><b>${esc(t)}</b></div>`;
 
@@ -82,8 +82,9 @@ function plPlansHTML() {
 }
 async function plOpen() {
   if (!HX) await coachLoad();
-  if (!PL.info) plSheet(plSpin('요금제를 불러오는 중'));
-  try { await plLoad(); } catch { if (!PL.info) return plSheet(`<div class="pl-wait"><b>요금제를 못 불러왔어요</b><button class="pl-go ghost" data-act="plOpen">다시 불러오기</button></div>`); }
+  const load = PL.loading || plLoad();   // 미리 불러 둔 게 있으면 그걸 기다림
+  if (!PL.info && !(await Promise.race([load.then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 700))]))) plSheet(plSpin('요금제를 불러오는 중'));   // 0.7초 안에 오면 빈 창 → 내용 바꿔치기 없이 바로 열기(iOS 끊김)
+  try { await load; if (!PL.info) throw new Error('plan_load'); } catch { if (!PL.info) return plSheet(`<div class="pl-wait"><b>요금제를 못 불러왔어요</b><button class="pl-go ghost" data-act="plOpen">다시 불러오기</button></div>`); }
   const cur = PL.info.sub;
   PL.pick = cur.plan === 'free' ? HX.plans.recommend : (HX.plans.order.find(k => HX.plans.order.indexOf(k) > HX.plans.order.indexOf(cur.plan)) || cur.plan);
   plSheet(plPlansHTML());
@@ -157,7 +158,7 @@ function plDone(j) {
   const name = plName(j.sub.plan);
   plSheet(`<div class="pl-done"><i class="pl-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg></i><h2 class="pl-h">${esc(PU('done_title', { name }))}</h2><p class="pl-sub">${esc(PU('done_body', { n: j.quotaMax }))}</p>
     <button class="pl-go" id="plBack" data-act="plBack">${esc(PU('done_btn'))}</button></div>`);
-  plSay([TU('planStarted', { name, n: j.quotaMax })]);
+  PL.sayAfter = [TU('planStarted', { name, n: j.quotaMax })];   // 창이 닫힌 뒤에 말풍선(창 뒤 대화가 움직이지 않게)
 }
 function plSay(lines, btn) {   // 코치 말풍선(이 기기에만 — 서버 대화 기록엔 안 남김)
   const m = { who: 'bot', localOnly: true, kind: 'plan', lines, at: new Date().toISOString(), ...(btn ? { planBtn: true } : {}) };
@@ -170,6 +171,7 @@ function plFull() {
   const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   if (S.coach.fullDay === day) { toast(PU('fullAgain')); return false; }
   S.coach.fullDay = day; save();
+  if (!PL.loading) PL.loading = plLoad().catch(() => null).finally(() => { PL.loading = null; });   // «요금제 보기»를 누르기 전에 미리 불러 둠
   const top = PL.info && PL.info.sub && PL.info.sub.plan === 'pro' || COACH_MAX >= HX.plans.plans.pro.day;
   plSay([TU('planFull', { max: COACH_MAX }), ...(top ? [] : [TU('planFullMore')]), TU('planFullSafe')], !top);
   return true;

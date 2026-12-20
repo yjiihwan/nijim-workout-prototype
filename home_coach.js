@@ -183,10 +183,11 @@ function hcMenuAt(msgEl, x, y) {
   bg._spFrom = { o: 0, s: 1, y: 0 }; hcSpring(bg, { o: 1 });
   el._spFrom = { o: 0, s: 0.9, y: up ? 6 : -6 }; hcSpring(el, { o: 1, s: 1, y: 0 }, { response: 0.32 });
 }
-function hcMenuClose(now) {
+function hcMenuClose(now, after) {
   const el = $('hcMenu'), bg = $('hcMenuBg');
   document.querySelectorAll('.hc-picked').forEach(e => e.classList.remove('hc-picked'));
-  [el, bg].forEach(e => { if (!e) return; e.id = ''; e.style.pointerEvents = 'none'; if (now === true) return e.remove(); hcSpring(e, e === el ? { o: 0, s: 0.96 } : { o: 0 }, { response: 0.22, done: () => e.remove() }); });
+  [el, bg].forEach(e => { if (!e) return; e.id = ''; e.style.pointerEvents = 'none'; if (now === true) return e.remove(); hcSpring(e, e === el ? { o: 0, s: 0.96 } : { o: 0 }, { response: 0.22, done: () => { e.remove(); if (e === el && after) after(); } }); });
+  if (!el && after) after();
 }
 /* ===== 답글: 입력칸 위 인용(앞부분 2줄, 넘치면 …) · ✕로 빼기. 뒤 화면이 안 움직이게 입력칸 위에 떠 있음(추천 칩 자리를 덮음) ===== */
 function hcReplyBar() {
@@ -304,7 +305,7 @@ document.addEventListener('click', e => {
     hcPay: () => toast(`실제 앱 «${v}» 결제 화면으로 가요(시험판)`),
     hcRecAdd: () => hcRecAdd(+v),
     hcCopy: () => { const m = HC.lpMsg; hcMenuClose(); if (!m) return; hcCopyText((m.lines || []).join('\n')); },
-    hcShare: () => { const m = HC.lpMsg; hcMenuClose(!!(navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches)); if (!m) return; hcShareText((m.lines || []).join('\n')); },   // 공유창이 뜨는 동안 Safari 가 잠깐 멈춤 → 메뉴는 바로 치움(멈춘 채 반쯤 사라진 메뉴가 안 보이게)
+    hcShare: () => { const m = HC.lpMsg, sheet = !!(navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches); if (!m) return hcMenuClose(); const t = (m.lines || []).join('\n'); if (!sheet) { hcMenuClose(); return hcShareText(t); } hcMenuClose(false, () => hcShareText(t)); },   // 공유창을 부르면 Safari 주 작업이 0.5초쯤 멈추고 그 순간 메뉴가 한 번에 사라짐(실기 녹화) → 메뉴가 스르르 다 사라진 뒤(약 0.3초) 공유창 호출. 누른 손가락의 허락은 몇 초 유지돼 공유창 그대로 열림
     hcReply: () => { const m = HC.lpMsg; hcMenuClose(); if (!m || !m.id) return; requestAnimationFrame(() => hcReplyOn(m)); },   // 메뉴 닫힘이 먼저 한 프레임 그려진 뒤 인용을 붙임(같은 프레임에 몰려 멈칫하지 않게)
     hcReplyX: () => hcReplyOff(false),
     hcReportMsg: () => { const m = HC.lpMsg; hcMenuClose(); hcReportSheet(m); },

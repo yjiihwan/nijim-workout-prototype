@@ -31,11 +31,17 @@ async function coachTok(force) {
   localStorage.setItem(TOK_KEY, j.token); return j.token;
 }
 async function capi(path, opt = {}) {
-  const go = async tok => fetch(COACH_API + path, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + tok, ...(window.CC_SIM_NOW ? { 'X-Sim-Now': window.CC_SIM_NOW } : {}), ...(opt.json ? { 'Content-Type': 'application/json' } : {}) }, body: opt.json ? JSON.stringify(opt.json) : opt.body });
-  let r = await go(await coachTok());
-  if (r.status === 401) r = await go(await coachTok(true));
-  return r;
+  // opt.wait: 답 기다리는 안전 상한(ms). 넘으면 요청을 끊고 «timeout» 오류 — 자동으로 다시 부르지 않음(손님이 «다시 물어보기»를 눌러야 1번)
+  const ctl = opt.wait && window.AbortController ? new AbortController() : null, kill = ctl ? setTimeout(() => ctl.abort(), opt.wait) : 0;
+  const go = async tok => fetch(COACH_API + path, { method: opt.method, signal: ctl ? ctl.signal : undefined, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + tok, ...(window.CC_SIM_NOW ? { 'X-Sim-Now': window.CC_SIM_NOW } : {}), ...(opt.json ? { 'Content-Type': 'application/json' } : {}) }, body: opt.json ? JSON.stringify(opt.json) : opt.body });
+  try {
+    let r = await go(await coachTok());
+    if (r.status === 401) r = await go(await coachTok(true));
+    return r;
+  } catch (e) { if (ctl && ctl.signal.aborted) { const t = new Error('timeout'); t.timeout = true; throw t; } throw e; }
+  finally { clearTimeout(kill); }
 }
+const CC_WAIT_MS = 60000;   // 답 기다리는 안전 상한 하나(짧은 시간 제한 없음 — 그동안은 «답 준비 중» 표시)
 function coachLoad() {
   if (HX) return Promise.resolve(HX);
   if (HX_WAIT) return HX_WAIT;

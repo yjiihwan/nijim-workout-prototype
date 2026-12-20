@@ -32,6 +32,7 @@ function ccBubble(m, i) {
     const q = m.reply && m.reply.text ? `<div class="cc-qwrap"><div class="cc-qlab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 4 12l6 6M4.5 12H14a6 6 0 0 1 6 6"/></svg>${esc(CH[S.type].name)}에게 보낸 답글</div><div class="cc-quote"><span>${esc(m.reply.text)}</span></div>${bub}</div>` : '';
     return `<div class="cc-msg me${m.react ? ' r' : ''}${m.photoId ? ' ph' : ''}${q ? ' q' : ''}" data-i="${i}">${q || bub}</div>`;
   }
+  if (m.err && m.timeout) return `<div class="cc-msg" data-i="${i}"><div class="cc-bub">${esc(TU('waitFail'))}<button class="cc-retry" data-act="ccRetry" data-v="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('waitRetry'))}</button></div></div>`;   // 60초 넘게 답이 없을 때 — 누르면 같은 요청 번호로 1번만 다시
   if (m.err) return `<div class="cc-msg" data-i="${i}"><div class="cc-bub">${esc(TU('err'))}<span class="cc-sub">${esc(TU('errSub'))}</span><button class="cc-retry" data-act="ccRetry" data-v="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('retry'))}</button></div></div>`;
   const tag = m.stopped || m.proactive ? '' : (m.fixed || MEDF()[m.kind]) ? TU('tag.fixed') : m.kind === 'info' ? TU('tag.info') : FIND_K.test(m.kind || '') ? TU('tag.free') : '';
   const wide = (m.cards && m.cards.length) || (m.media && m.media.length) ? ' wide' : '';
@@ -51,8 +52,8 @@ function ccChipList() {
 function ccView(mode) {
   const home = mode === 'home';
   if (!HX) {
-    coachLoad().then(() => render(), () => render());
-    return `<div class="ccw still${home ? ' home' : ''}" id="cc"><div class="cc-list" id="ccList"><div class="cc-pad"></div><div class="cc-chat" id="ccChat"><div class="cc-msg bot"><div class="cc-bub">${HX_ERR ? `${esc('앗, 연결이 잠깐 끊겼어. 한 번만 다시 열어 줄래?')}<button class="cc-retry" data-act="ccReload">다시 불러오기</button>` : '<span class="cc-typing"><i></i><i></i><i></i></span>'}</div></div></div></div>   // harness-ok: 하네스를 못 받았을 때 비상 문구
+    if (!HX_ERR) coachLoad().then(() => render(), () => render());   // 못 받았으면 스스로 다시 부르지 않음(그리면 또 부르는 끝없는 반복 막기) — «다시 불러오기»를 눌러야 1번
+    return `<div class="ccw still${home ? ' home' : ''}" id="cc"><div class="cc-list" id="ccList"><div class="cc-pad"></div><div class="cc-chat" id="ccChat"><div class="cc-msg bot"><div class="cc-bub">${HX_ERR ? `${esc('앗, 연결이 잠깐 끊겼어. 한 번만 다시 열어 줄래?') /* harness-ok: 하네스를 못 받았을 때 비상 문구(주석은 템플릿 식 안에 — 화면에 안 새어 나옴) */}<button class="cc-retry" data-act="ccReload">다시 불러오기</button>` : '<span class="cc-typing"><i></i><i></i><i></i></span>'}</div></div></div></div>
       <div class="cc-top"><div class="cc-fade"></div>${home ? '' : `<button class="cc-back" data-act="back" data-v="" id="backBtn" aria-label="운동기록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`}<div class="cc-ava"><div class="cc-disc"></div><div class="cc-ch">${ccFace('idle')}</div></div></div></div>`;
   }
   if (typeof hcSyncOnce === 'function') hcSyncOnce();
@@ -73,7 +74,7 @@ function ccView(mode) {
     ? `<button class="cc-back cc-search" data-act="ccSearch" id="ccSearch" aria-label="찾기 — 입력칸으로"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="cc-back cc-bell" data-act="ccBell" id="ccBell" aria-label="알림"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg></button>`
     : `<button class="cc-back" data-act="back" data-v="" id="backBtn" aria-label="운동기록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`;
   return `<div class="ccw${ccSprite() ? ' spr' : ' still'}${home ? ' home' : ''}${typeof HC !== 'undefined' && HC.reply ? ' replying' : ''}" id="cc">
-  <div class="cc-list" id="ccList"><div class="cc-pad"></div>${tools}<div class="cc-chat" id="ccChat">${ccBubble(greet, -1)}${c.msgs.map(ccBubble).join('')}</div>
+  <div class="cc-list" id="ccList"><div class="cc-pad"></div>${tools}<div class="cc-chat" id="ccChat">${ccBubble(greet, -1)}${c.msgs.map(ccBubble).join('')}${typeof hcHelloMarkup === 'function' ? hcHelloMarkup() : ''}</div>
     ${full ? `<div class="cc-full" id="coachFull">${TU('full', { max: COACH_MAX })}</div>` : ''}</div>
   <div class="cc-top"><div class="cc-fade"></div>
     ${corner}
@@ -159,6 +160,7 @@ const CC_REPLY_K = ['vague', 'free'];
 function ccReplyRoute(c, hasReply) { return hasReply && CC_REPLY_K.includes(c.kind) ? { kind: 'reply', rule: 'reply', where: 'server', group: '답글' } : c; }
 function ccFlow(q, kind, opt = {}) {
   const c = S.coach; q = String(q || '').trim().slice(0, 80); if ((!q && !opt.photoId) || CCS.busy || !HX) return;
+  const cid = opt.cid || ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));   // 요청 번호 — 다시 물어볼 때 같은 번호로 보내 서버가 이미 만든 답을 그대로 돌려줌(AI 두 번·질문 두 번 없음)
   const photoId = opt.photoId || null, rp = photoId ? null : opt.reply !== undefined ? opt.reply : (typeof HC !== 'undefined' && HC.reply) || null;
   const cl = photoId && !q ? { kind: 'photo', where: 'server', group: '사진' } : ccReplyRoute(clOf(kind, q), !!rp);
   if (needsGate(cl, !!photoId)) { c.pendingQ = { q, kind: kind || null, photoId }; save(); return render(); }
@@ -172,17 +174,18 @@ function ccFlow(q, kind, opt = {}) {
   if (rp && typeof hcReplyOff === 'function') hcReplyOff(true);
   c.msgs.push(meMsg); c.msgs = c.msgs.slice(-200); const meI = c.msgs.length - 1; save();
   const meEl = ccAppend(ccBubble(meMsg, meI)); if (meEl) meEl.classList.add('cc-pop');
+  const dotsEl = ccAppend('<div class="cc-msg cc-wait" id="ccDots" aria-live="polite"><div class="cc-bub cc-typing" role="status" aria-label="답 준비 중"><i></i><i></i><i></i></div></div>');   // «답 준비 중» 자리를 보낸 말과 함께 미리 잡아 둠 → 점 세 개가 떠도 대화 위치·스크롤이 안 바뀜
   ccSendBtn('stop'); const cc = $('cc'); if (cc) cc.classList.add('busy'); ccToEnd(true);
   ccSet('think'); ccPill(CC_LABEL.think);
   let res = null, dots = null, dotsAt = 0, shown = false;
-  const req = fail ? Promise.reject(new Error('sim')) : capi('/v1/chat', { method: 'POST', json: { text: q, photoId, local: local ? { kind: cl.kind, lines: local.lines, hint: local.hint, ex: local.ex, recordAdd: !!local.recordAdd } : null, loc: CC_LOC, char: CH[S.type].name, ...(rp ? { replyTo: rp.id } : {}) } })
+  const req = fail ? Promise.reject(new Error('sim')) : capi('/v1/chat', { method: 'POST', wait: CC_WAIT_MS, json: { cid, text: q, photoId, local: local ? { kind: cl.kind, lines: local.lines, hint: local.hint, ex: local.ex, recordAdd: !!local.recordAdd } : null, loc: CC_LOC, char: CH[S.type].name, ...(rp ? { replyTo: rp.id } : {}) } })
     .then(async r => { const j = await r.json().catch(() => ({})); if (r.status === 429 && j.why === 'quota') return { quotaFull: true, quota: j.quota }; if (!r.ok || !j.ok) throw new Error(j.why || String(r.status)); return j; });
   req.then(j => { res = { j }; step(); }, e => { res = { e }; step(); });
   const step = () => { if (!dots || !res || shown) return; shown = true; ccLater(finish, Math.max(0, CC_T.write - (ccNow() - dotsAt))); };
-  ccLater(() => { ccSet('type'); ccPill(CC_LABEL.type); dots = ccAppend('<div class="cc-msg" id="ccDots"><div class="cc-bub cc-typing"><i></i><i></i><i></i></div></div>') || true; dotsAt = ccNow(); ccToEnd(true); step(); }, Math.max(CC_T.thinkMin, CC_T.think));
+  ccLater(() => { ccSet('type'); ccPill(CC_LABEL.type); if (dotsEl) dotsEl.classList.add('on'); dots = dotsEl || true; dotsAt = ccNow(); step(); }, Math.max(CC_T.thinkMin, CC_T.think));
   function finish() {
     const d = $('ccDots'); if (d) d.remove();
-    if (res.e) { const bot = { who: 'bot', err: true, q, kind: kind || null, photoId, ...(rp ? { reply: rp } : {}) }; c.msgs.push(bot); save(); ccSet('error'); ccPill(CC_LABEL.error, true); ccAppend(ccBubble(bot, c.msgs.length - 1)); return ccEnd(false); }
+    if (res.e) { const bot = { who: 'bot', err: true, ...(res.e.timeout ? { timeout: true } : {}), cid, q, kind: kind || null, photoId, ...(rp ? { reply: rp } : {}) }; c.msgs.push(bot); save(); ccSet('error'); ccPill(CC_LABEL.error, true); ccAppend(ccBubble(bot, c.msgs.length - 1)); return ccEnd(false); }
     const j = res.j;
     if (j.quotaFull) { c.msgs.splice(meI, 1); c.used = j.quota; save(); CCS.busy = false; toast(TU('fullToast', { max: COACH_MAX })); return render(); }
     Object.assign(meMsg, j.me, photoId ? { photoId } : {}); c.used = j.quota;
@@ -299,9 +302,9 @@ document.addEventListener('click', e => {
   if (a === 'ccReload') { e.stopImmediatePropagation(); HX_ERR = null; coachLoad().then(render, render); return render(); }
   if (a === 'ccDemo') { e.stopImmediatePropagation(); CCS.demo = !CCS.demo; CCS.demoJump = true; render(); return; }
   if (a === 'ccFail') { e.stopImmediatePropagation(); CCS.failNext = true; ccFailMark(); return; }
-  if (a === 'ccRetry') { e.stopImmediatePropagation(); if (CCS.busy) return;
+  if (a === 'ccRetry') { e.stopImmediatePropagation(); if (CCS.busy || b.disabled) return; b.disabled = true;   // 한 번 누르면 바로 잠금(두 번 나감 막기)
     const c = S.coach, i = +b.dataset.v, m = c.msgs[i]; if (!m || !m.err) return;
-    c.msgs.splice(i - 1, 2); save(); CCS.st = 'idle'; render(); ccFlow(m.q, m.kind, { photoId: m.photoId, reply: m.reply || null }); return; }
+    c.msgs.splice(i - 1, 2); save(); CCS.st = 'idle'; render(); ccFlow(m.q, m.kind, { photoId: m.photoId, reply: m.reply || null, cid: m.cid }); return; }
 }, true);
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.id !== 'coachQ' || !$('cc') || e.isComposing) return;

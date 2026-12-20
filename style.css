@@ -1359,12 +1359,17 @@ body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padd
 .cc-bub.cc-hid{opacity:0;pointer-events:none;transition:none}
 .cc-sub{display:block;margin-top:4px;font-size:12.5px;line-height:1.45;color:#8A8A95}
 .cc-retry{display:inline-flex;align-items:center;gap:6px;margin-top:10px;height:36px;padding:0 14px;border:0;border-radius:12px;background:#FFF0F5;color:#FF0065;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.cc-bub>.cc-retry{display:flex;width:max-content}   /* 버튼은 문구 아래 줄로 */
+.ccw.still.home .cc-list{padding-bottom:calc(96px + env(safe-area-inset-bottom))}   /* 코치 문구를 못 받은 화면에서도 «다시 불러오기»가 아래 메뉴 막대에 안 가리게 */
 .cc-retry svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .cc-typing{width:66px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;transform-origin:0 100%;animation:ccDotsIn .18s cubic-bezier(.22,1,.36,1)}
 .cc-typing i{width:7px;height:7px;border-radius:50%;background:#9A9AA5;display:block;opacity:.45;animation:ccDot 1.2s linear infinite}
 .cc-typing i:nth-child(2){animation-delay:.15s}.cc-typing i:nth-child(3){animation-delay:.3s}
 @keyframes ccDot{0%,33.3%,100%{transform:none;opacity:.45}16.7%{transform:translateY(-4px);opacity:1}}
 @keyframes ccDotsIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+/* «답 준비 중» 자리: 보낼 때 미리 잡아 두고(높이 고정) 점 묶음만 스프링(감쇠 0.86·0.34초)으로 나타남 — transform·opacity만, 뒤 대화는 안 움직임 */
+.cc-wait .cc-typing{animation:none;opacity:0;transform:scale(.82);transition:transform .56s linear(0,0.0553,0.179,0.3265,0.472,0.6018,0.7103,0.7968,0.8628,0.9116,0.9462,0.9699,0.9855,0.9952,1.0008,1.0037,1.0048,1.005,1.0046,1.0039,1.0031,1.0024,1.0018,1.0013,1.0009,1.0006,1.0004,1.0002,1.0001),opacity .18s linear}
+.cc-wait.on .cc-typing{opacity:1;transform:none}
 .cc-pop .cc-bub{transform-origin:100% 100%;animation:ccPop .22s cubic-bezier(.22,1,.36,1)}
 @keyframes ccPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 .cc-react{position:absolute;right:-6px;bottom:-16px;width:28px;height:28px;border-radius:14px;background:#fff;border:.6px solid #DCDCE0;box-shadow:0 2px 6px rgba(22,22,28,.10);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}
@@ -1409,6 +1414,7 @@ body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padd
   .cc-tag,.cc-tag.two{transition:none}
   .cc-tag small,.cc-tag.two small{transition:opacity .12s linear}
   .cc-typing{animation:none}
+  .cc-wait .cc-typing,.cc-wait.on .cc-typing{transform:none;transition:opacity .16s linear}
   .cc-typing i{animation-name:ccDotFade}
   @keyframes ccDotFade{0%,33.3%,100%{opacity:.45}16.7%{opacity:1}}
   .cc-pop .cc-bub{animation:ccFade .12s linear}

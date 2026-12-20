@@ -101,8 +101,35 @@ function hcSyncOnce(force) {
     const day = kstDay();
     if (S.coach.helloDay === day) return;
     S.coach.helloDay = day; save();
-    return capi('/v1/hello').then(r => r.json()).then(h => { if (!h.ok || gen !== HC.gen) return; const add = [h.line, h.news].filter(Boolean); if (!add.length) return; S.coach.msgs.push(...add); save(); if ($('cc') && !CCS.busy) render(); });
+    HC.hello = 'wait'; HC.helloOn = false; hcHelloSlot();   // 첫마디 기다리는 동안 «답 준비 중»
+    return hcHello(gen);
   }).catch(() => { HC.synced = false; });
+}
+/* 첫마디(먼저 말 걸기) 기다리기 — 60초 안전 상한 하나. 넘으면 «답을 못 받았어요 · 다시 물어보기»(누를 때만 1번 다시, 서버는 같은 날 같은 사람 요청을 한 번만 처리) */
+function hcHello(gen) {
+  HC.helloGen = gen;
+  const stale = () => { if (HC.helloGen === gen && (HC.hello === 'wait' || HC.hello === 'fail')) { HC.hello = 'gone'; hcHelloSlot(); } };   // 도중에 손님이 바뀌는 등 이 답이 쓸모없어지면 점이 남지 않게 치움
+  return capi('/v1/hello', { wait: CC_WAIT_MS }).then(r => r.json()).then(h => {
+    if (gen !== HC.gen) return stale();
+    const have = new Set(S.coach.msgs.map(m => m.id).filter(Boolean)), add = h.ok ? [h.line, h.news].filter(x => x && !have.has(x.id)) : [];
+    if (!add.length) { HC.hello = 'gone'; return hcHelloSlot(); }
+    HC.hello = ''; S.coach.msgs.push(...add); save();
+    if ($('cc') && CCS.busy) { const w = $('hcHello'); if (w) { w.classList.remove('on'); w.removeAttribute('id'); } }   // 대화 답을 기다리는 중이면 점만 흐려 두고 첫마디는 다음 화면에
+    if ($('cc') && !CCS.busy) { const w = $('hcHello'); if (w) w.remove(); add.forEach(m => { const el = ccAppend(ccBubble(m, S.coach.msgs.indexOf(m))); if (el) { el.classList.add('cc-in'); if (typeof hcHydrate === 'function') hcHydrate(el); } }); ccToEnd(true); }   // 기다리던 자리에 그대로 들어옴(화면 전체를 다시 그리지 않음)
+  }, e => { if (gen !== HC.gen) return stale(); HC.hello = e && e.timeout ? 'fail' : 'gone'; hcHelloSlot(); });
+}
+function hcHelloMarkup() {
+  if (HC.hello === 'wait') return `<div class="cc-msg cc-wait${HC.helloOn ? ' on' : ''}" id="hcHello"><div class="cc-bub cc-typing" role="status" aria-label="답 준비 중"><i></i><i></i><i></i></div></div>`;
+  if (HC.hello === 'fail') return `<div class="cc-msg" id="hcHello"><div class="cc-bub">${esc(TU('waitFail'))}<button class="cc-retry" data-act="hcHelloRetry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('waitRetry'))}</button></div></div>`;
+  return '';
+}
+function hcHelloSlot() {   // 자리만 바꿈(대화 목록은 그대로)
+  const ch = $('ccChat'); if (!ch) return;
+  const w = $('hcHello');
+  if (HC.hello === 'gone') { HC.hello = ''; if (w) w.classList.remove('on'); return; }   // 할 말이 없으면 점만 흐려지고 자리는 이번 화면에선 그대로(아래가 튀지 않게)
+  const html = hcHelloMarkup(); if (!html) return;
+  if (w) w.outerHTML = html; else { ch.insertAdjacentHTML('beforeend', html); ccToEnd(false); }
+  if (HC.hello === 'wait' && !HC.helloOn) requestAnimationFrame(() => requestAnimationFrame(() => { HC.helloOn = true; const x = $('hcHello'); if (x) x.classList.add('on'); }));
 }
 function hcClearChat() {
   sheet(`<div class="h2">대화를 지울까요?</div><div class="muted" style="line-height:1.6;word-break:keep-all">지금까지 나눈 대화와 보낸 사진, 코치가 적어 둔 메모가 지워져요.<br>말투·말 걸기 세기·싫다고 한 주제는 그대로 둬요.</div>
@@ -306,6 +333,7 @@ document.addEventListener('click', e => {
     hcClear: () => hcClearChat(),
     hcClearOk: () => capi('/v1/chat', { method: 'DELETE' }).then(r => { if (!r.ok) throw 0; S.coach.msgs = []; S.coach.hinted = {}; Object.keys(CC_PHOTO).forEach(k => delete CC_PHOTO[k]); save(); shClose(); toast('대화를 지웠어요'); render(); }).catch(() => toast('못 지웠어요. 다시 눌러 주세요')),
     hcLoc: () => { CC_LOC = CC_LOC ? null : DEMO_LOC; render(); },
+    hcHelloRetry: () => { if (HC.hello !== 'fail') return; HC.hello = 'wait'; HC.helloOn = false; hcHelloSlot(); hcHello(HC.gen); },   // 누를 때만 1번
     hcNextDay: () => { HC.simDay++; window.CC_SIM_NOW = new Date(Date.now() + HC.simDay * 864e5).toISOString(); S.coach.helloDay = null; HC.synced = false; save(); render(); },
     hcLeave: () => capi('/v1/account', { method: 'DELETE' }).then(() => { hcNewGuest(); S.coach.msgs = []; S.coach.used = 0; S.coach.helloDay = null; save(); toast('코치 자료를 모두 지웠어요(시연 탈퇴)'); render(); }),
   };

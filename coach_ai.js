@@ -7,7 +7,7 @@
 const AI_COACH = {
   url: 'https://coach-relay-staging.up.railway.app/v1/coach-line',
   showWaitMs: 4000,    // 이 안에 오면 보고 있는 말풍선을 부드럽게 바꿈. 더 늦으면 저장만 하고 다음에 열 때 보여 줌
-  hardMs: 12000,       // 이보다 늦으면 요청을 끊음
+  hardMs: 60000,       // 안전 상한 하나(짧은 12초 제한 없앰) — 이보다 늦으면 요청을 끊음
   maxLines: 2,
 };
 const AI_Q = (() => { const m = /[?&]ai=(off|local)\b/.exec(location.search); return m ? m[1] : ''; })();

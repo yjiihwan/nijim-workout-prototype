@@ -123,9 +123,11 @@ function hcSpring(el, to, { response = 0.3, done } = {}) {
   const paint = () => { el.style.opacity = sp.v.o.toFixed(3); el.style.transform = `translateY(${sp.v.y.toFixed(2)}px) scale(${sp.v.s.toFixed(4)})`; };
   cancelAnimationFrame(sp.raf);
   const step = now => {
-    const dt = Math.min(0.032, Math.max(0, (now - last) / 1000)); last = now; let busy = false;
-    for (const k of ['o', 's', 'y']) {
-      const a = -w * w * (sp.v[k] - tgt[k]) - 2 * w * sp.vel[k]; sp.vel[k] += a * dt; sp.v[k] += sp.vel[k] * dt;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; let busy = false;
+    const e = Math.exp(-w * dt);
+    for (const k of ['o', 's', 'y']) {   // 감쇠 1.0 스프링의 정확한 풀이 — 프레임이 늦게 와도 튀거나 되돌아가지 않음
+      const d = sp.v[k] - tgt[k], v = sp.vel[k], c = v + w * d;
+      sp.v[k] = tgt[k] + (d + c * dt) * e; sp.vel[k] = (v - w * c * dt) * e;
       if (Math.abs(sp.v[k] - tgt[k]) > (k === 'y' ? 0.05 : 0.001) || Math.abs(sp.vel[k]) > 0.01) busy = true; else { sp.v[k] = tgt[k]; sp.vel[k] = 0; }
     }
     paint(); if (busy) sp.raf = requestAnimationFrame(step); else { sp.raf = 0; if (done) done(); }
@@ -288,7 +290,7 @@ document.addEventListener('click', e => {
     hcPay: () => toast(`실제 앱 «${v}» 결제 화면으로 가요(시험판)`),
     hcRecAdd: () => hcRecAdd(+v),
     hcCopy: () => { const m = HC.lpMsg; hcMenuClose(); if (!m) return; hcCopyText((m.lines || []).join('\n')); },
-    hcShare: () => { const m = HC.lpMsg; hcMenuClose(); if (!m) return; hcShareText((m.lines || []).join('\n')); },
+    hcShare: () => { const m = HC.lpMsg; hcMenuClose(!!(navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches)); if (!m) return; hcShareText((m.lines || []).join('\n')); },   // 공유창이 뜨는 동안 Safari 가 잠깐 멈춤 → 메뉴는 바로 치움(멈춘 채 반쯤 사라진 메뉴가 안 보이게)
     hcReply: () => { const m = HC.lpMsg; hcMenuClose(); if (!m || !m.id) return; hcReplyOn(m); },
     hcReplyX: () => hcReplyOff(false),
     hcReportMsg: () => { const m = HC.lpMsg; hcMenuClose(); hcReportSheet(m); },

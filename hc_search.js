@@ -94,9 +94,11 @@ function hsList() {
   }).join('')}</div>`;
 }
 /* 키보드에 맞춰 검색 화면만 높이를 맞춤(뒤 #cc 는 그대로) */
-function hsFit() {
+function hsFit() {   // 검색 화면은 늘 휴대폰 화면 전체를 덮고(키보드 위 틈으로 뒤 대화가 비치지 않게), 보이는 칸 아래로 나간 만큼 결과 목록 아래를 비움
   const el = HS.el, vv = window.visualViewport; if (!el) return;
-  if (vv) { el.style.height = vv.height + 'px'; el.style.top = vv.offsetTop + 'px'; } else el.style.height = '';
+  const top = vv ? vv.offsetTop : 0, h = Math.max(window.innerHeight, screen.height || 0), seen = vv ? vv.height : window.innerHeight, body = el.querySelector('.hs-body');
+  el.style.top = top + 'px'; el.style.height = h + 'px';
+  if (body) body.style.paddingBottom = `${Math.max(0, Math.round(h - seen)) + 24}px`;
 }
 const hsHeld = () => HS.open || HS.hold;
 /* 열림 움직임: 키보드가 뜰 때 Safari 가 잠깐(첫 번엔 0.4초) 멈추므로 JS 프레임 대신 화면 합성 단계에서 도는 CSS 전환으로.

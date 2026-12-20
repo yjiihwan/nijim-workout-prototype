@@ -142,7 +142,7 @@ function ccToEnd(smooth) { const L = $('ccList'); if (!L) return; L.scrollTo({ t
 
 /* ===== 보내기 흐름: 생각 → 답 쓰는 중(•••) → 답하는 중(흘러나옴) → 끝 ===== */
 function ccLater(fn, s) { CCS.timers.push(setTimeout(fn, s * 1000)); }
-function ccClear() { CCS.timers.forEach(clearTimeout); CCS.timers = []; if (CCS.stream) { cancelAnimationFrame(CCS.stream.raf); CCS.stream = null; } }
+function ccClear() { CCS.timers.forEach(clearTimeout); CCS.timers = []; if (CCS.stream) { const st = CCS.stream; cancelAnimationFrame(st.raf); CCS.stream = null; const box = st.el.querySelector('.cc-txt'); if (box) box.innerHTML = st.full.split('\n').map(ccTxt).join('<br>'); st.subs.forEach(x => { x.style.display = ''; }); } }   // 흘러나오던 글(예: 결제 끝 말풍선)은 끊지 말고 다 보여 줌
 function ccSendBtn(mode) {   // off · on · stop
   const b = $('ccSend'); if (!b) return;
   b.className = 'cc-send' + (mode === 'on' ? ' on' : mode === 'stop' ? ' stop' : '');

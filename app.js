@@ -2,7 +2,7 @@
 /* v1.12 — v1.11(C안 1/4 고객 앱 기록 흐름 전부) + 결정 33: 아이템 경험치는 한도 없음(운동 경험치만 하루 600·주 1,800).
    경험치·레벨·표정·랭킹 계산은 engine.js 한 곳(CFG·sessionXP·capGain·applyXP·judgeIntensity·exprFor·forecastWeek). 이 파일은 화면만 */
 const KEY = 'nijim_workout_proto_v111';
-const VER = 'v2.24';
+const VER = 'v2.27';
 /* 확정 12종(결정 22~25) — design v13 정본 · 레벨 띠 11컷 · 표정 5종. 12종 모두 처음부터 선택 가능(결정 25) */
 const CH = {
   mungchi:   { name: '뭉치', josa: '가', intro: '느긋하고 솔직한 땀방울 슬라임' },
@@ -343,9 +343,9 @@ const exprPill = (ex, small = false) => (ex === 'sleepy' || ex === 'sad') ? `<sp
 const moodPill = (m, small = false) => m ? `<span class="pill moodpill ${m.verdict} ${small ? 'sm' : ''}">${m.verdict === 'high'
   ? '<svg viewBox="0 0 12 12"><path d="M6 .8 7.3 4.7 11.2 6 7.3 7.3 6 11.2 4.7 7.3.8 6 4.7 4.7Z"/></svg>'
   : '<svg viewBox="0 0 10 12"><path d="M5 .8C5 .8 1.2 5.3 1.2 7.8a3.8 3.8 0 0 0 7.6 0C8.8 5.3 5 .8 5 .8Z"/></svg>'}오늘 ${MOOD[m.verdict].label}</span>` : '';
-/* «월 20회»=코치 질문 한 달 무료 횟수(screens2.js COACH_MAX) — screens2.js 가 늦게 읽혀도 깨지지 않게 기본값 */
+/* «하루 10회»=코치 질문 하루 무료 횟수(coach_core.js COACH_MAX, 한국 0시 초기화) — screens2.js 가 늦게 읽혀도 깨지지 않게 기본값 */
 /* 첫 화면은 screens2.js(ensure2) 보다 먼저 그려짐 → 시연 기본값(used 3)을 같은 값으로 미리 넣어 코치 화면 «남은 질문»과 숫자를 맞춤 */
-const coachQuota = () => { if (typeof ensure2 === 'function') ensure2(); else S.coach = S.coach || { agreed: false, used: 3, msgs: [] }; const max = typeof COACH_MAX === 'number' ? COACH_MAX : 20, used = (S.coach && S.coach.used) || 0; return `이번 달 무료 질문 ${Math.max(0, max - used)}/${max}번 남음`; };
+const coachQuota = () => { if (typeof ensure2 === 'function') ensure2(); else S.coach = S.coach || { agreed: false, used: 3, msgs: [] }; const max = typeof COACH_MAX === 'number' ? COACH_MAX : 10, used = (S.coach && S.coach.used) || 0; return `오늘 무료 질문 ${Math.max(0, max - used)}/${max}번 남음`; };
 /* 기존(정해 둔) 문구 — AI 문구가 없거나 늦거나 실패했을 때 그대로 쓴다 */
 const coachLineBase = () => {
   if (S.session) return '운동 중! 끝나면 [운동 끝]만 눌러 줘';   // v1.78: 운동 중이 먼저 — 졸림·시무룩 얼굴이어도 «같이 운동 갈래?»가 나오지 않게

@@ -8,7 +8,8 @@ const COACH_API = (() => {
 })();
 const TOK_KEY = 'nj_coach_tok_' + (COACH_API.includes('localhost') ? 'local' : 'stg');
 let HX = null, HX_ERR = null, HX_WAIT = null;
-var COACH_MAX = 20;   // 하네스 limits.month_questions 로 바뀜
+var COACH_MAX = 10;   // 하루 질문 수 — 하네스 limits.day_questions, 로그인 뒤엔 서버가 준 내 한도(quotaMax)
+var COACH_PHOTO_COST = 3;   // 사진 1장 = 질문 3번(하네스 limits.photo_counts_as)
 
 /* ===== 하네스 문장 꺼내기 ===== */
 function fillT(s, v) { return String(s).replace(/\{(\w+)(?:\|([^|}]+)\|([^}]+))?\}/g, (m, k, a, b) => { const x = v[k]; if (x == null) return ''; return a ? (a === '으로' ? `${x}${gjo(String(x), a, b)}` : jo(String(x), a, b)) : String(x); }); }
@@ -45,7 +46,7 @@ const CC_WAIT_MS = 60000;   // 답 기다리는 안전 상한 하나(짧은 시�
 function coachLoad() {
   if (HX) return Promise.resolve(HX);
   if (HX_WAIT) return HX_WAIT;
-  HX_WAIT = capi('/v1/harness/public').then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.why); HX = j; HX_ERR = null; COACH_MAX = j.limits.month_questions; return HX; })
+  HX_WAIT = capi('/v1/harness/public').then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.why); HX = j; HX_ERR = null; COACH_MAX = j.limits.day_questions; COACH_PHOTO_COST = j.limits.photo_counts_as || 3; return HX; })
     .catch(e => { HX_ERR = String(e && e.message || e); HX_WAIT = null; throw e; });
   return HX_WAIT;
 }
@@ -225,7 +226,7 @@ function ask(q, kind) {
   const c = S.coach; q = String(q || '').trim().slice(0, 80); if (!q) return;
   const cl = kind ? { kind, where: whereOf(kind) } : classifyH(q); kind = cl.kind;
   const fixed = !!MEDF()[kind];
-  if (!fixed && c.used >= COACH_MAX) return toast(`이번 달 질문 ${COACH_MAX}번을 다 썼어요`);
+  if (!fixed && c.used >= COACH_MAX) return toast(`오늘 질문 ${COACH_MAX}번을 다 썼어요`);
   c.msgs.push({ who: 'me', text: q });
   if (fixed) c.msgs.push({ who: 'bot', lines: MEDF()[kind], fixed: true, kind });
   else { c.used++; const a = cl.where === 'local' ? localAnswer(q, kind) : { lines: T('unknown') }; c.msgs.push({ who: 'bot', lines: a.lines, hint: a.hint || null, kind }); }

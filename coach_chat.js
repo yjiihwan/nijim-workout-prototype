@@ -64,7 +64,7 @@ function ccView(mode) {
   const sum = meSummary();
   const tools = `<div class="cc-tools">
     <div class="cc-links">${S.chosen ? '' : '<button class="cc-link" data-tab="workout" id="ccPick">운동 짝꿍 고르기</button>'}<button class="cc-link" data-act="myinfo" data-v="coach" id="coachInfo">내 정보 · ${esc(sum ? '고치기' : '안 적음')}</button><button class="cc-link" data-act="report" data-v="coach">«주간 리포트»</button><button class="cc-link demo demoonly" data-act="ccDemo" aria-expanded="${CCS.demo ? 'true' : 'false'}">🧪 시연 도구 ${CCS.demo ? '접기' : '열기'}</button></div>
-    ${CCS.demo ? `<div class="cc-demobox">${demoCard('남은 횟수', 'coachUsed', String(c.used), [['3', '17번 남음'], ['19', '1번 남음'], ['20', '20번 도달']])}
+    ${CCS.demo ? `<div class="cc-demobox">${demoCard('남은 횟수', 'coachUsed', String(c.used), [['3', '7번 남음'], ['9', '1번 남음'], ['10', '10번 도달']])}
     <div class="cc-demo"><button class="btn sm ghost demochip" data-act="coachClear">🧪 대화 지우기</button><button class="btn sm ghost demochip" data-act="ccFail" id="ccFail">🧪 다음 질문은 연결 끊김</button><button class="btn sm ghost demochip" data-act="coachReset">🧪 첫 진입 고지 다시</button><button class="btn sm ghost demochip" data-act="coachNewUser" id="coachNewUser">🧪 새 사용자(기록 0)</button>${typeof hcDemoTools === 'function' ? hcDemoTools() : ''}</div><p class="cc-failnote${CCS.failNext ? ' on' : ''}" id="ccFailNote" aria-live="polite">다음 질문 1번은 연결이 끊긴 것처럼 보여 줘요 (시연)</p></div>` : ''}
     ${eqCoachCard()}
     <div class="cc-note">${esc(TU('note'))}</div></div>`;
@@ -78,7 +78,7 @@ function ccView(mode) {
     ${full ? `<div class="cc-full" id="coachFull">${TU('full', { max: COACH_MAX })}</div>` : ''}</div>
   <div class="cc-top"><div class="cc-fade"></div>
     ${corner}
-    <span class="cc-quota${full ? ' out' : ''}" id="coachLeft">남은 질문 ${left}/${COACH_MAX}</span>
+    <span class="cc-quota${full ? ' out' : ''}" id="coachLeft">${TU('quotaLabel') || '오늘 남은 질문'} ${left}/${COACH_MAX}</span>
     <button class="cc-more" data-act="ccMore" id="ccMore" aria-label="코치 메뉴"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
     <div class="cc-ava" id="ccAva" role="img" aria-label="${esc(nm)}"><div class="cc-disc"></div><div class="cc-ch" id="ccA"></div><div class="cc-ch" id="ccB"></div></div>
     <div class="cc-tag${pill ? ' two' : ''}" id="ccTag"><b>${esc(nm)}</b><small id="ccTagS" class="${CCS.st === 'error' ? 'err' : ''}">${pill}</small></div>
@@ -166,6 +166,7 @@ function ccFlow(q, kind, opt = {}) {
   if (needsGate(cl, !!photoId)) { c.pendingQ = { q, kind: kind || null, photoId }; save(); return render(); }
   const counted = countsK(cl, !!photoId);
   if (counted && c.used >= COACH_MAX) return toast(TU('fullToast', { max: COACH_MAX }));
+  if (photoId && ccLeft() < COACH_PHOTO_COST) return toast(TU('photoNoLeft'));
   const local = cl.where === 'local' || cl.where === 'fixed' ? localAnswer(q, cl.kind) : null;
   if (local && cl.kind === 'next' && local.ex && local.ex.length) local.recordAdd = true;
   ccClear(); CCS.busy = true; CCS.stopReq = false; const fail = CCS.failNext && cl.where !== 'fixed'; CCS.failNext = false; ccFailMark();
@@ -179,7 +180,7 @@ function ccFlow(q, kind, opt = {}) {
   ccSet('think'); ccPill(CC_LABEL.think);
   let res = null, dots = null, dotsAt = 0, shown = false;
   const req = fail ? Promise.reject(new Error('sim')) : capi('/v1/chat', { method: 'POST', wait: CC_WAIT_MS, json: { cid, text: q, photoId, local: local ? { kind: cl.kind, lines: local.lines, hint: local.hint, ex: local.ex, recordAdd: !!local.recordAdd } : null, loc: CC_LOC, char: CH[S.type].name, ...(rp ? { replyTo: rp.id } : {}) } })
-    .then(async r => { const j = await r.json().catch(() => ({})); if (r.status === 429 && j.why === 'quota') return { quotaFull: true, quota: j.quota }; if (!r.ok || !j.ok) throw new Error(j.why || String(r.status)); return j; });
+    .then(async r => { const j = await r.json().catch(() => ({})); if (r.status === 429 && (j.why === 'quota' || j.why === 'quota_photo')) return { quotaFull: true, quota: j.quota, quotaMax: j.quotaMax, photo: j.why === 'quota_photo' }; if (!r.ok || !j.ok) throw new Error(j.why || String(r.status)); return j; });
   req.then(j => { res = { j }; step(); }, e => { res = { e }; step(); });
   const step = () => { if (!dots || !res || shown) return; shown = true; ccLater(finish, Math.max(0, CC_T.write - (ccNow() - dotsAt))); };
   ccLater(() => { ccSet('type'); ccPill(CC_LABEL.type); if (dotsEl) dotsEl.classList.add('on'); dots = dotsEl || true; dotsAt = ccNow(); step(); }, Math.max(CC_T.thinkMin, CC_T.think));
@@ -187,8 +188,8 @@ function ccFlow(q, kind, opt = {}) {
     const d = $('ccDots'); if (d) d.remove();
     if (res.e) { const bot = { who: 'bot', err: true, ...(res.e.timeout ? { timeout: true } : {}), cid, q, kind: kind || null, photoId, ...(rp ? { reply: rp } : {}) }; c.msgs.push(bot); save(); ccSet('error'); ccPill(CC_LABEL.error, true); ccAppend(ccBubble(bot, c.msgs.length - 1)); return ccEnd(false); }
     const j = res.j;
-    if (j.quotaFull) { c.msgs.splice(meI, 1); c.used = j.quota; save(); CCS.busy = false; toast(TU('fullToast', { max: COACH_MAX })); return render(); }
-    Object.assign(meMsg, j.me, photoId ? { photoId } : {}); c.used = j.quota;
+    if (j.quotaFull) { c.msgs.splice(meI, 1); c.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); CCS.busy = false; toast(j.photo ? TU('photoNoLeft') : TU('fullToast', { max: COACH_MAX })); return render(); }
+    Object.assign(meMsg, j.me, photoId ? { photoId } : {}); c.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax;
     const bot = j.bot;
     if (CCS.stopReq) { bot.lines = [TU('stopped')]; bot.stopped = true; bot.cards = []; bot.media = []; bot.chips = []; }
     c.msgs.push(bot); c.msgs = c.msgs.slice(-200); save(); ccQuota();
@@ -200,7 +201,7 @@ function ccFlow(q, kind, opt = {}) {
     ccStream(el, bot, () => { ccEnd(true); if (bot.action && typeof hcAction === 'function') hcAction(bot); });
   }
 }
-function ccQuota() { const q2 = $('coachLeft'); if (q2) { q2.textContent = `남은 질문 ${ccLeft()}/${COACH_MAX}`; q2.classList.toggle('out', ccLeft() <= 0); } }
+function ccQuota() { const q2 = $('coachLeft'); if (q2) { q2.textContent = `${TU('quotaLabel') || '오늘 남은 질문'} ${ccLeft()}/${COACH_MAX}`; q2.classList.toggle('out', ccLeft() <= 0); } }
 /* ===== v2.17 반응 이모지: 실제로 만들어진 답(답 종류 + 답 문장)을 보고 위에서부터 처음 맞는 하나. 랜덤 없음 =====
    정본 표 = docs/COACH_REACT_EMOJI.md (실서비스에선 AI 가 답을 쓸 때 같은 목록에서 하나를 고름) */
 const RX = k => new RegExp(HX.words.parts.react[k]);   // 이모지 고르는 낱말 = 하네스 words.parts.react

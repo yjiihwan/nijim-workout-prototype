@@ -1,5 +1,5 @@
 'use strict';
-/* 니짐내짐 코치 관리(플랫폼 관리자만) — ① 마음 건강 알림 ② 코치 신고함 ③ 코치 하네스(읽기 전용)
+/* 니짐내짐 코치 관리(플랫폼 관리자만) — ① 마음 건강 알림 ② 코치 신고함 ③ 대화 열람(유사시만 · 사유+메모 필수 · 열람 기록) ④ 열람 기록 ⑤ 코치 하네스(읽기 전용)
    하네스 칸은 코치 서버가 읽는 coach_harness/ 파일을 그대로 받아 보여 준다(같은 원본 · 파일이 바뀌면 새로고침에 바로 반영).
    로그인 열쇠는 이 탭(sessionStorage)에만 — 창을 닫으면 사라짐. */
 const API = (() => {
@@ -9,7 +9,7 @@ const API = (() => {
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const okImg = p => typeof p === 'string' && /^assets\/[\w/.-]+\.(png|jpe?g|webp)$/.test(p);
-const A = { tok: sessionStorage.getItem('nj_coach_admin_tok') || '', tab: (location.hash.slice(1) || 'mood'), hx: null, alerts: null, reports: null, err: '', q: '', grp: '', sec: 'rules' };
+const A = { tok: sessionStorage.getItem('nj_coach_admin_tok') || '', tab: (location.hash.slice(1) || 'mood'), hx: null, alerts: null, reports: null, err: '', q: '', grp: '', sec: 'rules', members: null, mq: '', open: null, view: null, log: null, wipe: null, ferr: '' };
 const when = (iso, sec) => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', ...(sec ? { second: '2-digit' } : {}) }); };
 function toast(t) { const el = $('caToast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2200); }
 
@@ -26,6 +26,8 @@ async function load(force) {
     if (A.tab === 'mood' && (force || !A.alerts)) A.alerts = (await api('/admin/v1/alerts')).alerts;
     if (A.tab === 'report' && (force || !A.reports)) A.reports = (await api('/admin/v1/reports')).reports;
     if (A.tab === 'harness' && (force || !A.hx)) A.hx = await api('/admin/v1/harness');
+    if (A.tab === 'chat' && (force || !A.members)) { const j = await api('/admin/v1/members' + (A.mq ? '?q=' + encodeURIComponent(A.mq) : '')); A.members = j.members; A.reasons = j.reasons; }
+    if (A.tab === 'log' && (force || !A.log)) { A.log = await api('/admin/v1/access-log'); A.reasons = A.log.reasons; }
   } catch (e) { A.err = e.status === 403 ? '플랫폼 관리자만 볼 수 있어요' : e.status === 401 ? '' : '불러오지 못했어요 · 잠시 뒤 다시 눌러 주세요'; }
   draw();
 }
@@ -65,7 +67,50 @@ function reportHTML() {
     ${r.note ? `<div class="ca-q"><small>회원이 적은 말</small><p>${esc(r.note)}</p></div>` : ''}
     <div class="ca-ex">${(r.context || []).map(m => `<p class="${m.who === '회원' ? 'me' : ''}${m.picked ? ' pick' : ''}"><i>${esc(m.who)}</i>${esc(m.text)}${m.photo ? ' <em>(사진)</em>' : ''}</p>`).join('')}</div>
     ${(r.memo || []).length ? `<div class="ca-why"><small>그때 코치 메모</small>${r.memo.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
-    <div class="ca-st"><small>처리 상태</small><div class="ca-seg">${st.map(s => `<button class="${r.status === s ? 'on' : ''}" data-act="st" data-k="reports" data-id="${esc(r.id)}" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div></div></article>`).join('') : '<div class="ca-empty">아직 신고가 없어요</div>'}`;
+    <div class="ca-st"><small>처리 상태</small><div class="ca-seg">${st.map(s => `<button class="${r.status === s ? 'on' : ''}" data-act="st" data-k="reports" data-id="${esc(r.id)}" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
+    ${r.uid ? `<div class="ca-acts"><button class="ca-btn sub" data-act="repOpen" data-id="${esc(r.id)}" data-uid="${esc(r.uid)}" id="repOpen_${esc(r.id)}">이 회원 대화 전체 열기</button><small>사유 «대화 신고»로 열려요 · 메모를 적어야 열려요</small></div>` : '<p class="ca-note">탈퇴한 회원이라 대화가 남아 있지 않아요</p>'}</article>`).join('') : '<div class="ca-empty">아직 신고가 없어요</div>'}`;
+}
+/* ===== ③ 대화 열람 — 목록엔 번호·개수만. 내용은 사유+메모를 남겨야 열리고, 연 사실은 ④ 열람 기록에 지울 수 없게 남음 ===== */
+const RS = () => A.reasons || { self: '본인 요청', police: '수사기관 요청', report: '대화 신고', other: '기타' };
+function openForm() {
+  const o = A.open, ok = o.reason && o.memo.trim().length >= 5;
+  return `<div class="ca-card ca-open" id="caOpen"><div class="ca-row"><b>${esc('회원 ' + o.uid.slice(-6))} 대화 열기</b>${o.reportId ? '<span class="ca-lv">신고 건에서 옴</span>' : ''}</div>
+    <p class="ca-note">열면 누가·언제·어느 회원 대화를·왜 봤는지 열람 기록에 남아요. 관리자도 지울 수 없어요.</p>
+    <div class="ca-st"><small>열람 사유</small><div class="ca-seg" id="caReason">${Object.entries(RS()).map(([k, l]) => `<button class="${o.reason === k ? 'on' : ''}" data-act="oReason" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
+    <label class="ca-field"><span>메모(필수 · 5자 이상) — 예: 문의 번호, 공문 번호, 신고 내용</span><textarea id="caMemo" maxlength="300" rows="2">${esc(o.memo)}</textarea></label>
+    ${A.ferr ? `<p class="ca-err" id="caFerr">${esc(A.ferr)}</p>` : ''}
+    <div class="ca-acts"><button class="ca-btn" data-act="oGo" id="caOpenGo" ${ok ? '' : 'disabled'}>사유 남기고 열기</button><button class="ca-btn ghost" data-act="oCancel">닫기</button></div></div>`;
+}
+function viewHTML() {
+  const v = A.view, R = RS();
+  const msgs = v.msgs.map(m => `<p class="${m.who === 'me' ? 'me' : ''}"><i>${m.who === 'me' ? '회원' : m.proactive ? '코치(먼저)' : '코치'} · ${esc(when(m.at))}</i>${esc(m.text || (m.lines || []).join(' '))}${m.photo ? ' <em>(사진)</em>' : ''}</p>`).join('');
+  const W = A.wipe, wok = W && W.memo.trim().length >= 5;
+  return `<div class="ca-card" id="caView"><div class="ca-row"><b>${esc(v.who)}</b><small>열람 기록 ${esc(v.logSeq)}번으로 남김 · ${esc(R[v.reason] || '')}</small><button class="ca-btn ghost sm" data-act="vClose">닫기</button></div>
+    <div class="ca-q"><small>대화 ${v.msgs.length}개</small></div><div class="ca-ex tall" id="caMsgs">${msgs || '<p class="muted">대화가 없어요</p>'}</div>
+    <div class="ca-q"><small>코치가 기억하는 것</small>${v.memo.items.length ? `<div class="ca-why">${v.memo.items.map(i => `<span>${esc(i.text)}</span>`).join('')}</div>` : '<p class="muted">없음</p>'}</div>
+    <div class="ca-q"><small>먼저 말 걸기 판단(«${esc({ often: '자주', sometimes: '가끔', ask: '내가 물을 때만' }[v.memo.freq] || v.memo.freq)}») — 다음 간격과 이유</small>${v.judges.length ? `<div class="ca-ex" id="caJudges">${v.judges.slice(0, 10).map(j => `<p><i>${esc(when(j.at))} · ${esc(j.stance)} · ${esc(j.gapHours)}시간${j.fail ? ' · 판단 실패' : ''}</i>${esc(j.why)}</p>`).join('')}</div>` : '<p class="muted">아직 판단 기록 없음</p>'}</div>
+    <div class="ca-q"><small>하루 질문 한도</small><div class="ca-acts"><span class="ca-quota" id="caQuota">오늘 ${esc(v.quota.used)}번 씀 · 한도 ${esc(v.quota.max)}번${v.quota.custom ? '(따로 정함)' : '(기본)'}</span>
+      <span class="ca-step"><button data-act="qStep" data-v="-1" aria-label="한도 1 줄이기">−</button><b id="caQv">${esc(A.qv != null ? A.qv : v.quota.max)}</b><button data-act="qStep" data-v="1" aria-label="한도 1 늘리기">+</button></span>
+      <button class="ca-btn sub sm" data-act="qSave" id="caQSave">한도 저장</button>${v.quota.custom ? '<button class="ca-btn ghost sm" data-act="qReset">기본으로</button>' : ''}</div></div>
+    <div class="ca-q"><small>본인 요청 삭제(문의로 들어온 경우)</small>${W ? `<div class="ca-wipe" id="caWipe"><p>대화·사진·코치 메모·먼저 건 말을 지워요. 되돌릴 수 없어요. 지운 사실은 열람 기록에 남아요.</p>
+      <label class="ca-field"><span>메모(필수 · 5자 이상) — 예: 문의 번호</span><textarea id="caWMemo" maxlength="300" rows="2">${esc(W.memo)}</textarea></label>
+      <div class="ca-acts"><button class="ca-btn danger" data-act="wGo" id="caWipeGo" ${wok ? '' : 'disabled'}>대화 지우기</button><button class="ca-btn ghost" data-act="wCancel">그만두기</button></div></div>`
+      : '<div class="ca-acts"><button class="ca-btn ghost" data-act="wStart" id="caWipeStart">이 회원 대화 지우기…</button></div>'}</div></div>`;
+}
+function chatHTML() {
+  const L = A.members || [];
+  return `<div class="ca-head"><h1>대화 열람</h1><p>본인 요청·수사기관 요청·대화 신고 같은 유사시에만 열어요. 목록에는 대화 내용이 없고, 열 때마다 사유와 메모를 남겨야 해요. 대화는 서버에 암호화해서 저장돼요.</p></div>
+  ${A.view ? viewHTML() : A.open ? openForm() : ''}
+  <label class="ca-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="caMq" value="${esc(A.mq)}" placeholder="회원 번호 끝자리로 찾기" autocomplete="off" aria-label="회원 찾기"></label>
+  <div class="ca-list" id="caMembers">${L.length ? L.map(m => `<div class="ca-mrow"><b>${esc(m.who)}</b><small>대화 ${esc(m.msgs)}개${m.lastAt ? ' · 마지막 ' + esc(when(m.lastAt)) : ''}${m.reports ? ` · 신고 ${esc(m.reports)}건` : ''} · 하루 질문 ${esc(m.dayQuestions)}번${m.custom ? '(따로 정함)' : ''}</small><button class="ca-btn sub sm" data-act="mOpen" data-uid="${esc(m.uid)}">대화 열기</button></div>`).join('') : '<div class="ca-empty">회원이 없어요</div>'}</div>`;
+}
+/* ===== ④ 열람 기록 — 덧붙이기만 되는 기록. 줄마다 앞 줄과 이어진 서명으로 고치거나 뺀 곳이 있으면 드러남 ===== */
+const ACT = { chat_open: '대화 열람', chat_wipe: '대화 삭제', quota_set: '질문 한도 바꿈' };
+function logHTML() {
+  const g = A.log || { rows: [], total: 0, chainOk: true }, R = RS();
+  return `<div class="ca-head"><h1>열람 기록</h1><p>플랫폼 관리자가 회원 대화를 열거나 지운 기록이에요. 지우거나 고치는 기능이 없고, 누가 파일을 직접 고치면 아래 검사에서 드러나요.</p></div>
+  <div class="ca-card"><div class="ca-row"><span class="ca-lv ${g.chainOk ? 'ok' : 'red'}" id="caChain">${g.chainOk ? '위조 검사: 이상 없음' : `위조 검사: ${esc(g.brokenAt)}번 줄부터 맞지 않음`}</span><small>모두 ${esc(g.total)}건</small></div></div>
+  <div class="ca-list" id="caLog">${g.rows.length ? g.rows.map(r => `<div class="ca-lrow"><b>${esc(r.seq)}. ${esc(ACT[r.act] || r.act)}</b><small>${esc(when(r.at, true))} · 관리자 ${esc(String(r.by).replace(/^acc_/, ''))} · 대상 회원 ${esc(String(r.target).slice(-6))} · 사유 ${esc(R[r.reason] || r.reason)}${r.reportId ? ' · 신고 건' : ''}${r.limit !== undefined ? ` · 한도 ${r.limit === null ? '기본' : esc(r.limit)}` : ''}${r.n !== undefined ? ` · 대화 ${esc(r.n)}개` : ''}</small><p>${esc(r.memo || '')}</p></div>`).join('') : '<div class="ca-empty">아직 기록이 없어요</div>'}</div>`;
 }
 /* ===== ③ 코치 하네스 (읽기 전용) ===== */
 const SECS = [['rules', '대화 규칙'], ['answers', '예상 질문 → 답'], ['pics', '그림 묶음'], ['words', '낱말 규칙'], ['limits', '한도'], ['history', '바뀐 이력']];
@@ -114,14 +159,25 @@ function harnessHTML() {
 
 function draw() {
   if (!A.tok) { $('app').innerHTML = loginHTML(); return; }
-  const T = [['mood', '마음 건강 알림'], ['report', '코치 신고함'], ['harness', '코치 하네스']];
+  const T = [['mood', '마음 건강 알림'], ['report', '코치 신고함'], ['chat', '대화 열람'], ['log', '열람 기록'], ['harness', '코치 하네스']];
   $('app').innerHTML = `<div class="ca"><aside class="ca-side"><b class="ca-logo">니짐내짐<small>코치 관리 · 시험판</small></b>${T.map(([k, l]) => `<a href="#${k}" class="${A.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${l}</a>`).join('')}<button class="ca-out" data-act="logout">나가기</button></aside>
-    <main class="ca-main">${A.err ? `<div class="ca-empty err" id="caErr">${esc(A.err)}</div>` : A.tab === 'mood' ? moodHTML() : A.tab === 'report' ? reportHTML() : harnessHTML()}</main></div>`;
+    <main class="ca-main">${A.err ? `<div class="ca-empty err" id="caErr">${esc(A.err)}</div>` : A.tab === 'mood' ? moodHTML() : A.tab === 'report' ? reportHTML() : A.tab === 'chat' ? chatHTML() : A.tab === 'log' ? logHTML() : harnessHTML()}</main></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, v = b.dataset.v;
   if (a === 'login') return login();
-  if (a === 'logout') { A.tok = ''; sessionStorage.removeItem('nj_coach_admin_tok'); A.hx = A.alerts = A.reports = null; return draw(); }
+  if (a === 'logout') { A.tok = ''; sessionStorage.removeItem('nj_coach_admin_tok'); A.hx = A.alerts = A.reports = A.members = A.view = A.open = A.log = null; return draw(); }
+  if (a === 'repOpen') { A.tab = 'chat'; history.replaceState(null, '', '#chat'); A.view = null; A.wipe = null; A.ferr = ''; A.open = { uid: b.dataset.uid, reason: 'report', memo: '', reportId: b.dataset.id }; window.scrollTo(0, 0); return load(); }
+  if (a === 'mOpen') { A.view = null; A.wipe = null; A.ferr = ''; A.open = { uid: b.dataset.uid, reason: '', memo: '', reportId: null }; window.scrollTo(0, 0); return draw(); }
+  if (a === 'oReason') { A.open.reason = v; A.ferr = ''; return draw(); }
+  if (a === 'oCancel') { A.open = null; return draw(); }
+  if (a === 'vClose') { A.view = null; A.wipe = null; A.qv = null; return draw(); }
+  if (a === 'oGo') { const o = A.open; return api('/admin/v1/chat-open', { method: 'POST', json: { uid: o.uid, reason: o.reason, memo: o.memo, reportId: o.reportId } }).then(j => { A.view = { ...j, uid: o.uid, reason: o.reason, memo0: o.memo }; A.open = null; A.qv = null; A.log = null; draw(); }, e => { A.ferr = e.message === 'memo_required' ? '메모를 5자 이상 적어 주세요' : e.message === 'reason_required' ? '열람 사유를 골라 주세요' : e.status === 403 ? '플랫폼 관리자만 열 수 있어요' : '열지 못했어요'; draw(); }); }
+  if (a === 'qStep') { const cur = A.qv != null ? A.qv : A.view.quota.max; A.qv = Math.max(0, Math.min(1000, cur + +v)); return draw(); }
+  if (a === 'qSave' || a === 'qReset') { const V = A.view; return api('/admin/v1/quota', { method: 'POST', json: { uid: V.uid, limit: a === 'qReset' ? null : (A.qv != null ? A.qv : V.quota.max), reason: V.reason, memo: V.memo0 } }).then(j => { V.quota.max = j.max; V.quota.custom = a !== 'qReset'; A.qv = null; A.members = null; toast(`하루 질문 한도 ${j.max}번으로 바꿨어요`); draw(); }, () => toast('못 바꿨어요')); }
+  if (a === 'wStart') { A.wipe = { memo: '' }; return draw(); }
+  if (a === 'wCancel') { A.wipe = null; return draw(); }
+  if (a === 'wGo') { const V = A.view; return api('/admin/v1/chat-wipe', { method: 'POST', json: { uid: V.uid, reason: 'self', memo: A.wipe.memo } }).then(j => { toast(`대화 ${j.wiped}개를 지웠어요`); A.view = null; A.wipe = null; A.members = null; A.log = null; load(true); }, () => toast('못 지웠어요')); }
   if (a === 'tab') { e.preventDefault(); A.tab = v; history.replaceState(null, '', '#' + v); return load(); }
   if (a === 'sec') { A.sec = v; return draw(); }
   if (a === 'grp') { A.grp = v; return draw(); }
@@ -129,5 +185,9 @@ document.addEventListener('click', e => {
   if (a === 'st') api(`/admin/v1/${b.dataset.k}/${encodeURIComponent(b.dataset.id)}`, { method: 'POST', json: { status: v } }).then(() => { toast(`«${v}»로 바꿨어요`); A[b.dataset.k === 'alerts' ? 'alerts' : 'reports'] = null; load(true); }, () => toast('못 바꿨어요'));
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'caPw' || e.target.id === 'caId')) login(); });
-document.addEventListener('input', e => { if (e.target.id !== 'caQ') return; A.q = e.target.value; const body = $('caBody'); if (!body) return; const pos = e.target.selectionStart; draw(); const q = $('caQ'); q.focus(); q.setSelectionRange(pos, pos); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'caMemo' && A.open) { A.open.memo = e.target.value; const g = $('caOpenGo'); if (g) g.disabled = !(A.open.reason && A.open.memo.trim().length >= 5); return; }
+  if (e.target.id === 'caWMemo' && A.wipe) { A.wipe.memo = e.target.value; const g = $('caWipeGo'); if (g) g.disabled = A.wipe.memo.trim().length < 5; return; }
+  if (e.target.id === 'caMq') { A.mq = e.target.value.trim(); clearTimeout(A.mqT); A.mqT = setTimeout(() => { A.members = null; load(true).then(() => { const q = $('caMq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }); }, 300); return; }
+  if (e.target.id !== 'caQ') return; A.q = e.target.value; const body = $('caBody'); if (!body) return; const pos = e.target.selectionStart; draw(); const q = $('caQ'); q.focus(); q.setSelectionRange(pos, pos); });
 if (A.tok) load(); else draw();

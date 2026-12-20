@@ -37,7 +37,6 @@ function hcExtras(m, i) {
   if (ev.length) h += `<div class="cc-x hc-row ev">${ev.map(hcEvent).join('')}</div>`;
   if (m.chips && m.chips.length) h += `<div class="cc-x hc-chips">${m.chips.map(t => `<button class="hc-chip" data-act="coachQ" data-v="q:${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
   if (m.recordAdd && m.recordAdd.length) h += `<div class="cc-x"><button class="hc-rec${m.recDone ? ' done' : ''}" data-act="hcRecAdd" data-v="${i}" ${m.recDone ? 'disabled' : ''}>${esc(m.recDone ? HX.ui.record_add.done : HX.ui.record_add.button)}</button></div>`;
-  if (m.action === 'memo') h += `<div class="cc-x"><button class="hc-chip" data-act="hcMemo">코치가 기억하는 것</button></div>`;
   if (m.action === 'report') h += `<div class="cc-x"><button class="hc-chip" data-act="hcReport">코치 신고하기</button></div>`;
   return h;
 }
@@ -69,14 +68,17 @@ async function hcShrink(file) {
 function hcPhotoSheet() {
   sheet(`<div class="h2">사진 보내기</div><div class="hc-pv"><img src="${HC.photoUrl}" alt="고른 사진"></div>
     <div class="hc-field"><input id="hcPhotoQ" maxlength="80" autocomplete="off" placeholder="물어볼 말(안 써도 돼요) — 예: 이 기구 어떻게 써?"></div>
-    <div class="muted hc-note">사진은 대화 기록에 남고 나만 볼 수 있어요 · 대화를 지우면 같이 지워져요</div>
+    <div class="hc-cost" id="hcPhotoCost"><b>${esc(TU('photoCost', { n: COACH_PHOTO_COST }))}</b><small>${esc(TU('photoLeft', { left: ccLeft(), after: Math.max(0, ccLeft() - COACH_PHOTO_COST) }))}</small></div>
+    <div class="muted hc-note">사진은 대화 기록에 남고 나만 볼 수 있어요</div>
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" data-act="hcPhotoCancel">다른 사진</button><button class="btn" data-act="hcPhotoSend" id="hcPhotoSend">보내기</button></div>`);
 }
 async function hcPhotoSend() {
   const b = HC.photoBlob, q = ($('hcPhotoQ') || {}).value || ''; if (!b) return;
+  if (ccLeft() < COACH_PHOTO_COST) { shClose(); return toast(TU('photoNoLeft')); }
   const btn = $('hcPhotoSend'); if (btn) { btn.disabled = true; btn.textContent = '올리는 중…'; }
   try {
     const r = await capi('/v1/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: b }), j = await r.json();
+    if (j.why === 'quota_photo') { S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); shClose(); render(); return toast(TU('photoNoLeft')); }
     if (!j.ok) throw new Error(j.why);
     CC_PHOTO[j.id] = HC.photoUrl; HC.photoBlob = null; HC.photoUrl = ''; shClose();
     ccFlow(q, null, { photoId: j.id });
@@ -95,7 +97,7 @@ function hcSyncOnce(force) {
   if ((HC.synced && !force) || !HX) return; HC.synced = true; const gen = HC.gen = (HC.gen || 0) + 1;
   capi('/v1/chat').then(r => r.json()).then(j => {
     if (!j.ok || gen !== HC.gen) return; if (CCS.busy) return;
-    hcMerge(j.msgs || []); S.coach.used = j.quota; HC.settings = j.settings; save();
+    hcMerge(j.msgs || []); S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; HC.settings = j.settings; save();
     if (typeof coachSyncRecords === 'function') coachSyncRecords();
     if ($('cc')) render();
     const day = kstDay();
@@ -131,12 +133,8 @@ function hcHelloSlot() {   // 자리만 바꿈(대화 목록은 그대로)
   if (w) w.outerHTML = html; else { ch.insertAdjacentHTML('beforeend', html); ccToEnd(false); }
   if (HC.hello === 'wait' && !HC.helloOn) requestAnimationFrame(() => requestAnimationFrame(() => { if (HC.hello !== 'wait') return; HC.helloOn = true; const x = $('hcHello'); if (x) x.classList.add('on'); }));   // 첫마디가 2프레임 안에 먼저 와서 치웠으면 다시 켜지 않음
 }
-function hcClearChat() {
-  sheet(`<div class="h2">대화를 지울까요?</div><div class="muted" style="line-height:1.6;word-break:keep-all">지금까지 나눈 대화와 보낸 사진, 코치가 적어 둔 메모가 지워져요.<br>말투·말 걸기 세기·싫다고 한 주제는 그대로 둬요.</div>
-    <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="shClose">그대로 두기</button><button class="btn danger" data-act="hcClearOk" id="hcClearOk">지우기</button></div>`);
-}
 function hcNewGuest() { HC.gen = (HC.gen || 0) + 1; ['local', 'stg'].forEach(k => localStorage.removeItem('nj_coach_tok_' + k)); Object.keys(CC_PHOTO).forEach(k => delete CC_PHOTO[k]); HC.synced = false; REC_SENT = ''; }
-function hcSimQuota(n) { capi('/v1/sim-quota', { method: 'POST', json: { used: n } }).then(r => r.json()).then(j => { if (j.ok) { S.coach.used = j.quota; save(); render(); } }).catch(() => {}); }
+function hcSimQuota(n) { capi('/v1/sim-quota', { method: 'POST', json: { used: n } }).then(r => r.json()).then(j => { if (j.ok) { S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); render(); } }).catch(() => {}); }
 
 /* ===== 움직임: 스프링(apple-design — 감쇠 1.0·반응 0.3초, 도중에 다시 불러도 지금 값·속도에서 이어감). transform·opacity 만 바꿈 ===== */
 function hcSpring(el, to, { response = 0.3, done } = {}) {
@@ -245,28 +243,15 @@ async function hcRepSend() {
   } catch (e) { if (b) b.disabled = false; toast(e.message === 'report_limit' ? '오늘은 신고를 더 보낼 수 없어요' : '신고를 못 보냈어요. 다시 눌러 주세요'); }
 }
 
-/* ===== «⋯» 메뉴 · 기억하는 것 · 세기 · 말투 ===== */
+/* ===== «⋯» 메뉴 · 세기 · 말투 · 신고 (형 12-20: «코치가 기억하는 것»·«대화 지우기»는 화면에서 뺌 — 지우기는 탈퇴·문의(플랫폼 관리자)로) ===== */
 const FREQ_L = { often: '자주', sometimes: '가끔', ask: '내가 물을 때만' };
 function hcMoreSheet() {
-  const s = HC.settings || {};
+  const s = HC.settings || {}, fq = s.freq || HX.limits.default_freq, fn = (HX.ui.freqNote || {})[fq] || '';
   sheet(`<div class="h2">코치 메뉴</div><div class="hc-menu2">
-    <button data-act="hcMemo" id="hcMenuMemo"><b>코치가 기억하는 것</b><small>보고 지우기</small><span>›</span></button>
-    <div class="hc-set"><b>먼저 말 걸기</b><div class="hc-seg">${Object.entries(FREQ_L).map(([k, l]) => `<button class="${(s.freq || HX.limits.default_freq) === k ? 'on' : ''}" data-act="hcFreq" data-v="${k}">${l}</button>`).join('')}</div><small>알림은 하루 1번까지 · 밤 10시~아침 8시엔 안 보내요</small></div>
+    <div class="hc-set"><b>먼저 말 걸기</b><div class="hc-seg">${Object.entries(FREQ_L).map(([k, l]) => `<button class="${fq === k ? 'on' : ''}" data-act="hcFreq" data-v="${k}">${l}</button>`).join('')}</div>${fn ? `<small id="hcFreqNote">${esc(fn)}</small>` : ''}</div>
     <div class="hc-set"><b>말투</b><div class="hc-seg">${Object.entries(HX.ui.tone).map(([k, l]) => `<button class="${(s.tone || 'soft') === k ? 'on' : ''}" data-act="hcTone" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
     <button data-act="hcReport" id="hcMenuReport"><b>코치 신고하기</b><small>이상한 답 알려 주기</small><span>›</span></button>
-    <button data-act="hcClear" id="hcMenuClear"><b>대화 지우기</b><small>대화·사진·메모</small><span>›</span></button>
   </div><button class="btn ghost" data-act="shClose" style="margin-top:10px">닫기</button>`);
-}
-async function hcMemoSheet() {
-  sheet(`<div class="h2">코치가 기억하는 것</div><div class="muted">불러오는 중…</div>`);
-  try {
-    const j = await (await capi('/v1/memo')).json(); if (!j.ok) throw new Error();
-    HC.settings = { ...(HC.settings || {}), tone: j.tone, freq: j.freq };
-    sheet(`<div class="h2">코치가 기억하는 것</div><div class="muted hc-note">대화에서 들은 걸 적어 둔 거예요 · 지우면 다시 꺼내지 않아요 · 다른 사람은 못 봐요</div>
-      <div class="hc-memo" id="hcMemoList">${j.items.length ? j.items.map(i => `<div class="hc-mi"><span>${esc(i.text)}</span><button data-act="hcMemoDel" data-v="${esc(i.id)}" aria-label="지우기">지우기</button></div>`).join('') : '<div class="muted">아직 적어 둔 게 없어요</div>'}</div>
-      ${j.banned.length ? `<div class="hc-sec"><small>먼저 꺼내지 않는 얘기</small><div class="hc-tags">${j.banned.map(b => `<span>${esc(b)}</span>`).join('')}</div></div>` : ''}
-      <button class="btn ghost" data-act="shClose" style="margin-top:12px">닫기</button>`);
-  } catch { sheet(`<div class="h2">코치가 기억하는 것</div><div class="muted">지금은 못 불러왔어요. 잠시 뒤에 다시 열어 주세요</div><button class="btn ghost" data-act="shClose" style="margin-top:12px">닫기</button>`); }
 }
 async function hcSet(k, v) {
   const j = await (await capi('/v1/settings', { method: 'POST', json: { [k]: v } })).json().catch(() => ({}));
@@ -310,7 +295,7 @@ document.addEventListener('click', e => {
     ccSearch: () => { const i = $('coachQ'); if (i) i.focus(); },
     ccBell: () => toast('실제 앱 «알림» 화면으로 가요(시험판)'),
     ccMore: () => hcMoreSheet(),
-    ccPhoto: () => { if (CCS.busy) return; const f = $('ccFile'); if (f) f.click(); },
+    ccPhoto: () => { if (CCS.busy) return; if (ccLeft() < COACH_PHOTO_COST) return toast(TU('photoNoLeft')); const f = $('ccFile'); if (f) f.click(); },   // 사진 1장 = 질문 3번 — 남은 게 모자라면 고르기 전에 알림(글 질문은 그대로)
     hcPhotoCancel: () => { shClose(); const f = $('ccFile'); if (f) f.click(); },
     hcPhotoSend: () => hcPhotoSend(),
     hcMore: () => toast(`실제 앱 «${v}» 센터 화면으로 가요(시험판)`),
@@ -326,12 +311,8 @@ document.addEventListener('click', e => {
     hcRepPick: () => { HC.rep.msgId = HC.rep.msgId === v ? null : v; document.querySelectorAll('.hc-pick').forEach(x => x.classList.toggle('on', x.dataset.v === HC.rep.msgId)); },
     hcRepReason: () => { HC.rep.reason = v; document.querySelectorAll('.hc-reason').forEach(x => x.classList.toggle('on', x.dataset.v === v)); const s = $('hcRepSend'); if (s) s.disabled = false; },
     hcRepSend: () => hcRepSend(),
-    hcMemo: () => hcMemoSheet(),
-    hcMemoDel: () => capi('/v1/memo/' + encodeURIComponent(v), { method: 'DELETE' }).then(() => { toast('지웠어요 · 다시 꺼내지 않아요'); hcMemoSheet(); }),
     hcFreq: () => hcSet('freq', v),
     hcTone: () => hcSet('tone', v),
-    hcClear: () => hcClearChat(),
-    hcClearOk: () => capi('/v1/chat', { method: 'DELETE' }).then(r => { if (!r.ok) throw 0; S.coach.msgs = []; S.coach.hinted = {}; Object.keys(CC_PHOTO).forEach(k => delete CC_PHOTO[k]); save(); shClose(); toast('대화를 지웠어요'); render(); }).catch(() => toast('못 지웠어요. 다시 눌러 주세요')),
     hcLoc: () => { CC_LOC = CC_LOC ? null : DEMO_LOC; render(); },
     hcHelloRetry: () => { if (HC.hello !== 'fail') return; HC.hello = 'wait'; HC.helloOn = false; hcHelloSlot(); hcHello(HC.gen); },   // 누를 때만 1번
     hcNextDay: () => { HC.simDay++; window.CC_SIM_NOW = new Date(Date.now() + HC.simDay * 864e5).toISOString(); S.coach.helloDay = null; HC.synced = false; save(); render(); },

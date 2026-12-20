@@ -69,3 +69,19 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
   .ca-side .ca-logo{margin:0 8px 0 4px;font-size:15px;white-space:nowrap}.ca-side .ca-logo small{display:none}.ca-side a{white-space:nowrap;padding:8px 10px;font-size:13px}.ca-out{margin:0 0 0 auto;white-space:nowrap}
   .ca-main{padding:18px 14px 40px}.ca-tb{display:block;overflow-x:auto}.ca-pics{grid-template-columns:1fr 1fr}
 }
+/* 대화 열람·열람 기록 (12-20) */
+.ca-btn:disabled{opacity:.35;cursor:not-allowed}
+.ca-btn.sub{background:var(--g1);color:var(--ink)}.ca-btn.danger{background:#D93A48;color:#fff}
+.ca-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}.ca-acts small{color:var(--g5);font-size:12.5px}
+.ca-field textarea{width:100%;border-radius:12px;border:1px solid #DCDCE0;background:#fff;padding:10px 14px;font:inherit;font-size:15px;color:var(--ink);outline:none;resize:vertical;-webkit-appearance:none;appearance:none}
+.ca-field textarea:focus{border-color:var(--ink)}
+.ca-open .ca-field,.ca-wipe .ca-field{margin-top:12px}
+.ca-ex.tall{max-height:420px;overflow:auto}
+.ca-row .ca-btn{margin-left:auto}
+.ca-lv.ok{background:#E3F6EA;color:#17713A}
+.ca-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.ca-mrow,.ca-lrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--g2)}
+.ca-mrow small,.ca-lrow small{color:var(--g5);font-size:12.5px;flex:1;min-width:200px}.ca-lrow p{margin:0;width:100%;font-size:13.5px;line-height:1.5}
+.ca-quota{font-size:13.5px}
+.ca-step{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--g2)}.ca-step button{width:30px;height:28px;border-radius:8px;background:#fff;font-size:16px;font-weight:700}.ca-step b{min-width:38px;text-align:center;font-size:14px}
+.ca-wipe{margin-top:8px;padding:12px 14px;border-radius:12px;background:#FFF4F5}.ca-wipe p{margin:0;font-size:13px;color:#8A2230}

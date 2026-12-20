@@ -292,7 +292,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const a = b.dataset.act, v = b.dataset.v;
   const H = {
-    ccSearch: () => { const i = $('coachQ'); if (i) i.focus(); },
     ccBell: () => toast('실제 앱 «알림» 화면으로 가요(시험판)'),
     ccMore: () => hcMoreSheet(),
     ccPhoto: () => { if (CCS.busy) return; if (ccLeft() < COACH_PHOTO_COST) return toast(TU('photoNoLeft')); const f = $('ccFile'); if (f) f.click(); },   // 사진 1장 = 질문 3번 — 남은 게 모자라면 고르기 전에 알림(글 질문은 그대로)

@@ -71,7 +71,7 @@ function ccView(mode) {
   const chips = `<div class="cc-chips" id="ccChips">${ccChipList().map(x => `<button class="cc-chip${x.med ? ' med' : ''}${x.find ? ' find' : ''}" data-act="coachQ" data-v="${esc(x.v)}" ${full && !x.find && !x.med ? 'disabled' : ''}>${esc(x.q)}</button>`).join('')}</div>`;
   const pill = CCS.st === 'error' ? CC_LABEL.error : '';
   const corner = home
-    ? `<button class="cc-back cc-search" data-act="ccSearch" id="ccSearch" aria-label="찾기 — 입력칸으로"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="cc-back cc-bell" data-act="ccBell" id="ccBell" aria-label="알림"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg></button>`
+    ? `<button class="cc-back cc-search" data-act="ccSearch" id="ccSearch" aria-label="대화 검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="cc-back cc-bell" data-act="ccBell" id="ccBell" aria-label="알림"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg></button>`
     : `<button class="cc-back" data-act="back" data-v="" id="backBtn" aria-label="운동기록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`;
   return `<div class="ccw${ccSprite() ? ' spr' : ' still'}${home ? ' home' : ''}${typeof HC !== 'undefined' && HC.reply ? ' replying' : ''}" id="cc">
   <div class="cc-list" id="ccList"><div class="cc-pad"></div>${tools}<div class="cc-chat" id="ccChat">${ccBubble(greet, -1)}${c.msgs.map(ccBubble).join('')}${typeof hcHelloMarkup === 'function' ? hcHelloMarkup() : ''}</div>
@@ -290,8 +290,9 @@ function ccFit() {
   if (vv) { cc.style.height = vv.height + 'px'; cc.style.top = vv.offsetTop + 'px'; } else cc.style.height = '';
   ccCover();
 }
-if (window.visualViewport) { visualViewport.addEventListener('resize', () => { ccFit(); if ($('cc')) ccToEnd(false); }); visualViewport.addEventListener('scroll', ccFit); }
-addEventListener('resize', ccFit);
+const ccHeld = () => typeof hsHeld === 'function' && hsHeld();   // 대화 검색이 떠 있는 동안 뒤 대화 화면은 크기·스크롤 그대로
+if (window.visualViewport) { visualViewport.addEventListener('resize', () => { if (ccHeld()) return; ccFit(); if ($('cc')) ccToEnd(false); }); visualViewport.addEventListener('scroll', () => { if (!ccHeld()) ccFit(); }); }
+addEventListener('resize', () => { if (!ccHeld()) ccFit(); });
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled || !$('cc')) return;

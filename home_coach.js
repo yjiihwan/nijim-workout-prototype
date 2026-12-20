@@ -123,7 +123,7 @@ function hcSpring(el, to, { response = 0.3, done } = {}) {
   const paint = () => { el.style.opacity = sp.v.o.toFixed(3); el.style.transform = `translateY(${sp.v.y.toFixed(2)}px) scale(${sp.v.s.toFixed(4)})`; };
   cancelAnimationFrame(sp.raf);
   const step = now => {
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; let busy = false;
+    const dt = Math.min(0.025, Math.max(0, (now - last) / 1000)); last = now; let busy = false;   // 한 프레임에 최대 1.5프레임 시간만 — 화면이 잠깐 멈췄다 와도 한 번에 건너뛰지 않고 이어서 움직임
     const e = Math.exp(-w * dt);
     for (const k of ['o', 's', 'y']) {   // 감쇠 1.0 스프링의 정확한 풀이 — 프레임이 늦게 와도 튀거나 되돌아가지 않음
       const d = sp.v[k] - tgt[k], v = sp.vel[k], c = v + w * d;
@@ -291,7 +291,7 @@ document.addEventListener('click', e => {
     hcRecAdd: () => hcRecAdd(+v),
     hcCopy: () => { const m = HC.lpMsg; hcMenuClose(); if (!m) return; hcCopyText((m.lines || []).join('\n')); },
     hcShare: () => { const m = HC.lpMsg; hcMenuClose(!!(navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches)); if (!m) return; hcShareText((m.lines || []).join('\n')); },   // 공유창이 뜨는 동안 Safari 가 잠깐 멈춤 → 메뉴는 바로 치움(멈춘 채 반쯤 사라진 메뉴가 안 보이게)
-    hcReply: () => { const m = HC.lpMsg; hcMenuClose(); if (!m || !m.id) return; hcReplyOn(m); },
+    hcReply: () => { const m = HC.lpMsg; hcMenuClose(); if (!m || !m.id) return; requestAnimationFrame(() => hcReplyOn(m)); },   // 메뉴 닫힘이 먼저 한 프레임 그려진 뒤 인용을 붙임(같은 프레임에 몰려 멈칫하지 않게)
     hcReplyX: () => hcReplyOff(false),
     hcReportMsg: () => { const m = HC.lpMsg; hcMenuClose(); hcReportSheet(m); },
     hcMenuClose: () => hcMenuClose(),

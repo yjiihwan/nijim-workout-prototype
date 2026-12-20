@@ -118,7 +118,7 @@ function hcSpring(el, to, { response = 0.3, done } = {}) {
   const sp = el._sp || (el._sp = { v: { o: 0, s: 1, y: 0 }, vel: { o: 0, s: 0, y: 0 }, raf: 0 });
   if (el._spFrom) { Object.assign(sp.v, el._spFrom); el._spFrom = null; }
   const tgt = { ...sp.v, ...to };
-  if (reduce) { sp.v.s = tgt.s; sp.v.y = tgt.y; sp.vel.s = sp.vel.y = 0; response = 0.16; }   // 동작 줄이기: 크기·위치는 그대로, 흐려짐만 짧게
+  if (reduce) { sp.v.s = tgt.s = 1; sp.v.y = tgt.y = 0; sp.vel.s = sp.vel.y = 0; response = 0.16; }   // 동작 줄이기: 크기·위치는 그대로, 흐려짐만 짧게
   const w = 2 * Math.PI / response; let last = performance.now();
   const paint = () => { el.style.opacity = sp.v.o.toFixed(3); el.style.transform = `translateY(${sp.v.y.toFixed(2)}px) scale(${sp.v.s.toFixed(4)})`; };
   cancelAnimationFrame(sp.raf);

@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>니짐내짐 운동기록 · 캐릭터 성장 프로토타입</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="style.css?v=2.34">
-<link rel="stylesheet" href="admin.css?v=2.34">
+<link rel="stylesheet" href="style.css?v=2.35">
+<link rel="stylesheet" href="admin.css?v=2.35">
 </head>
 <body>
 <div class="app" id="app">
   <main id="view"></main>
-  <!-- 하단탭 5개 (결정 20) — 실제 앱 캡슐 탭바 규격(design 10-25). 운동기록 = 정식 A 사선 덤벨, 기존 4칸은 대조용 재현(실앱은 원본 에셋) -->
+  <!-- v2.35 첫 칸 «홈»→«코치»(말풍선, 형 12-21) · 하단탭 5개 (결정 20) — 실제 앱 캡슐 탭바 규격(design 10-25). 운동기록 = 정식 A 사선 덤벨, 기존 4칸은 대조용 재현(실앱은 원본 에셋) -->
   <nav class="tabbar" id="tabbar" aria-label="하단 메뉴">
-    <button data-tab="home" aria-label="홈"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 24.4V11.4Q2 10.6 2.7 10L12.2 2.4Q13 1.8 13.8 2.4L23.3 10Q24 10.6 24 11.4V24.4H16.7V17.3H9.3V24.4Z"/></svg><span>홈</span></button>
+    <button data-tab="home" aria-label="코치"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2.6C6.9 2.6 1.9 6.6 1.9 11.7c0 2.9 1.6 5.5 4.2 7.2L5.2 23.4l5.1-2.5c.9.2 1.8.3 2.7.3 6.1 0 11.1-4.1 11.1-9.5S19.1 2.6 13 2.6Z"/><circle cx="8.4" cy="11.8" r="1.45" fill="currentColor" stroke="none"/><circle cx="13" cy="11.8" r="1.45" fill="currentColor" stroke="none"/><circle cx="17.6" cy="11.8" r="1.45" fill="currentColor" stroke="none"/></svg><span>코치</span></button>
     <button data-tab="nearby" aria-label="내주변"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="7.6"/><circle cx="13" cy="13" r="3.7" fill="currentColor" stroke="none"/><path d="M13 1.6V5.4M13 20.6V24.4M1.6 13H5.4M20.6 13H24.4" stroke-linecap="butt"/></svg><span>내주변</span></button>
     <button data-tab="membership" aria-label="멤버십"><svg viewBox="0 0 26 26" aria-hidden="true"><g transform="rotate(-14 13 13) translate(13 13) scale(1.1) translate(-13 -13)" stroke-width="1.818"><rect x="2.6" y="6.4" width="20.8" height="13.6" rx="2.6"/><path d="M2.6 10.8H23.4" stroke-width="2.4"/><circle cx="18.6" cy="15.6" r="1.35" stroke-width="1.6"/></g></svg><span>멤버십</span></button>
     <button data-tab="workout" aria-label="운동기록" id="tabWorkout"><svg viewBox="0 0 26 26" aria-hidden="true"><g transform="translate(13 13) rotate(-45) scale(1.07)" stroke-width="1.869"><rect x="5" y="-6" width="4.6" height="12" rx="1.6"/><rect x="-9.6" y="-6" width="4.6" height="12" rx="1.6"/><rect x="9.6" y="-3.3" width="2.5" height="6.6" rx="1" fill="currentColor" stroke="none"/><rect x="-12.1" y="-3.3" width="2.5" height="6.6" rx="1" fill="currentColor" stroke="none"/><path d="M-5 0H5" stroke-linecap="butt"/></g></svg><span>운동기록</span></button>
@@ -47,38 +47,38 @@
   <div class="evo-hint" id="evoHint">화면을 탭하면 건너뛰어요</div>
 </div>
 
-<script src="assets/chars.js?v=2.34"></script>
-<script src="assets/anim/anim.js?v=2.34"></script>
-<script src="assets/anim/wear_track.js?v=2.34"></script>
-<script src="exercises.js?v=2.34"></script>
-<script src="ex_guide.js?v=2.34"></script>
-<script src="engine.js?v=2.34"></script>
-<script src="config_store.js?v=2.34"></script>
-<script src="admin_shop82.js?v=2.34"></script>
-<script src="assets/food/points.js?v=2.34"></script>
-<script src="eat.js?v=2.34"></script>
-<script src="charanim.js?v=2.34"></script>
-<script src="qr.js?v=2.34"></script>
-<script src="center_machines.js?v=2.34"></script>
-<script src="gymreq.js?v=2.34"></script>
-<script src="item_config.js?v=2.34"></script>
-<script src="equip.js?v=2.34"></script>
-<script src="gear.js?v=2.34"></script>
-<script src="coach_ai.js?v=2.34"></script>
-<script src="app.js?v=2.34"></script>
-<script src="coach_config.js?v=2.34"></script>
-<script src="coach_core.js?v=2.34"></script>
-<script src="coach_chat.js?v=2.34"></script>
-<script src="screens2.js?v=2.34"></script>
-<script src="badges.js?v=2.34"></script>
-<script src="coach_info.js?v=2.34"></script>
-<script src="home_coach.js?v=2.34"></script>
-<script src="hc_search.js?v=2.34"></script>
-<script src="plan.js?v=2.34"></script>
-<script src="center_rank.js?v=2.34"></script>
-<script src="ranking.js?v=2.34"></script>
-<script src="share.js?v=2.34"></script>
-<script src="feed.js?v=2.34"></script>
-<script src="admin.js?v=2.34"></script>
+<script src="assets/chars.js?v=2.35"></script>
+<script src="assets/anim/anim.js?v=2.35"></script>
+<script src="assets/anim/wear_track.js?v=2.35"></script>
+<script src="exercises.js?v=2.35"></script>
+<script src="ex_guide.js?v=2.35"></script>
+<script src="engine.js?v=2.35"></script>
+<script src="config_store.js?v=2.35"></script>
+<script src="admin_shop82.js?v=2.35"></script>
+<script src="assets/food/points.js?v=2.35"></script>
+<script src="eat.js?v=2.35"></script>
+<script src="charanim.js?v=2.35"></script>
+<script src="qr.js?v=2.35"></script>
+<script src="center_machines.js?v=2.35"></script>
+<script src="gymreq.js?v=2.35"></script>
+<script src="item_config.js?v=2.35"></script>
+<script src="equip.js?v=2.35"></script>
+<script src="gear.js?v=2.35"></script>
+<script src="coach_ai.js?v=2.35"></script>
+<script src="app.js?v=2.35"></script>
+<script src="coach_config.js?v=2.35"></script>
+<script src="coach_core.js?v=2.35"></script>
+<script src="coach_chat.js?v=2.35"></script>
+<script src="screens2.js?v=2.35"></script>
+<script src="badges.js?v=2.35"></script>
+<script src="coach_info.js?v=2.35"></script>
+<script src="home_coach.js?v=2.35"></script>
+<script src="hc_search.js?v=2.35"></script>
+<script src="plan.js?v=2.35"></script>
+<script src="center_rank.js?v=2.35"></script>
+<script src="ranking.js?v=2.35"></script>
+<script src="share.js?v=2.35"></script>
+<script src="feed.js?v=2.35"></script>
+<script src="admin.js?v=2.35"></script>
 </body>
 </html>

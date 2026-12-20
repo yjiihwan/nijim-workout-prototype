@@ -158,7 +158,7 @@ function hsGo(i) {
   hsDone(() => {
     const L = $('ccList'), cc = $('cc'), msg = L && L.querySelector(`.cc-msg[data-i="${i}"]`); if (!msg) return;
     const bub = msg.querySelector('.cc-bub') || msg, top0 = cc.getBoundingClientRect().top, Lr = L.getBoundingClientRect(), r = bub.getBoundingClientRect();
-    const line = (typeof CC_TOP !== 'undefined' ? CC_TOP.solid + CC_TOP.fade : 262) - (Lr.top - top0) + 12, room = L.clientHeight - line;
+    const line = (typeof ccLine === 'function' ? ccLine(cc) : 262) - (Lr.top - top0) + 12, room = L.clientHeight - line;
     const want = r.height < room ? line + (room - r.height) / 2 : line;
     L.scrollTop = Math.max(0, Math.min(L.scrollHeight - L.clientHeight, L.scrollTop + (r.top - Lr.top) - want));
     if (typeof ccCover === 'function') ccCover();

@@ -54,7 +54,7 @@ function ccView(mode) {
   if (!HX) {
     if (!HX_ERR) coachLoad().then(() => render(), () => render());   // 못 받았으면 스스로 다시 부르지 않음(그리면 또 부르는 끝없는 반복 막기) — «다시 불러오기»를 눌러야 1번
     return `<div class="ccw still${home ? ' home' : ''}" id="cc"><div class="cc-list" id="ccList"><div class="cc-pad"></div><div class="cc-chat" id="ccChat"><div class="cc-msg bot"><div class="cc-bub">${HX_ERR ? `${esc('앗, 연결이 잠깐 끊겼어. 한 번만 다시 열어 줄래?') /* harness-ok: 하네스를 못 받았을 때 비상 문구(주석은 템플릿 식 안에 — 화면에 안 새어 나옴) */}<button class="cc-retry" data-act="ccReload">다시 불러오기</button>` : '<span class="cc-typing"><i></i><i></i><i></i></span>'}</div></div></div></div>
-      <div class="cc-top"><div class="cc-fade"></div>${home ? '' : `<button class="cc-back" data-act="back" data-v="" id="backBtn" aria-label="운동기록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`}<div class="cc-ava"><div class="cc-disc"></div><div class="cc-ch">${ccFace('idle')}</div></div></div></div>`;
+      ${home ? `<div class="cc-top hh"><div class="cc-hbg"></div><div class="cc-id"><div class="cc-avs"><div class="cc-ava"><div class="cc-disc"></div><div class="cc-ch">${ccFace('idle')}</div></div></div></div></div>` : `<div class="cc-top"><div class="cc-fade"></div><button class="cc-back" data-act="back" data-v="" id="backBtn" aria-label="운동기록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="cc-ava"><div class="cc-disc"></div><div class="cc-ch">${ccFace('idle')}</div></div></div>`}</div>`;
   }
   if (typeof hcSyncOnce === 'function') hcSyncOnce();
   const c = S.coach, nm = CH[S.type].name, left = ccLeft(), full = left <= 0;
@@ -76,17 +76,29 @@ function ccView(mode) {
   return `<div class="ccw${ccSprite() ? ' spr' : ' still'}${home ? ' home' : ''}${left > 0 && left <= 3 ? ' low' : ''}${typeof HC !== 'undefined' && HC.reply ? ' replying' : ''}" id="cc">
   <div class="cc-list" id="ccList"><div class="cc-pad"></div>${tools}<div class="cc-chat" id="ccChat">${ccBubble(greet, -1)}${c.msgs.map(ccBubble).join('')}${typeof hcHelloMarkup === 'function' ? hcHelloMarkup() : ''}</div>
     ${full && !(S.coach.fullDay && S.coach.fullDay === new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) ? `<div class="cc-full" id="coachFull">${TU('full', { max: COACH_MAX })}</div>` : ''}</div>
-  <div class="cc-top"><div class="cc-fade"></div>
+  ${home ? ccHomeHead(corner, nm, pill, left, full) : `<div class="cc-top"><div class="cc-fade"></div>
     ${corner}
     <span class="cc-quota${full ? ' out' : ''}" id="coachLeft">${TU('quotaLabel') || '오늘 남은 질문'} ${left}/${COACH_MAX}</span>
     <button class="cc-more" data-act="ccMore" id="ccMore" aria-label="코치 메뉴"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
     <div class="cc-ava" id="ccAva" role="img" aria-label="${esc(nm)}"><div class="cc-disc"></div><div class="cc-ch" id="ccA"></div><div class="cc-ch" id="ccB"></div></div>
     <div class="cc-tag${pill ? ' two' : ''}" id="ccTag"><b>${esc(nm)}</b><small id="ccTagS" class="${CCS.st === 'error' ? 'err' : ''}">${pill}</small></div>
-  </div>
+  </div>`}
   <div class="cc-bottom" id="ccBottom"><span class="cc-left${left > 0 && left <= 3 ? ' on' : ''}" id="ccLeftN" aria-live="polite">${left > 0 && left <= 3 && typeof PU === 'function' ? esc(PU('left', { n: left })) : ''}</span>${chips}
     <div class="cc-bar" id="coachIn">${typeof hcReplyBar === 'function' ? hcReplyBar() : ''}<button class="cc-att" data-act="ccPhoto" id="ccAtt" aria-label="사진 보내기"><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.4"/><path d="M8.5 6l1.4-2h4.2l1.4 2"/></svg></button><input id="coachQ" placeholder="${full ? '찾기·혜택은 계속 물어볼 수 있어요' : `${esc(nm)}에게 물어보기`}" maxlength="80" autocomplete="off" enterkeyhint="send"><button class="cc-send" data-act="coachSend" id="ccSend" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
     <input type="file" accept="image/*" id="ccFile" class="cc-file" tabindex="-1" aria-hidden="true">
   </div></div>`;
+}
+
+/* v2.35 홈 머리글(형 12-20·12-21 «상단이 너무 넓다»): 한 줄 — 왼쪽 검색·알림 / 가운데 작은 얼굴(움직임·표정 그대로)+이름+남은 질문 / 오른쪽 ⋯.
+   대화를 아래로 내려(옛 대화 쪽) 보면 더 작게 접히고, 다시 올리면 펴짐 — 접힘은 transform 만(뒤 대화 목록 크기·위치는 그대로) */
+function ccHomeHead(corner, nm, pill, left, full) {
+  return `<div class="cc-top hh"><div class="cc-hbg"></div>
+    ${corner}
+    <div class="cc-id"><div class="cc-avs"><div class="cc-ava" id="ccAva" role="img" aria-label="${esc(nm)}"><div class="cc-disc"></div><div class="cc-ch" id="ccA"></div><div class="cc-ch" id="ccB"></div></div></div>
+      <div class="cc-idt"><div class="cc-tag${pill ? ' two' : ''}" id="ccTag"><b>${esc(nm)}</b><small id="ccTagS" class="${CCS.st === 'error' ? 'err' : ''}">${pill}</small></div>
+      <span class="cc-quota${full ? ' out' : ''}" id="coachLeft">${TU('quotaLabel') || '오늘 남은 질문'} ${left}/${COACH_MAX}</span></div></div>
+    <button class="cc-more" data-act="ccMore" id="ccMore" aria-label="코치 메뉴"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
+  </div>`;
 }
 
 /* ===== 캐릭터 그림 ===== */
@@ -129,12 +141,16 @@ function ccDecode() {   // 화면 열 때 6장을 미리 풀어 둔다(바꿔 �
 }
 
 /* ===== 덮개 규칙: 덮개 선(y 262)보다 위로 올라간 말풍선 ===== */
+function ccLine(cc) {
+  const hb = cc.querySelector('.cc-hbg');
+  return hb ? hb.getBoundingClientRect().bottom - cc.getBoundingClientRect().top + 12 : CC_TOP.solid + CC_TOP.fade;
+}
 function ccCover() {
   const L = $('ccList'), cc = $('cc'); if (!L || !cc) return;
-  const top0 = cc.getBoundingClientRect().top, line = CC_TOP.solid + CC_TOP.fade;
-  L.querySelectorAll('.cc-bub').forEach(b => {
+  const top0 = cc.getBoundingClientRect().top, line = ccLine(cc), home = cc.classList.contains('home');
+  L.querySelectorAll('.cc-bub, .cc-tools > .cc-links, .cc-tools > .card, .cc-tools > .eqline, .cc-tools > .cc-note').forEach(b => {   // 머리글 밑으로 반쯤 들어간 칸은 잘린 채 두지 않고 흐려 감춤(말풍선과 같은 규칙)
     const r = b.getBoundingClientRect(), top = r.top - top0, bot = r.bottom - top0, h = r.height;
-    const hide = top < line - 1 && (h <= CC_TOP.short || (bot - line) < 0.5 * h);
+    const hide = top < line - 1 && (h <= CC_TOP.short || (home ? bot - line < 24 : (bot - line) < 0.5 * h));   // 홈(얇은 머리글): 긴 말풍선은 밑부분이 보이는 동안 그대로 둠(통째로 숨기면 키보드 뜬 좁은 화면에 빈칸)
     b.classList.toggle('cc-hid', hide);
   });
 }
@@ -270,7 +286,7 @@ function ccEnd(ok) {
 
 /* ===== 화면 붙이기(render 뒤마다) ===== */
 function ccMount() {
-  const cc = $('cc'); if (!cc) { ccClear(); CCS.busy = false; if (CCS.st !== 'error') CCS.st = 'idle'; CCS.prev = null; return; }
+  const cc = $('cc'); if (!cc) { document.documentElement.classList.remove('cc-lock', 'cc-kb'); ccClear(); CCS.busy = false; if (CCS.st !== 'error') CCS.st = 'idle'; CCS.prev = null; return; }
   if (CCS.busy) { ccClear(); CCS.busy = false; }   // 다시 그려지면 흐름은 저장된 결과로 끝난 상태
   if (CCS.st !== 'error') CCS.st = 'idle';
   CCS.t0 = ccNow(); CCS.prev = null; ccDecode();
@@ -279,6 +295,8 @@ function ccMount() {
   ccFit(); ccToEnd(false);
   if (typeof hcHydrate === 'function') hcHydrate(cc);
   const L = $('ccList');
+  document.documentElement.classList.add('cc-lock'); if (scrollY) window.scrollTo(0, 0);   // 대화 화면이 떠 있는 동안 문서 자체는 안 움직임(대화 목록만 스크롤)
+  CCS.lastTop = L.scrollTop; CCS.acc = 0; L.addEventListener('scroll', ccHeadScroll, { passive: true });
   if (CCS.demoJump) { CCS.demoJump = false; const d = L.querySelector('.cc-links'); if (d) { L.scrollTop += d.getBoundingClientRect().top - cc.getBoundingClientRect().top - 270; ccCover(); } } L.addEventListener('scroll', ccCover, { passive: true });
   const inp = $('coachQ');
   if (inp) {
@@ -287,12 +305,45 @@ function ccMount() {
     inp.addEventListener('input', () => { if (!CCS.busy) ccSendBtn(inp.value.trim() ? 'on' : 'off'); });
   }
 }
-/* 키보드가 올라오면 보이는 높이에 맞춘다(입력칸이 키보드 바로 위) */
+/* 키보드가 올라오면 보이는 높이에 맞춘다(입력칸이 키보드 바로 위). 키보드가 떠 있으면 하단 탭은 숨김(대화 자리 확보) */
 function ccFit() {
   const cc = $('cc'), vv = window.visualViewport; if (!cc) return;
   if (vv) { cc.style.height = vv.height + 'px'; cc.style.top = vv.offsetTop + 'px'; } else cc.style.height = '';
+  if (vv && CCS.kbW !== Math.round(vv.width)) { CCS.kbW = Math.round(vv.width); CCS.fullH = 0; }   // 돌리면 기준 다시
+  if (vv && !document.querySelector('.ccw.typing')) CCS.fullH = Math.max(CCS.fullH || 0, vv.height);   // 키보드 없는 높이 기준(iOS 26 은 키보드가 뜨면 innerHeight 도 같이 줄어 기준으로 못 씀)
+  const kb = !!(vv && CCS.fullH && CCS.fullH - vv.height > 140); cc.classList.toggle('kb', kb); document.documentElement.classList.toggle('cc-kb', kb);
   ccCover();
 }
+function ccHeadScroll() {   // 옛 대화 쪽으로 24px 넘게 내리면 접힘, 새 대화 쪽으로 24px 넘게 올리거나 맨 끝이면 펴짐
+  const cc = $('cc'), L = $('ccList'); if (!cc || !L || !cc.classList.contains('home')) return;
+  const t = L.scrollTop, d = t - (CCS.lastTop == null ? t : CCS.lastTop); CCS.lastTop = t;
+  CCS.acc = (d < 0) === (CCS.acc < 0) ? CCS.acc + d : d;
+  let col = cc.classList.contains('col');
+  if (L.scrollHeight - L.clientHeight - t < 24) col = false; else if (CCS.acc < -24) col = true; else if (CCS.acc > 24) col = false;
+  if (col === cc.classList.contains('col')) return;
+  cc.classList.toggle('col', col); [140, 300, 460].forEach(ms => setTimeout(ccCover, ms));
+}
+/* 손가락 끌기 거르기: 대화 화면 안에서 끈 방향으로 실제 스크롤할 칸(대화 목록·추천 줄 등)이 없으면 막는다 → 화면 전체가 끌리거나 고무줄처럼 튕기지 않음 */
+const CCT = { on: false, x: 0, y: 0, ax: null, el: null };
+document.addEventListener('touchstart', e => {
+  const cc = $('cc'); CCT.on = !!(cc && e.touches.length === 1 && cc.contains(e.target)); if (!CCT.on) return;
+  CCT.x = e.touches[0].clientX; CCT.y = e.touches[0].clientY; CCT.ax = null; CCT.el = e.target;
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!CCT.on || !e.cancelable) return; if (e.touches.length !== 1) return;
+  const cc = $('cc'); if (!cc) { CCT.on = false; return; }
+  const t = e.touches[0], dx = t.clientX - CCT.x, dy = t.clientY - CCT.y; CCT.x = t.clientX; CCT.y = t.clientY;
+  if (!CCT.ax) { if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return; CCT.ax = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; }
+  for (let el = CCT.el; el && el !== cc.parentNode; el = el.parentElement) {
+    if (el.nodeType !== 1) continue; const cs = getComputedStyle(el);
+    if (CCT.ax === 'y' && /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) {
+      if ((dy > 0 && el.scrollTop > 0) || (dy < 0 && el.scrollTop < el.scrollHeight - el.clientHeight - 1)) return;
+      break;
+    }
+    if (CCT.ax === 'x' && /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) return;
+  }
+  e.preventDefault();
+}, { passive: false });
 const ccHeld = () => typeof hsHeld === 'function' && hsHeld();   // 대화 검색이 떠 있는 동안 뒤 대화 화면은 크기·스크롤 그대로
 if (window.visualViewport) { visualViewport.addEventListener('resize', () => { if (ccHeld()) return; ccFit(); if ($('cc')) ccToEnd(false); }); visualViewport.addEventListener('scroll', () => { if (!ccHeld()) ccFit(); }); }
 addEventListener('resize', () => { if (!ccHeld()) ccFit(); });

@@ -20,7 +20,7 @@ function hcCenter(c) {
     <div class="hc-btns"><button class="hc-btn ghost" data-act="hcMore" data-v="${esc(c.name)}">${esc(U.card_more)}</button><button class="hc-btn" data-act="hcPay" data-v="${esc(c.name)}">${esc(U.card_pay)}</button></div></div></div>`;
 }
 function hcEvent(e) {
-  return `<div class="hc-ev"><b>${esc(e.title)}</b><p>${esc(e.body)}</p><small>${esc(e.center ? e.center.name : '')}${e.until ? ` · ${esc(e.until.slice(5).replace('-', '/'))}까지` : ''}</small>   // harness-ok: 날짜 표시(…까지)
+  return `<div class="hc-ev"><b>${esc(e.title)}</b><p>${esc(e.body)}</p><small>${esc(e.center ? e.center.name : '')}${e.until ? ` · ${esc(e.until.slice(5).replace('-', '/'))}까지` : ''}</small>${'' /* harness-ok: 날짜 표시(…까지) — 주석이 화면에 새지 않게 식 안에 둠 */}
     ${e.center ? `<div class="hc-btns"><button class="hc-btn ghost" data-act="hcMore" data-v="${esc(e.center.name)}">${esc(HX.ui.find.card_more)}</button></div>` : ''}</div>`;
 }
 function hcMedia(m) {

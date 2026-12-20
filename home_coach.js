@@ -89,7 +89,7 @@ function hcMerge(server) {
   const loc = S.coach.msgs.filter(m => m.localOnly);
   const all = [...server, ...loc].sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
   const keep = new Map(S.coach.msgs.filter(m => m.id).map(m => [m.id, m]));
-  S.coach.msgs = all.map(m => { const o = keep.get(m.id); return o ? { ...m, react: o.react, lpHint: o.lpHint, recDone: o.recDone } : m; }).slice(-200);
+  S.coach.msgs = all.map(m => { const o = keep.get(m.id); return o ? { ...m, react: o.react, recDone: o.recDone, ...(m.reply || !o.reply ? {} : { reply: o.reply }) } : m; }).slice(-200);
 }
 function hcSyncOnce(force) {
   if ((HC.synced && !force) || !HX) return; HC.synced = true; const gen = HC.gen = (HC.gen || 0) + 1;
@@ -111,18 +111,82 @@ function hcClearChat() {
 function hcNewGuest() { HC.gen = (HC.gen || 0) + 1; ['local', 'stg'].forEach(k => localStorage.removeItem('nj_coach_tok_' + k)); Object.keys(CC_PHOTO).forEach(k => delete CC_PHOTO[k]); HC.synced = false; REC_SENT = ''; }
 function hcSimQuota(n) { capi('/v1/sim-quota', { method: 'POST', json: { used: n } }).then(r => r.json()).then(j => { if (j.ok) { S.coach.used = j.quota; save(); render(); } }).catch(() => {}); }
 
-/* ===== 길게 누르기(모바일)·우클릭(PC) → [복사][코치 신고하기] ===== */
+/* ===== 움직임: 스프링(apple-design — 감쇠 1.0·반응 0.3초, 도중에 다시 불러도 지금 값·속도에서 이어감). transform·opacity 만 바꿈 ===== */
+function hcSpring(el, to, { response = 0.3, done } = {}) {
+  if (!el) return;
+  const reduce = typeof ccReduce === 'function' && ccReduce();
+  const sp = el._sp || (el._sp = { v: { o: 0, s: 1, y: 0 }, vel: { o: 0, s: 0, y: 0 }, raf: 0 });
+  if (el._spFrom) { Object.assign(sp.v, el._spFrom); el._spFrom = null; }
+  const tgt = { ...sp.v, ...to };
+  if (reduce) { sp.v.s = tgt.s; sp.v.y = tgt.y; sp.vel.s = sp.vel.y = 0; response = 0.16; }   // 동작 줄이기: 크기·위치는 그대로, 흐려짐만 짧게
+  const w = 2 * Math.PI / response; let last = performance.now();
+  const paint = () => { el.style.opacity = sp.v.o.toFixed(3); el.style.transform = `translateY(${sp.v.y.toFixed(2)}px) scale(${sp.v.s.toFixed(4)})`; };
+  cancelAnimationFrame(sp.raf);
+  const step = now => {
+    const dt = Math.min(0.032, Math.max(0, (now - last) / 1000)); last = now; let busy = false;
+    for (const k of ['o', 's', 'y']) {
+      const a = -w * w * (sp.v[k] - tgt[k]) - 2 * w * sp.vel[k]; sp.vel[k] += a * dt; sp.v[k] += sp.vel[k] * dt;
+      if (Math.abs(sp.v[k] - tgt[k]) > (k === 'y' ? 0.05 : 0.001) || Math.abs(sp.vel[k]) > 0.01) busy = true; else { sp.v[k] = tgt[k]; sp.vel[k] = 0; }
+    }
+    paint(); if (busy) sp.raf = requestAnimationFrame(step); else { sp.raf = 0; if (done) done(); }
+  };
+  paint(); sp.raf = requestAnimationFrame(step);
+}
+
+/* ===== 길게 누르기(모바일)·우클릭(PC) → [답글 달기][복사][공유][코치 신고하기] ===== */
+const HC_IC = {
+  reply: '<svg viewBox="0 0 24 24"><path d="M10 6 4 12l6 6M4.5 12H14a6 6 0 0 1 6 6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M7 11H5v9h14v-9h-2"/></svg>',
+  report: '<svg viewBox="0 0 24 24"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>',
+};
 function hcMenuAt(msgEl, x, y) {
   const i = +msgEl.dataset.i, m = S.coach.msgs[i]; if (!m || m.who !== 'bot' || m.err) return;
-  HC.lpMsg = m; hcMenuClose();
-  const w = 180, vw = innerWidth, vh = innerHeight;
-  const el = document.createElement('div'); el.className = 'hc-menu'; el.id = 'hcMenu'; el.setAttribute('role', 'menu');
-  el.style.left = Math.max(8, Math.min(vw - w - 8, x - w / 2)) + 'px'; el.style.top = Math.max(8, Math.min(vh - 120, y - 110)) + 'px';
-  el.innerHTML = `<button data-act="hcCopy" role="menuitem"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>복사</button><button data-act="hcReportMsg" role="menuitem"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>코치 신고하기</button>`;
-  document.body.appendChild(el); msgEl.classList.add('hc-picked');
+  hcMenuClose(true); HC.lpMsg = m;
+  const items = [m.id && !m.stopped ? ['hcReply', HC_IC.reply, '답글 달기'] : null, ['hcCopy', HC_IC.copy, '복사'], ['hcShare', HC_IC.share, '공유'], ['hcReportMsg', HC_IC.report, '코치 신고하기']].filter(Boolean);
+  const w = 196, h = items.length * 46, vw = innerWidth, vh = innerHeight;
+  const up = y - h - 14 >= 8, top = up ? y - h - 14 : Math.min(vh - h - 8, y + 14), left = Math.max(8, Math.min(vw - w - 8, x - w / 2));
   const bg = document.createElement('div'); bg.className = 'hc-menubg'; bg.id = 'hcMenuBg'; bg.dataset.act = 'hcMenuClose'; document.body.appendChild(bg);
+  const el = document.createElement('div'); el.className = 'hc-menu'; el.id = 'hcMenu'; el.setAttribute('role', 'menu');
+  el.style.left = left + 'px'; el.style.top = Math.max(8, top) + 'px'; el.style.transformOrigin = `${Math.round(x - left)}px ${up ? '100%' : '0%'}`;
+  el.innerHTML = items.map(([a, ic, t]) => `<button data-act="${a}" role="menuitem">${ic}${t}</button>`).join('');
+  document.body.appendChild(el); msgEl.classList.add('hc-picked');
+  bg._spFrom = { o: 0, s: 1, y: 0 }; hcSpring(bg, { o: 1 });
+  el._spFrom = { o: 0, s: 0.9, y: up ? 6 : -6 }; hcSpring(el, { o: 1, s: 1, y: 0 }, { response: 0.32 });
 }
-function hcMenuClose() { ['hcMenu', 'hcMenuBg'].forEach(id => { const e = $(id); if (e) e.remove(); }); document.querySelectorAll('.hc-picked').forEach(e => e.classList.remove('hc-picked')); }
+function hcMenuClose(now) {
+  const el = $('hcMenu'), bg = $('hcMenuBg');
+  document.querySelectorAll('.hc-picked').forEach(e => e.classList.remove('hc-picked'));
+  [el, bg].forEach(e => { if (!e) return; e.id = ''; e.style.pointerEvents = 'none'; if (now === true) return e.remove(); hcSpring(e, e === el ? { o: 0, s: 0.96 } : { o: 0 }, { response: 0.22, done: () => e.remove() }); });
+}
+/* ===== 답글: 입력칸 위 인용(앞부분 2줄, 넘치면 …) · ✕로 빼기. 뒤 화면이 안 움직이게 입력칸 위에 떠 있음(추천 칩 자리를 덮음) ===== */
+function hcReplyBar() {
+  const r = HC.reply; if (!r) return '';
+  return `<div class="hc-rbar" id="hcRBar" style="opacity:1"><div class="hc-rtxt"><small>${HC_IC.reply}${esc(CH[S.type].name)}의 답에 답글</small><p>${esc(r.text)}</p></div><button class="hc-rx" data-act="hcReplyX" aria-label="답글 빼기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+}
+function hcReplyOn(m) {
+  HC.reply = { id: m.id, text: (m.lines || []).join(' ').slice(0, 160) };
+  const bar = $('coachIn'), cc = $('cc'); if (!bar || !cc) return;
+  const old = $('hcRBar'); if (old) old.remove();
+  bar.insertAdjacentHTML('afterbegin', hcReplyBar()); cc.classList.add('replying');
+  const el = $('hcRBar'); el._spFrom = { o: 0, s: 1, y: 14 }; hcSpring(el, { o: 1, y: 0 }, { response: 0.34 });
+}
+function hcReplyOff(sent) {
+  HC.reply = null; const cc = $('cc'), el = $('hcRBar'); if (cc) cc.classList.remove('replying');
+  if (!el) return; el.id = ''; el.style.pointerEvents = 'none';
+  if (!el._sp) el._spFrom = { o: 1, s: 1, y: 0 };
+  hcSpring(el, sent ? { o: 0, y: -6 } : { o: 0, y: 10 }, { response: 0.24, done: () => el.remove() });
+}
+function hcCopyText(t) {
+  const fallback = () => { let r = false; try { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0'; document.body.appendChild(ta); ta.select(); r = document.execCommand('copy'); ta.remove(); } catch { r = false; } toast(r ? '복사됐어요' : '복사를 못 했어요'); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(() => toast('복사됐어요'), fallback); else fallback();
+}
+/* 공유: 손가락으로 쓰는 화면 + 공유창이 되는 곳은 기본 공유창, 그 밖(PC 등)은 복사로 대신. 공유창을 닫거나 취소하면 아무것도 안 띄움 */
+function hcShareText(t) {
+  const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  if (touch && navigator.share) return navigator.share({ text: t }).catch(e => { if (e && e.name === 'AbortError') return; hcCopyText(t); });
+  hcCopyText(t);
+}
 document.addEventListener('contextmenu', e => { const m = e.target.closest('#cc .cc-msg.bot[data-i]'); if (!m || +m.dataset.i < 0) return; e.preventDefault(); hcMenuAt(m, e.clientX, e.clientY); });
 document.addEventListener('touchstart', e => {
   const m = e.target.closest('#cc .cc-msg.bot[data-i]'); if (!m || +m.dataset.i < 0 || e.target.closest('button,a,.hc-row')) return;
@@ -223,7 +287,10 @@ document.addEventListener('click', e => {
     hcMore: () => toast(`실제 앱 «${v}» 센터 화면으로 가요(시험판)`),
     hcPay: () => toast(`실제 앱 «${v}» 결제 화면으로 가요(시험판)`),
     hcRecAdd: () => hcRecAdd(+v),
-    hcCopy: () => { const m = HC.lpMsg; hcMenuClose(); if (!m) return; const t = (m.lines || []).join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('복사했어요'), () => toast('복사를 못 했어요')); },
+    hcCopy: () => { const m = HC.lpMsg; hcMenuClose(); if (!m) return; hcCopyText((m.lines || []).join('\n')); },
+    hcShare: () => { const m = HC.lpMsg; hcMenuClose(); if (!m) return; hcShareText((m.lines || []).join('\n')); },
+    hcReply: () => { const m = HC.lpMsg; hcMenuClose(); if (!m || !m.id) return; hcReplyOn(m); },
+    hcReplyX: () => hcReplyOff(false),
     hcReportMsg: () => { const m = HC.lpMsg; hcMenuClose(); hcReportSheet(m); },
     hcMenuClose: () => hcMenuClose(),
     hcReport: () => hcReportSheet(null),

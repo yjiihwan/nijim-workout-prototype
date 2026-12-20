@@ -28,12 +28,14 @@ function ccTxt(s) { s = String(s); let o = '', i = 0; s.replace(CC_NUM, (m, at) 
 function ccBubble(m, i) {
   if (m.who === 'me') {
     const ph = m.photoId ? `<span class="cc-photo" data-photo="${esc(m.photoId)}">${CC_PHOTO[m.photoId] ? `<img src="${CC_PHOTO[m.photoId]}" alt="보낸 사진">` : ''}</span>` : '';
-    return `<div class="cc-msg me${m.react ? ' r' : ''}${m.photoId ? ' ph' : ''}" data-i="${i}"><div class="cc-bub">${ph}${m.text ? esc(m.text) : ''}${m.react ? `<span class="cc-react">${m.react}</span>` : ''}</div></div>`;
+    const bub = `<div class="cc-bub">${ph}${m.text ? esc(m.text) : ''}${m.react ? `<span class="cc-react">${m.react}</span>` : ''}</div>`;
+    const q = m.reply && m.reply.text ? `<div class="cc-qwrap"><div class="cc-qlab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 4 12l6 6M4.5 12H14a6 6 0 0 1 6 6"/></svg>${esc(CH[S.type].name)}에게 보낸 답글</div><div class="cc-quote"><span>${esc(m.reply.text)}</span></div>${bub}</div>` : '';
+    return `<div class="cc-msg me${m.react ? ' r' : ''}${m.photoId ? ' ph' : ''}${q ? ' q' : ''}" data-i="${i}">${q || bub}</div>`;
   }
   if (m.err) return `<div class="cc-msg" data-i="${i}"><div class="cc-bub">${esc(TU('err'))}<span class="cc-sub">${esc(TU('errSub'))}</span><button class="cc-retry" data-act="ccRetry" data-v="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('retry'))}</button></div></div>`;
   const tag = m.stopped || m.proactive ? '' : (m.fixed || MEDF()[m.kind]) ? TU('tag.fixed') : m.kind === 'info' ? TU('tag.info') : FIND_K.test(m.kind || '') ? TU('tag.free') : '';
   const wide = (m.cards && m.cards.length) || (m.media && m.media.length) ? ' wide' : '';
-  return `<div class="cc-msg bot" data-i="${i}"${m.id ? ` data-id="${esc(m.id)}"` : ''}><div class="cc-bub${wide}"><span class="cc-txt">${(m.lines || []).map(ccTxt).join('<br>')}</span>${m.hint ? `<span class="cc-sub">${esc(m.hint)}</span>` : ''}${typeof hcExtras === 'function' ? hcExtras(m, i) : ''}${tag ? `<span class="cc-sub">${esc(tag)}</span>` : ''}</div>${m.lpHint ? `<div class="cc-lphint">${esc(TU('longpressHint'))}</div>` : ''}</div>`;
+  return `<div class="cc-msg bot" data-i="${i}"${m.id ? ` data-id="${esc(m.id)}"` : ''}><div class="cc-bub${wide}"><span class="cc-txt">${(m.lines || []).map(ccTxt).join('<br>')}</span>${m.hint ? `<span class="cc-sub">${esc(m.hint)}</span>` : ''}${typeof hcExtras === 'function' ? hcExtras(m, i) : ''}${tag ? `<span class="cc-sub">${esc(tag)}</span>` : ''}</div></div>`;
 }
 function ccFace(st) {   // 스프라이트가 없을 때: 지금 그림 + 표정만
   return charFit(S.type, S.level, 116, st === 'done' ? 'excited' : st === 'error' ? 'meh' : null);
@@ -70,7 +72,7 @@ function ccView(mode) {
   const corner = home
     ? `<button class="cc-back cc-search" data-act="ccSearch" id="ccSearch" aria-label="찾기 — 입력칸으로"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="cc-back cc-bell" data-act="ccBell" id="ccBell" aria-label="알림"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg></button>`
     : `<button class="cc-back" data-act="back" data-v="" id="backBtn" aria-label="운동기록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`;
-  return `<div class="ccw${ccSprite() ? ' spr' : ' still'}${home ? ' home' : ''}" id="cc">
+  return `<div class="ccw${ccSprite() ? ' spr' : ' still'}${home ? ' home' : ''}${typeof HC !== 'undefined' && HC.reply ? ' replying' : ''}" id="cc">
   <div class="cc-list" id="ccList"><div class="cc-pad"></div>${tools}<div class="cc-chat" id="ccChat">${ccBubble(greet, -1)}${c.msgs.map(ccBubble).join('')}</div>
     ${full ? `<div class="cc-full" id="coachFull">${TU('full', { max: COACH_MAX })}</div>` : ''}</div>
   <div class="cc-top"><div class="cc-fade"></div>
@@ -81,7 +83,7 @@ function ccView(mode) {
     <div class="cc-tag${pill ? ' two' : ''}" id="ccTag"><b>${esc(nm)}</b><small id="ccTagS" class="${CCS.st === 'error' ? 'err' : ''}">${pill}</small></div>
   </div>
   <div class="cc-bottom" id="ccBottom">${chips}
-    <div class="cc-bar" id="coachIn"><button class="cc-att" data-act="ccPhoto" id="ccAtt" aria-label="사진 보내기"><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.4"/><path d="M8.5 6l1.4-2h4.2l1.4 2"/></svg></button><input id="coachQ" placeholder="${full ? '찾기·혜택은 계속 물어볼 수 있어요' : `${esc(nm)}에게 물어보기`}" maxlength="80" autocomplete="off" enterkeyhint="send"><button class="cc-send" data-act="coachSend" id="ccSend" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+    <div class="cc-bar" id="coachIn">${typeof hcReplyBar === 'function' ? hcReplyBar() : ''}<button class="cc-att" data-act="ccPhoto" id="ccAtt" aria-label="사진 보내기"><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.4"/><path d="M8.5 6l1.4-2h4.2l1.4 2"/></svg></button><input id="coachQ" placeholder="${full ? '찾기·혜택은 계속 물어볼 수 있어요' : `${esc(nm)}에게 물어보기`}" maxlength="80" autocomplete="off" enterkeyhint="send"><button class="cc-send" data-act="coachSend" id="ccSend" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
     <input type="file" accept="image/*" id="ccFile" class="cc-file" tabindex="-1" aria-hidden="true">
   </div></div>`;
 }
@@ -152,9 +154,13 @@ function ccAppend(html) { const ch = $('ccChat'); if (!ch) return null; ch.inser
 const CC_PHOTO = {};   // 사진 id → 화면용 주소(본인 토큰으로 받아 둔 것만)
 let CC_LOC = null;     // 위치 켬(시험판은 구로디지털단지역 자리로 흉내)
 const clOf = (kind, q) => { if (!kind) return classifyH(q); const r = HX.words.rules.find(x => (x.answerKey || x.kind) === kind); return r ? { kind, rule: r.kind, where: r.where, group: r.group } : { kind, rule: kind, where: whereOf(kind), group: '' }; };
+/* 답글로 보낸 말이 혼자선 뜻이 없는 갈래(애매한 말·자유 대화)면 서버 «답글» 갈래로 — 서버 engine.replyRoute 와 같은 규칙 */
+const CC_REPLY_K = ['vague', 'free'];
+function ccReplyRoute(c, hasReply) { return hasReply && CC_REPLY_K.includes(c.kind) ? { kind: 'reply', rule: 'reply', where: 'server', group: '답글' } : c; }
 function ccFlow(q, kind, opt = {}) {
   const c = S.coach; q = String(q || '').trim().slice(0, 80); if ((!q && !opt.photoId) || CCS.busy || !HX) return;
-  const photoId = opt.photoId || null, cl = photoId && !q ? { kind: 'photo', where: 'server', group: '사진' } : clOf(kind, q);
+  const photoId = opt.photoId || null, rp = photoId ? null : opt.reply !== undefined ? opt.reply : (typeof HC !== 'undefined' && HC.reply) || null;
+  const cl = photoId && !q ? { kind: 'photo', where: 'server', group: '사진' } : ccReplyRoute(clOf(kind, q), !!rp);
   if (needsGate(cl, !!photoId)) { c.pendingQ = { q, kind: kind || null, photoId }; save(); return render(); }
   const counted = countsK(cl, !!photoId);
   if (counted && c.used >= COACH_MAX) return toast(TU('fullToast', { max: COACH_MAX }));
@@ -162,24 +168,25 @@ function ccFlow(q, kind, opt = {}) {
   if (local && cl.kind === 'next' && local.ex && local.ex.length) local.recordAdd = true;
   ccClear(); CCS.busy = true; CCS.stopReq = false; const fail = CCS.failNext && cl.where !== 'fixed'; CCS.failNext = false; ccFailMark();
   const inp = $('coachQ'); if (inp) { inp.value = ''; inp.blur(); }
-  const meMsg = { who: 'me', text: q, at: new Date().toISOString(), ...(photoId ? { photoId } : {}) };
+  const meMsg = { who: 'me', text: q, at: new Date().toISOString(), ...(photoId ? { photoId } : {}), ...(rp ? { reply: { id: rp.id, text: rp.text } } : {}) };
+  if (rp && typeof hcReplyOff === 'function') hcReplyOff(true);
   c.msgs.push(meMsg); c.msgs = c.msgs.slice(-200); const meI = c.msgs.length - 1; save();
   const meEl = ccAppend(ccBubble(meMsg, meI)); if (meEl) meEl.classList.add('cc-pop');
   ccSendBtn('stop'); const cc = $('cc'); if (cc) cc.classList.add('busy'); ccToEnd(true);
   ccSet('think'); ccPill(CC_LABEL.think);
   let res = null, dots = null, dotsAt = 0, shown = false;
-  const req = fail ? Promise.reject(new Error('sim')) : capi('/v1/chat', { method: 'POST', json: { text: q, photoId, local: local ? { kind: cl.kind, lines: local.lines, hint: local.hint, ex: local.ex, recordAdd: !!local.recordAdd } : null, loc: CC_LOC, char: CH[S.type].name } })
+  const req = fail ? Promise.reject(new Error('sim')) : capi('/v1/chat', { method: 'POST', json: { text: q, photoId, local: local ? { kind: cl.kind, lines: local.lines, hint: local.hint, ex: local.ex, recordAdd: !!local.recordAdd } : null, loc: CC_LOC, char: CH[S.type].name, ...(rp ? { replyTo: rp.id } : {}) } })
     .then(async r => { const j = await r.json().catch(() => ({})); if (r.status === 429 && j.why === 'quota') return { quotaFull: true, quota: j.quota }; if (!r.ok || !j.ok) throw new Error(j.why || String(r.status)); return j; });
   req.then(j => { res = { j }; step(); }, e => { res = { e }; step(); });
   const step = () => { if (!dots || !res || shown) return; shown = true; ccLater(finish, Math.max(0, CC_T.write - (ccNow() - dotsAt))); };
   ccLater(() => { ccSet('type'); ccPill(CC_LABEL.type); dots = ccAppend('<div class="cc-msg" id="ccDots"><div class="cc-bub cc-typing"><i></i><i></i><i></i></div></div>') || true; dotsAt = ccNow(); ccToEnd(true); step(); }, Math.max(CC_T.thinkMin, CC_T.think));
   function finish() {
     const d = $('ccDots'); if (d) d.remove();
-    if (res.e) { const bot = { who: 'bot', err: true, q, kind: kind || null, photoId }; c.msgs.push(bot); save(); ccSet('error'); ccPill(CC_LABEL.error, true); ccAppend(ccBubble(bot, c.msgs.length - 1)); return ccEnd(false); }
+    if (res.e) { const bot = { who: 'bot', err: true, q, kind: kind || null, photoId, ...(rp ? { reply: rp } : {}) }; c.msgs.push(bot); save(); ccSet('error'); ccPill(CC_LABEL.error, true); ccAppend(ccBubble(bot, c.msgs.length - 1)); return ccEnd(false); }
     const j = res.j;
     if (j.quotaFull) { c.msgs.splice(meI, 1); c.used = j.quota; save(); CCS.busy = false; toast(TU('fullToast', { max: COACH_MAX })); return render(); }
     Object.assign(meMsg, j.me, photoId ? { photoId } : {}); c.used = j.quota;
-    const bot = j.bot; if (!c.lpHinted) { bot.lpHint = true; c.lpHinted = true; }
+    const bot = j.bot;
     if (CCS.stopReq) { bot.lines = [TU('stopped')]; bot.stopped = true; bot.cards = []; bot.media = []; bot.chips = []; }
     c.msgs.push(bot); c.msgs = c.msgs.slice(-200); save(); ccQuota();
     ccPill(CC_LABEL.answer);
@@ -195,7 +202,7 @@ function ccQuota() { const q2 = $('coachLeft'); if (q2) { q2.textContent = `남�
    정본 표 = docs/COACH_REACT_EMOJI.md (실서비스에선 AI 가 답을 쓸 때 같은 목록에서 하나를 고름) */
 const RX = k => new RegExp(HX.words.parts.react[k]);   // 이모지 고르는 낱말 = 하네스 words.parts.react
 const CC_REACT = [
-  ['', b => !b || b.err || b.fixed || !!MEDF()[b.kind] || b.proactive || /^(find_|events|subscribe|trial|day_pass|new_centers|pass_types|privacy|report_intent|memo_view|forget|tone_|freq_|mood_low)/.test(b.kind || '') || b.kind === 'unknown' || b.stopped || !(b.lines || []).length],   // 아픔·질환·식단·못 알아들음·멈춘 답 = 없음
+  ['', b => !b || b.err || b.fixed || !!MEDF()[b.kind] || b.proactive || /^(find_|events|subscribe|trial|day_pass|new_centers|pass_types|privacy|report_intent|memo_view|forget|tone_|freq_|mood_low|reply$)/.test(b.kind || '') || b.kind === 'unknown' || b.stopped || !(b.lines || []).length],   // 아픔·질환·식단·못 알아들음·멈춘 답 = 없음
   ['❤️', b => b.kind === 'thanks'],
   ['👋', b => b.kind === 'greet'],
   ['😆', b => b.kind === 'joke'],
@@ -294,7 +301,7 @@ document.addEventListener('click', e => {
   if (a === 'ccFail') { e.stopImmediatePropagation(); CCS.failNext = true; ccFailMark(); return; }
   if (a === 'ccRetry') { e.stopImmediatePropagation(); if (CCS.busy) return;
     const c = S.coach, i = +b.dataset.v, m = c.msgs[i]; if (!m || !m.err) return;
-    c.msgs.splice(i - 1, 2); save(); CCS.st = 'idle'; render(); ccFlow(m.q, m.kind, { photoId: m.photoId }); return; }
+    c.msgs.splice(i - 1, 2); save(); CCS.st = 'idle'; render(); ccFlow(m.q, m.kind, { photoId: m.photoId, reply: m.reply || null }); return; }
 }, true);
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.id !== 'coachQ' || !$('cc') || e.isComposing) return;

@@ -460,7 +460,7 @@ document.addEventListener('click', e => {
     coachGateClose: () => { S.coach.pendingQ = null; },
     coachUsed: () => { S.coach.used = +v; if (typeof hcSimQuota === 'function') hcSimQuota(+v); },
     coachClear: () => { if (typeof hcClearChat === 'function') { hcClearChat(); return 1; } S.coach.msgs = []; S.coach.hinted = {}; },
-    coachNewUser: () => { S.records = []; S.hist = {}; S.coach.msgs = []; S.coach.hinted = {}; S.coach.agreed = false; S.coach.lpHinted = false; S.coach.pendingQ = null; S.me = null; S.bodyweight = null; ensureMe(); S.dataDemo = 'normal'; if (typeof hcNewGuest === 'function') hcNewGuest(); toast('기록 0·내 정보 없는 새 사용자로 바꿨어요(시연)'); },
+    coachNewUser: () => { S.records = []; S.hist = {}; S.coach.msgs = []; S.coach.hinted = {}; S.coach.agreed = false; S.coach.pendingQ = null; S.me = null; S.bodyweight = null; ensureMe(); S.dataDemo = 'normal'; if (typeof hcNewGuest === 'function') hcNewGuest(); toast('기록 0·내 정보 없는 새 사용자로 바꿨어요(시연)'); },
     coachReset: () => { S.coach.agreed = false; S.coach.hinted = {}; ensureMe(); S.me.asked = false; S.me.ob = null; toast('다음 운동 질문 때 «시작하기 전에»가 다시 떠요(시연)'); },
     report: () => { S.repFrom = v === 'coach' ? 'coach' : 'stats'; S.repWeek = 1; return go('workout', 'report'); },
     repWeek: () => { S.repWeek = Math.max(0, Math.min(8, S.repWeek + dd)); },

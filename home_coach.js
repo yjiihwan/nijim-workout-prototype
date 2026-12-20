@@ -129,7 +129,7 @@ function hcHelloSlot() {   // 자리만 바꿈(대화 목록은 그대로)
   if (HC.hello === 'gone') { HC.hello = ''; if (w) w.classList.remove('on'); return; }   // 할 말이 없으면 점만 흐려지고 자리는 이번 화면에선 그대로(아래가 튀지 않게)
   const html = hcHelloMarkup(); if (!html) return;
   if (w) w.outerHTML = html; else { ch.insertAdjacentHTML('beforeend', html); ccToEnd(false); }
-  if (HC.hello === 'wait' && !HC.helloOn) requestAnimationFrame(() => requestAnimationFrame(() => { HC.helloOn = true; const x = $('hcHello'); if (x) x.classList.add('on'); }));
+  if (HC.hello === 'wait' && !HC.helloOn) requestAnimationFrame(() => requestAnimationFrame(() => { if (HC.hello !== 'wait') return; HC.helloOn = true; const x = $('hcHello'); if (x) x.classList.add('on'); }));   // 첫마디가 2프레임 안에 먼저 와서 치웠으면 다시 켜지 않음
 }
 function hcClearChat() {
   sheet(`<div class="h2">대화를 지울까요?</div><div class="muted" style="line-height:1.6;word-break:keep-all">지금까지 나눈 대화와 보낸 사진, 코치가 적어 둔 메모가 지워져요.<br>말투·말 걸기 세기·싫다고 한 주제는 그대로 둬요.</div>

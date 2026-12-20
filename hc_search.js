@@ -101,9 +101,9 @@ function hsFit() {   // 검색 화면은 늘 휴대폰 화면 전체를 덮고(�
   if (body) body.style.paddingBottom = `${Math.max(0, Math.round(h - seen)) + 24}px`;
 }
 const hsHeld = () => HS.open || HS.hold;
-/* 열림 움직임: 키보드가 뜰 때 Safari 가 잠깐(첫 번엔 0.4초) 멈추므로 JS 프레임 대신 화면 합성 단계에서 도는 CSS 전환으로.
-   곡선은 hcSpring 과 같은 감쇠 1.0·반응 0.3초 스프링을 linear() 점으로 옮긴 것. transform·opacity 만 */
-const HS_EASE = (() => { const w = 2 * Math.PI / 0.3, T = 0.6, n = 24, p = []; for (let k = 0; k <= n; k++) { const t = T * k / n, x = k === n ? 1 : 1 - (1 + w * t) * Math.exp(-w * t); p.push(x.toFixed(4)); } return { ms: T * 1000, f: `linear(${p.join(',')})` }; })();
+/* 열림 움직임: 처음 키보드를 띄울 때 Safari 주 작업이 0.4초쯤 멈추므로, JS 프레임이나 linear() 곡선(합성 단계로 안 넘어가 같이 멈춤) 대신
+   화면 합성 단계에서 도는 cubic-bezier 전환으로. 곡선은 hcSpring 과 같은 감쇠 1.0·반응 0.3초 스프링에 맞춘 것(0.4초 동안 차이 최대 0.023). transform·opacity 만 */
+const HS_EASE = { ms: 400, f: 'cubic-bezier(0.25,0.3,0.05,1)' };
 function hsEnter(el) {
   const reduce = typeof ccReduce === 'function' && ccReduce();
   el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = reduce ? 'none' : 'translateY(10px)';
@@ -140,12 +140,13 @@ function hsDone(after) {
   if (!el) { HS.hold = false; return; }
   el.style.pointerEvents = 'none'; el.id = '';
   { const cs = getComputedStyle(el), m = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform); el.style.transition = 'none'; el.style.opacity = cs.opacity; el.style.transform = cs.transform === 'none' ? 'none' : cs.transform; el._sp = null; el._spFrom = { o: +cs.opacity, s: 1, y: m.f }; }   // 열림 전환 도중이어도 지금 모습에서 이어서 닫힘
-  hsSettle(() => {
+  if (window.scrollY !== HS.winY) window.scrollTo(0, HS.winY);
+  after();   // 검색 화면이 아직 다 덮고 있는 이 프레임에 뒤 대화 자리를 맞춤(자리 바뀌는 게 안 보임)
+  hcSpring(el, { o: 0, y: 10 }, { response: 0.26, done: () => el.remove() });   // 키보드가 내려가는 것과 함께 바로 사라짐 — 키보드 다 내려간 걸 Safari 가 늦게(0.2초쯤) 알려 줘 그걸 기다리면 멈춘 듯 보였음
+  hsSettle(() => {   // 뒤 화면 크기는 키보드가 다 내려간 뒤에만 다시 맞춤(검색 중엔 크기를 붙잡아 둬서 보통은 바뀌는 것 없음)
+    HS.hold = false;
     if (typeof ccFit === 'function') ccFit();
     if (window.scrollY !== HS.winY) window.scrollTo(0, HS.winY);
-    after();   // 검색 화면이 아직 덮고 있는 동안 뒤 대화 자리를 맞춤(자리 바뀌는 게 안 보임)
-    HS.hold = false;
-    hcSpring(el, { o: 0, y: 10 }, { response: 0.26, done: () => el.remove() });
   });
 }
 function hsClose() {

@@ -99,6 +99,16 @@ function hsFit() {
   if (vv) { el.style.height = vv.height + 'px'; el.style.top = vv.offsetTop + 'px'; } else el.style.height = '';
 }
 const hsHeld = () => HS.open || HS.hold;
+/* 열림 움직임: 키보드가 뜰 때 Safari 가 잠깐(첫 번엔 0.4초) 멈추므로 JS 프레임 대신 화면 합성 단계에서 도는 CSS 전환으로.
+   곡선은 hcSpring 과 같은 감쇠 1.0·반응 0.3초 스프링을 linear() 점으로 옮긴 것. transform·opacity 만 */
+const HS_EASE = (() => { const w = 2 * Math.PI / 0.3, T = 0.6, n = 24, p = []; for (let k = 0; k <= n; k++) { const t = T * k / n, x = k === n ? 1 : 1 - (1 + w * t) * Math.exp(-w * t); p.push(x.toFixed(4)); } return { ms: T * 1000, f: `linear(${p.join(',')})` }; })();
+function hsEnter(el) {
+  const reduce = typeof ccReduce === 'function' && ccReduce();
+  el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = reduce ? 'none' : 'translateY(10px)';
+  void el.offsetHeight;
+  el.style.transition = reduce ? 'opacity 160ms linear' : `opacity ${HS_EASE.ms}ms ${HS_EASE.f}, transform ${HS_EASE.ms}ms ${HS_EASE.f}`;
+  el.style.opacity = '1'; el.style.transform = reduce ? 'none' : 'translateY(0px)';
+}
 function hsOpen() {
   if (HS.open || !$('cc')) return;
   const L = $('ccList'); HS.saved = L ? L.scrollTop : 0; HS.winY = window.scrollY; HS.open = true; HS.hold = true; HS.q = '';
@@ -111,7 +121,7 @@ function hsOpen() {
   const inp = el.querySelector('#hsQ');
   inp.addEventListener('input', () => { HS.q = inp.value; el.querySelector('#hsX').hidden = !inp.value; clearTimeout(HS.t); HS.t = setTimeout(hsList, 90); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(HS.t); hsList(); inp.blur(); } if (e.key === 'Escape') hsClose(); });
-  el._spFrom = { o: 0, s: 1, y: 10 }; hcSpring(el, { o: 1, y: 0 }, { response: 0.3 });
+  hsEnter(el);
   inp.focus({ preventScroll: true });   // 손가락 누름 안에서 바로 — 아이폰도 검색칸 키보드가 뜸(대화 입력칸은 건드리지 않음)
 }
 /* 키보드가 내려가 화면 높이가 돌아올 때까지 기다림(최대 0.8초) */
@@ -127,6 +137,7 @@ function hsDone(after) {
   const inp = el && el.querySelector('#hsQ'); if (inp) inp.blur();
   if (!el) { HS.hold = false; return; }
   el.style.pointerEvents = 'none'; el.id = '';
+  { const cs = getComputedStyle(el), m = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform); el.style.transition = 'none'; el.style.opacity = cs.opacity; el.style.transform = cs.transform === 'none' ? 'none' : cs.transform; el._sp = null; el._spFrom = { o: +cs.opacity, s: 1, y: m.f }; }   // 열림 전환 도중이어도 지금 모습에서 이어서 닫힘
   hsSettle(() => {
     if (typeof ccFit === 'function') ccFit();
     if (window.scrollY !== HS.winY) window.scrollTo(0, HS.winY);

@@ -105,6 +105,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 .ai-list{display:flex;flex-direction:column;gap:6px}
 .ai-m{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) 260px;align-items:center;gap:6px 12px;width:100%;text-align:left;background:#fff;border:1px solid var(--g2);border-radius:14px;padding:12px 14px 16px;transition:transform .18s cubic-bezier(.2,.9,.3,1.2)}
 .ai-m:active{transform:scale(.99)}
+.ai-m.lock{background:#FAFAFB}.ai-m.lock:active{transform:none}.ai-m.lock .ai-dot{opacity:.35}.ai-empty+.ai-list{margin-top:10px}
 .ai-m.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .ai-dot{width:18px;height:18px;border-radius:50%;border:2px solid #C9C9D0;display:grid;place-items:center}
 .ai-m.on .ai-dot{border-color:var(--ink)}.ai-m.on .ai-dot::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--ink)}

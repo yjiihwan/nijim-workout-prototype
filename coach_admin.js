@@ -1,5 +1,5 @@
 'use strict';
-/* 니짐내짐 코치 관리(플랫폼 관리자만) — ① 마음 건강 알림 ② 코치 신고함 ③ 대화 열람(유사시만 · 사유+메모 필수 · 열람 기록) ④ 열람 기록 ⑤ 코치 하네스(읽기 전용)
+/* 니짐내짐 코치 관리(플랫폼 관리자만) — ① 마음 건강 알림 ② 코치 신고함 ③ 대화 열람(유사시만 · 사유+메모 필수 · 열람 기록) ④ 열람 기록 ⑤ 코치 하네스(읽기 전용) ⑥ 코치 AI 설정(coach_admin_ai.js)
    하네스 칸은 코치 서버가 읽는 coach_harness/ 파일을 그대로 받아 보여 준다(같은 원본 · 파일이 바뀌면 새로고침에 바로 반영).
    로그인 열쇠는 이 탭(sessionStorage)에만 — 창을 닫으면 사라짐. */
 const API = (() => {
@@ -17,7 +17,7 @@ async function api(path, opt = {}) {
   const r = await fetch(API + path, { ...opt, headers: { ...(opt.headers || {}), ...(A.tok ? { Authorization: 'Bearer ' + A.tok } : {}), ...(opt.json ? { 'Content-Type': 'application/json' } : {}) }, body: opt.json ? JSON.stringify(opt.json) : undefined });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) { A.tok = ''; sessionStorage.removeItem('nj_coach_admin_tok'); }
-  if (!r.ok) { const e = new Error(j.why || String(r.status)); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(j.why || String(r.status)); e.status = r.status; e.body = j; throw e; }
   return j;
 }
 async function load(force) {
@@ -28,6 +28,7 @@ async function load(force) {
     if (A.tab === 'harness' && (force || !A.hx)) A.hx = await api('/admin/v1/harness');
     if (A.tab === 'chat' && (force || !A.members)) { const j = await api('/admin/v1/members' + (A.mq ? '?q=' + encodeURIComponent(A.mq) : '')); A.members = j.members; A.reasons = j.reasons; }
     if (A.tab === 'log' && (force || !A.log)) { A.log = await api('/admin/v1/access-log'); A.reasons = A.log.reasons; }
+    if (A.tab === 'ai') await aiLoad(force);
   } catch (e) { A.err = e.status === 403 ? '플랫폼 관리자만 볼 수 있어요' : e.status === 401 ? '' : '불러오지 못했어요 · 잠시 뒤 다시 눌러 주세요'; }
   draw();
 }
@@ -159,14 +160,15 @@ function harnessHTML() {
 
 function draw() {
   if (!A.tok) { $('app').innerHTML = loginHTML(); return; }
-  const T = [['mood', '마음 건강 알림'], ['report', '코치 신고함'], ['chat', '대화 열람'], ['log', '열람 기록'], ['harness', '코치 하네스']];
+  const T = [['mood', '마음 건강 알림'], ['report', '코치 신고함'], ['chat', '대화 열람'], ['log', '열람 기록'], ['harness', '코치 하네스'], ['ai', '코치 AI 설정']];
   $('app').innerHTML = `<div class="ca"><aside class="ca-side"><b class="ca-logo">니짐내짐<small>코치 관리 · 시험판</small></b>${T.map(([k, l]) => `<a href="#${k}" class="${A.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${l}</a>`).join('')}<button class="ca-out" data-act="logout">나가기</button></aside>
-    <main class="ca-main">${A.err ? `<div class="ca-empty err" id="caErr">${esc(A.err)}</div>` : A.tab === 'mood' ? moodHTML() : A.tab === 'report' ? reportHTML() : A.tab === 'chat' ? chatHTML() : A.tab === 'log' ? logHTML() : harnessHTML()}</main></div>`;
+    <main class="ca-main">${A.err ? `<div class="ca-empty err" id="caErr">${esc(A.err)}</div>` : A.tab === 'mood' ? moodHTML() : A.tab === 'report' ? reportHTML() : A.tab === 'chat' ? chatHTML() : A.tab === 'log' ? logHTML() : A.tab === 'ai' ? aiHTML() : harnessHTML()}</main></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, v = b.dataset.v;
   if (a === 'login') return login();
-  if (a === 'logout') { A.tok = ''; sessionStorage.removeItem('nj_coach_admin_tok'); A.hx = A.alerts = A.reports = A.members = A.view = A.open = A.log = null; return draw(); }
+  if (aiClick(a, b)) return;
+  if (a === 'logout') { A.tok = ''; sessionStorage.removeItem('nj_coach_admin_tok'); A.hx = A.alerts = A.reports = A.members = A.view = A.open = A.log = null; AIS.v = null; return draw(); }
   if (a === 'repOpen') { A.tab = 'chat'; history.replaceState(null, '', '#chat'); A.view = null; A.wipe = null; A.ferr = ''; A.open = { uid: b.dataset.uid, reason: 'report', memo: '', reportId: b.dataset.id }; window.scrollTo(0, 0); return load(); }
   if (a === 'mOpen') { A.view = null; A.wipe = null; A.ferr = ''; A.open = { uid: b.dataset.uid, reason: '', memo: '', reportId: null }; window.scrollTo(0, 0); return draw(); }
   if (a === 'oReason') { A.open.reason = v; A.ferr = ''; return draw(); }
@@ -186,6 +188,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'caPw' || e.target.id === 'caId')) login(); });
 document.addEventListener('input', e => {
+  if (aiInput(e)) return;
   if (e.target.id === 'caMemo' && A.open) { A.open.memo = e.target.value; const g = $('caOpenGo'); if (g) g.disabled = !(A.open.reason && A.open.memo.trim().length >= 5); return; }
   if (e.target.id === 'caWMemo' && A.wipe) { A.wipe.memo = e.target.value; const g = $('caWipeGo'); if (g) g.disabled = A.wipe.memo.trim().length < 5; return; }
   if (e.target.id === 'caMq') { A.mq = e.target.value.trim(); clearTimeout(A.mqT); A.mqT = setTimeout(() => { A.members = null; load(true).then(() => { const q = $('caMq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }); }, 300); return; }

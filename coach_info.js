@@ -2,11 +2,13 @@
 /* v1.24 코치 «내 정보»: 첫 대화로 성별·나이·키·몸무게 받기 · 내 정보 화면 · 그 정보로 계산(기준표는 coach_config.js)
    몸무게는 기존 S.bodyweight(무게 확인)와 같은 칸. 모르는 값은 null — 계산에 지어 넣지 않는다 */
 const CC = COACH_CFG;
-const ensureMe = () => { S.me = Object.assign({ sex: null, age: null, height: null, asked: false, ob: null }, S.me || {}); };
+const ensureMe = () => { S.me = Object.assign({ sex: null, age: null, height: null, goal: null, asked: false, ob: null }, S.me || {}); };
 const me = () => { ensureMe(); return { sex: S.me.sex, age: S.me.age, height: S.me.height, w: S.bodyweight || null }; };
 const SEX_LABEL = { m: '남자', f: '여자', n: '선택 안 함' };
 const ageBand = age => age == null ? 'unknown' : (CC.AGE_BANDS.find(([a, b]) => age >= a && age < b) || [0, 0, 'f60'])[2];
-const meSummary = (p = me()) => [p.sex ? SEX_LABEL[p.sex] : null, p.age ? `${p.age}살` : null, p.height ? `${+p.height.toFixed(1)}cm` : null, p.w ? kg(p.w) : null].filter(Boolean).join(' · ');
+const GOAL_KEYS = ['cut', 'bulk', 'fit', 'keep'];
+const goalLabel = k => (HX && HX.local.onboarding.goals || {})[k] || null;
+const meSummary = (p = me()) => [p.sex ? SEX_LABEL[p.sex] : null, p.age ? `${p.age}살` : null, p.height ? `${+p.height.toFixed(1)}cm` : null, p.w ? kg(p.w) : null, S.me && S.me.goal ? goalLabel(S.me.goal) : null].filter(Boolean).join(' · ');
 const kg2 = w => `${+w.toFixed(2)}kg`;   // 1.25kg 처럼 둘째 자리까지
 const roundTo = (v, st, how = Math.round) => +(how(v / st + 1e-9) * st).toFixed(2);
 
@@ -52,16 +54,15 @@ function hintOnce(key) { const c = S.coach; c.hinted = c.hinted || {}; if (c.hin
 
 /* ===== 첫 대화(coachAgree 바로 뒤) ===== */
 /* 질문 문장은 하네스 onboarding — 하네스를 받은 뒤에 꺼낸다 */
-const OB_META = [{ k: 'sex' }, { k: 'age', unit: '살', ph: '예: 32', mode: 'numeric' }, { k: 'height', unit: 'cm', ph: '예: 168.5', mode: 'decimal' }, { k: 'weight', unit: 'kg', ph: '예: 62.5', mode: 'decimal' }];
+const OB_META = [{ k: 'sex' }, { k: 'age', unit: '살', ph: '예: 32', mode: 'numeric' }, { k: 'height', unit: 'cm', ph: '예: 168.5', mode: 'decimal' }, { k: 'weight', unit: 'kg', ph: '예: 62.5', mode: 'decimal' }, { k: 'goal' }];
 const OB_Q = { get length() { return OB_META.length; } };
 OB_META.forEach((m, i) => Object.defineProperty(OB_Q, i, { get: () => ({ ...m, q: TOB('q.' + m.k) }) }));
 const LATER_T = () => TOB('later');
 function obStart() {
   ensureMe();
-  S.me.ob = { step: 0, log: [
+  S.me.ob = { step: 0, skips: 0, log: [
     { who: 'bot', lines: TOB('intro1') },
     { who: 'bot', lines: TOB('intro2') },
-    { who: 'bot', lines: TOB('intro3') },
     { who: 'bot', lines: OB_Q[0].q, small: LATER_T() },
   ] };
 }
@@ -75,21 +76,35 @@ function checkVal(k, raw) {
   if (v < lo || v > hi) return { msg: TOB('check.range', { nm, v, u, lo, hi }) };
   return { v };
 }
-const setVal = (k, v) => { ensureMe(); if (k === 'weight') S.bodyweight = v; else S.me[k] = v; };
+const setVal = (k, v) => { ensureMe(); if (k === 'weight') S.bodyweight = v; else S.me[k] = v; if (k === 'goal') goalSync(); };
+/* 목표는 코치 서버 메모(목표 칸)에도 적는다 — 코치가 답을 만들 때 읽는 곳. 못 보내면 표시해 두고 다음에 코치를 열 때 다시 */
+function goalSync() {
+  ensureMe(); S.me.goalDirty = true; save();
+  if (typeof capi !== 'function') return;
+  capi('/v1/profile', { method: 'POST', json: { goal: S.me.goal || null } }).then(r => r.json()).then(j => { if (j && j.ok) { S.me.goalDirty = false; S.me.goalSrv = j.goal || null; save(); } }).catch(() => {});
+}
 function obAnswer(val, skip) {
   ensureMe(); const ob = S.me.ob; if (!ob) return;
   const Q = OB_Q[ob.step];
   if (skip) ob.log.push({ who: 'me', text: '나중에 할게' });   // harness-ok: 사용자 쪽 버튼 말
   else if (Q.k === 'sex') { setVal('sex', val); ob.log.push({ who: 'me', text: { m: '남자', f: '여자', n: '선택 안 할래' }[val] }); }   // harness-ok: 사용자 쪽 버튼 말
+  else if (Q.k === 'goal') { setVal('goal', val); ob.log.push({ who: 'me', text: goalLabel(val) }); }
   else {
     ob.log.push({ who: 'me', text: String(val).trim() || '(빈칸)' });
     const r = checkVal(Q.k, val); if (r.msg) { ob.log.push({ who: 'bot', lines: [r.msg] }); return; }
     setVal(Q.k, r.v); ob.log[ob.log.length - 1].text = `${+r.v.toFixed(1)}${Q.unit}`;
   }
+  if (skip || (Q.k === 'sex' && val === 'n')) {   // 건너뛰면 정확도 안내 — 처음 1번만 길게, 그 뒤는 짧은 말을 돌려 가며(같은 긴 문장 반복 X)
+    const again = TOB('skip.again'), lines = ob.skips ? [again[(ob.skips - 1) % again.length]] : TOB('skip.first');
+    if (ob.step + 1 < OB_Q.length) ob.log.push({ who: 'bot', lines });
+    else S.coach.msgs.push({ who: 'bot', kind: 'obskip', localOnly: true, at: new Date().toISOString(), lines });   // «내 정보 저장» 꼬리표 없이 · 마지막 질문(목표)을 건너뛰면 첫 질문 화면이 바로 닫히니 대화에 남김
+    ob.skips = (ob.skips || 0) + 1;
+  }
   ob.step++;
   if (ob.step < OB_Q.length) { ob.log.push({ who: 'bot', lines: OB_Q[ob.step].q, small: LATER_T() }); return; }
   const sum = meSummary();
-  S.coach.msgs.push({ who: 'bot', kind: 'info', localOnly: true, at: new Date().toISOString(), lines: sum ? TOB('done.sum', { sum }) : TOB('done.none') });
+  const doneSum = TOB('done.sum', { sum }), lines = sum ? (ob.skips ? doneSum.slice(0, -1) : doneSum) : TOB('done.none');   // 건너뛸 때 이미 «내 정보» 길을 말했으면 마지막 줄 반복 안 함
+  S.coach.msgs.push({ who: 'bot', kind: 'info', localOnly: true, at: new Date().toISOString(), lines });
   S.me.asked = true; S.me.ob = null;
   if (typeof coachFlushPending === 'function') setTimeout(coachFlushPending, 0);
 }
@@ -98,6 +113,8 @@ function coachObHTML(head, t, top) {
   const log = ob.log.map(m => m.who === 'me' ? `<div class="msg me"><div class="bub">${esc(m.text)}</div></div>` : bot(m)).join('');
   const dock = Q.k === 'sex'
     ? `<div class="obbtns">${[['m', '남자'], ['f', '여자'], ['n', '선택 안 할래']].map(([v, l]) => `<button class="chip" data-act="obSex" data-v="${v}">${l}</button>`).join('')}</div>`   // harness-ok: 성별 버튼 이름
+    : Q.k === 'goal'
+    ? `<div class="obbtns obgoal">${GOAL_KEYS.map(v => `<button class="chip" data-act="obGoal" data-v="${v}">${esc(goalLabel(v))}</button>`).join('')}</div>`
     : `<div class="cin obin"><label class="obfield"><input id="obIn" type="text" inputmode="${Q.mode}" enterkeyhint="done" autocomplete="off" maxlength="6" placeholder="${Q.ph}" aria-label="${Q.k}"><i>${Q.unit}</i></label><button class="btn sm" data-act="obOk" id="obOk">확인</button></div>`;
   return `${top || subHead(esc(askTitle()))}<div class="sec">${head}
   <div class="chat" id="obChat">${log}</div>
@@ -109,13 +126,27 @@ function vMyInfo() {
   const p = me(), field = (k, label, v, unit, mode, ph) => `<div class="row mirow" id="mi_${k}"><span>${label}</span><div class="mival"><label class="obfield"><input class="pin" data-k="${k}" type="text" inputmode="${mode}" enterkeyhint="done" autocomplete="off" maxlength="6" placeholder="${ph}" value="${v == null ? '' : +(+v).toFixed(1)}" aria-label="${label}"><i>${unit}</i></label>${v == null ? '' : `<button class="mix" data-act="meClear" data-v="${k}" aria-label="${label} 지우기">×</button>`}</div></div>`;
   return `${subHead('내 정보', S.infoFrom || 'settings', S.infoFrom === 'coach' ? '물어보기' : '설정')}<div class="sec">
   <div class="card" id="miCard"><div class="h2" style="font-size:16px;margin-top:0">${esc(chJo('이', '가'))} 아는 내 정보</div>
-  <div class="muted" style="margin-bottom:6px">처음 무게·올리는 폭·쉬는 시간·유산소 칼로리 계산에만 써요 · 다른 회원에겐 안 보여요 · 비워 둔 건 계산에 안 써요</div>
+  <div class="muted" style="margin-bottom:6px">처음 무게·올리는 폭·쉬는 시간·유산소 칼로리 계산과 목표에 맞춘 운동·먹는 얘기에만 써요 · 다른 회원에겐 안 보여요 · 비워 둔 건 안 써요</div>
   <div class="row mirow" id="mi_sex"><span>성별</span><div class="chips">${[['m', '남'], ['f', '여'], ['n', '선택 안 함']].map(([v, l]) => `<button class="chip ${p.sex === v ? 'on' : ''}" data-act="meSex" data-v="${v}">${l}</button>`).join('')}</div></div>
   ${field('age', '나이', p.age, '살', 'numeric', '비어 있음')}${field('height', '키', p.height, 'cm', 'decimal', '비어 있음')}${field('weight', '몸무게', p.w, 'kg', 'decimal', '비어 있음')}
+  <div class="row mirow migoal" id="mi_goal"><span>운동 목표</span><div class="chips">${GOAL_KEYS.map(v => `<button class="chip ${S.me.goal === v ? 'on' : ''}" data-act="meGoal" data-v="${v}">${esc(goalLabel(v) || v)}</button>`).join('')}</div></div>
+  ${talkGoalNote()}
   <div class="muted" style="margin-top:8px">몸무게는 기록한 무게가 너무 무거울 때 «정말 맞아요?» 하고 묻는 데도 써요 · 비우면 70kg으로 봐요</div></div>
   <button class="btn ghost" data-act="coach" id="miToCoach">${esc(askTitle())}</button></div>`;
 }
-SUB.myinfo = vMyInfo;
+/* 대화로 말한 목표가 고른 목표보다 최근이면 코치는 그걸 먼저 본다 — 내 정보에도 그대로 알려 줌 */
+function talkGoalNote() {
+  const g = S.me.goalSrv; if (!g || g.src !== 'talk') return '';
+  return `<div class="muted migoalnote" id="miGoalTalk">대화에서 마지막으로 말한 목표 «${esc(g.text.replace(/^목표: ?/, ''))}»를 ${esc(chJo('이', '가'))} 먼저 봐요 · 위에서 고르면 그걸로 바뀌어요</div>`;
+}
+function goalPull() {   // 내 정보를 열 때 서버의 지금 목표(대화로 말한 것 포함)를 받아 옴
+  if (typeof capi !== 'function') return;
+  capi('/v1/profile').then(r => r.json()).then(j => { if (!j || !j.ok) return; ensureMe(); const before = JSON.stringify(S.me.goalSrv || null);
+    if (S.me.goalDirty) return goalSync();
+    S.me.goalSrv = j.goal || null; S.me.goal = j.goal && j.goal.src === 'profile' ? j.goal.key : null;   // 대화로 말한 목표가 더 최근이면 고른 칸은 비우고 그 말을 보여 줌
+    if (JSON.stringify(S.me.goalSrv) !== before) { save(); if (S.sub === 'myinfo') render(); } }).catch(() => {});
+}
+SUB.myinfo = () => { if (Date.now() - (goalPull.at || 0) > 5000) { goalPull.at = Date.now(); setTimeout(goalPull, 0); } return vMyInfo(); };
 
 /* 설정: 기존 «체중» 칸 → «내 정보» 카드로 옮김 */
 const vSettingsCoach = SUB.settings;
@@ -130,8 +161,10 @@ document.addEventListener('click', e => {
     obSex: () => obAnswer(v),
     obOk: () => { const el = $('obIn'); obAnswer(el ? el.value : ''); },
     obSkip: () => obAnswer(null, true),
+    obGoal: () => obAnswer(v),
     myinfo: () => { S.infoFrom = v || S.sub; return go('workout', 'myinfo'); },
     meSex: () => { ensureMe(); S.me.sex = S.me.sex === v ? null : v; toast(`저장했어요 · 이제 ${chJo('이', '가')} 이걸 보고 답해요`); },
+    meGoal: () => { ensureMe(); setVal('goal', S.me.goal === v ? null : v); S.me.goalSrv = null; toast(S.me.goal ? `저장했어요 · 이제 ${chJo('이', '가')} 이 목표에 맞춰 답해요` : '지웠어요 · 목표는 이제 안 써요'); },
     meClear: () => { setVal(v, null); toast('지웠어요 · 이건 이제 계산에 안 써요'); },
   };
   if (!H[a]) return;
@@ -158,4 +191,6 @@ document.addEventListener('change', e => {
 });
 
 ensureMe();
+if (S.me.ob && S.me.ob.skips == null) { S.me.ob = null; save(); }   // v2.36 전 첫 질문 기록(지운 말풍선·4문항)은 버리고 새로 시작
+if (S.me.goalDirty) setTimeout(goalSync, 1500);
 if (S.tab === 'workout' && ['myinfo', 'coach', 'settings'].includes(S.sub)) render();

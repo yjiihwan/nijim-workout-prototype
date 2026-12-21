@@ -539,7 +539,7 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--g2)
 /* v1.24 코치 첫 대화 · 내 정보 */
 .msg .bub small.later,.msg .bub small.hintl{display:block;margin-top:6px;font-size:12px;color:#6B7280;line-height:1.4}
 .msg .bub small.hintl{padding-top:6px;border-top:1px dashed #E2E4EA;color:#5A6275}
-.obdock{background:#fff;border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.obdock{background:#fff;border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 1px 0 rgba(0,0,0,.04);scroll-margin-bottom:calc(92px + env(safe-area-inset-bottom))}
 .obprog2{font-size:12px;color:#8A90A0;margin-bottom:8px}
 .obbtns{display:flex;flex-wrap:wrap;gap:8px}.obbtns .chip{background:#fff;border:1px solid var(--g2);font-size:15px;padding:9px 16px}
 .obfield{flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--g2);border-radius:12px;background:#fff;padding:0 12px}
@@ -550,6 +550,9 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--g2)
 .mirow .mival{display:flex;align-items:center;gap:6px}.mirow .obfield{width:116px;flex:none}.mirow .obfield input{text-align:right}
 .mix{border:0;background:var(--g1);border-radius:50%;width:28px;height:28px;font-size:16px;color:#6B7280;flex:none}
 .mirow .chips{justify-content:flex-end}
+.obbtns.obgoal{display:grid;grid-template-columns:1fr 1fr}.obbtns.obgoal .chip{text-align:center;padding:9px 8px;word-break:keep-all;line-height:1.3}
+.mirow.migoal{flex-wrap:wrap;row-gap:8px}.mirow.migoal .chips{justify-content:flex-start;width:100%}
+.migoalnote{margin:2px 0 6px;word-break:keep-all}
 
 /* v1.25 운동기록 탭 안내 글씨 — 형 지적(작고 연해 잘못 읽음): 크기·굵기·색만. :where 로 낮춰서 기존 개별 규칙(.camb .muted 등)은 그대로 이김 */
 body.wk{--g5:#5E5E69}

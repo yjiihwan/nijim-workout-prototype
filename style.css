@@ -586,6 +586,8 @@ body.wk .replink>span.muted,body.wk .replink>span:last-child{flex:none;white-spa
 .exzoom.empty{display:block}
 .exnone{height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--g5);font-size:14px}
 .exnone svg{width:40px;height:40px}
+.exzoom .exvid{max-width:320px}
+.exvid video,.exvid img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#fff center/contain no-repeat;border-radius:12px}
 .extip{margin-top:14px;font-size:16px;line-height:1.5;word-break:keep-all;color:var(--ink)}
 .extip b{font-weight:700}
 

@@ -97,10 +97,22 @@ function exThumb(e) {
   const img = !e.custom && EX_IMG.has(e.id);
   return `<span class="exth${img ? '' : ' none'}" role="button" aria-label="${esc(e.name)} 그림 크게 보기" data-act="exImg" data-v="${e.id}">${img ? `<img src="assets/ex/t/${e.id}.png?v=${VER}" alt="" loading="lazy" width="42" height="42">` : EX_ICON}</span>`;
 }
+/* v2.45 움직이는 마네킹 반복 영상(디자인봇 12-21, 720px·소리 없음). 있는 운동만 «시작 → 끝» 두 장 대신 영상 한 칸, 나머지는 그림 그대로.
+   첫 프레임 그림(poster)을 먼저 깔아 로딩 중 빈칸 없음 · 칸 크기는 미리 1:1로 잡아 영상이 들어와도 안 밀림 · 동작 줄이기면 영상 없이 첫 프레임 그림만. */
+const EX_VID = new Set(['bench', 'squat', 'deadlift']);
+const exRM = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function exVidHTML(id, e) {
+  const p = `assets/ex/v/${id}`, poster = `${p}_poster.jpg?v=${VER}`;
+  if (exRM()) return `<figure class="exvid"><img src="${poster}" alt="${esc(e.name)} 자세" width="720" height="720"><figcaption>시작 자세</figcaption></figure>`;
+  return `<figure class="exvid"><video autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto" poster="${poster}" width="720" height="720" aria-label="${esc(e.name)} 동작 반복 영상" style="background-image:url('${poster}')"><source src="${p}.webm?v=${VER}" type="video/webm"><source src="${p}.mp4?v=${VER}" type="video/mp4"></video><figcaption>동작 반복</figcaption></figure>`;
+}
 function exImgSheet(id) {
   const e = EX[id]; if (!e) return;
-  const img = !e.custom && EX_IMG.has(id), tip = !e.custom && EX_TIP[id];
-  sheet(`<div class="exzoom${img ? '' : ' empty'}">${img ? `<figure><img src="assets/ex/z/${id}_a.png?v=${VER}" alt="${esc(e.name)} 시작 자세"><figcaption>시작</figcaption></figure><span class="exarrow" aria-hidden="true">→</span><figure><img src="assets/ex/z/${id}_b.png?v=${VER}" alt="${esc(e.name)} 끝 자세"><figcaption>끝</figcaption></figure>` : `<div class="exnone">${EX_ICON}<span>${e.custom ? '직접 추가한 운동은 그림이 없어요' : '그림 준비 중이에요'}</span></div>`}</div>
+  const img = !e.custom && EX_IMG.has(id), tip = !e.custom && EX_TIP[id], vid = !e.custom && EX_VID.has(id);
+  sheet(`<div class="exzoom${img || vid ? '' : ' empty'}">${vid ? exVidHTML(id, e) : img ? `<figure><img src="assets/ex/z/${id}_a.png?v=${VER}" alt="${esc(e.name)} 시작 자세"><figcaption>시작</figcaption></figure><span class="exarrow" aria-hidden="true">→</span><figure><img src="assets/ex/z/${id}_b.png?v=${VER}" alt="${esc(e.name)} 끝 자세"><figcaption>끝</figcaption></figure>` : `<div class="exnone">${EX_ICON}<span>${e.custom ? '직접 추가한 운동은 그림이 없어요' : '그림 준비 중이에요'}</span></div>`}</div>
   <div class="extip"><b>${esc(e.name)}</b>${tip ? ` — ${esc(tip)}` : ''}</div>
   <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="shClose" style="margin-top:0">닫기</button><button class="btn" data-act="exImgAdd" data-v="${id}" style="margin-top:0">이 운동 기록하기</button></div>`);
+  /* innerHTML로 넣은 영상은 muted 속성만으로 자동재생이 막히는 브라우저가 있어 속성값도 한 번 더 켬 */
+  const v = vid && document.querySelector('#sheet .exvid video');
+  if (v) { v.muted = true; v.defaultMuted = true; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
 }

@@ -1764,3 +1764,9 @@ html.cc-kb .tabbar{visibility:hidden;opacity:0;pointer-events:none}
 #exList.stag>*{animation:stagIn .2s var(--spr) both;animation-delay:calc(var(--si,0) * 35ms)}
 #exList.stagdone>*{animation:none}
 @media (prefers-reduced-motion:reduce){#exList.stag>*{animation:none}}
+/* v2.49 가로로 넘기는 칩 줄은 옆으로만 움직인다(형 12-21 «필터 왜 움직이노»). 칩 눌림 영역(.chip::before 위아래 4px)이 줄 높이를 넘어 세로 넘침이 생기고, overflow-x:auto 가 세로도 auto 로 만들어 줄 안쪽이 위아래로 밀렸다. 세로는 막고, 눌림 영역이 잘리지 않게 위아래 4px 안쪽 여백 + 같은 만큼 음수 바깥 여백(칩 위치·간격 그대로) */
+.chips.hscroll,.chips.parts,.chips.gslot,.eqfl .hscroll{overflow-y:hidden}
+.chips.parts{padding-top:4px;padding-bottom:4px;margin-top:-4px;margin-bottom:8px}
+.card.recent .chips.hscroll{padding-top:4px;padding-bottom:4px;margin-top:-4px;margin-bottom:-4px}
+.chips.gslot{padding-top:4px;padding-bottom:6px;margin-top:-4px;margin-bottom:2px}
+.eqfl .hscroll{padding-top:4px;padding-bottom:4px;margin-top:-4px;margin-bottom:-4px}

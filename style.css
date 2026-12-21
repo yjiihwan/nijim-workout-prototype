@@ -1790,3 +1790,4 @@ html.sl-lock{overflow:hidden;overscroll-behavior:none}
 html.sl-lock.sl-gut{scrollbar-gutter:stable}
 .sh-bg,.shr-bg,.hc-menubg{touch-action:none}
 .sh,.shr-sh,.pl-body,.hs-body{overscroll-behavior:contain}
+@media (prefers-reduced-motion:reduce){.sh,.shr-sh{animation:shfade .15s linear}.sh.still{animation:none}@keyframes shfade{from{opacity:0}to{opacity:1}}}

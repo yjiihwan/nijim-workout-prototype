@@ -1452,10 +1452,20 @@ body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padd
 .cc-att{flex:none;width:36px;height:36px;margin-left:-10px;margin-right:4px;padding:0;border-radius:18px;display:flex;align-items:center;justify-content:center;background:#F4F4F6}
 .cc-att svg{width:20px;height:20px;fill:none;stroke:#16161C;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cc-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px}
-.cc-photo{display:block;width:180px;min-height:120px;margin:-4px -6px 6px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.25)}
-.cc-photo img{display:block;width:100%;height:auto}
-.cc-photo.gone::after{content:'사진을 열 수 없어요';display:block;padding:44px 10px;font-size:12.5px;text-align:center}
-.cc-msg.me.ph .cc-bub{max-width:200px}
+/* v2.44 보낸 사진: 분홍 말풍선 밖, 사진만 둥글게(여백·테두리 0 → 안쪽 둥글기 = 바깥 둥글기) · 자리 크기는 보낼 때 잰 비율로 처음부터 고정(JS ccPhotoSize) */
+.cc-pcol{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.cc-msg.me .cc-bub.cc-pb{padding:0;background:none;max-width:none;border-radius:18px 18px 6px 18px}
+.cc-msg.me .cc-pcol .cc-bub.cc-pb:not(:last-child){border-radius:18px}   /* 아래에 글 말풍선이 붙으면 꼬리 모서리는 글 말풍선 쪽에만 */
+.cc-photo{position:relative;display:block;width:200px;height:150px;border-radius:inherit;overflow:hidden;background:#E9E9EE}
+.cc-photo::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .5px rgba(22,22,28,.12);pointer-events:none;z-index:1}
+.cc-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.cc-photo.gone{display:flex;align-items:center;justify-content:center}
+.cc-photo.gone::after{content:'사진을 열 수 없어요';color:#6B6B76;font-size:12.5px;text-align:center}
+/* 사진 말풍선 나타남: 스프링(감쇠 0.86) · transform·opacity만 · 자리는 처음부터 잡혀 있어 뒤 대화는 안 움직임 */
+.cc-pop.cc-phm .cc-bub{animation:none}
+.cc-pop.cc-phm .cc-pcol{transform-origin:100% 100%;animation:ccPopS .56s linear(0,0.0553,0.179,0.3265,0.472,0.6018,0.7103,0.7968,0.8628,0.9116,0.9462,0.9699,0.9855,0.9952,1.0008,1.0037,1.0048,1.005,1.0046,1.0039,1.0031,1.0024,1.0018,1.0013,1.0009,1.0006,1.0004,1.0002,1.0001)}
+@keyframes ccPopS{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cc-pop.cc-phm .cc-pcol{animation:ccFade2 .12s linear}@keyframes ccFade2{from{opacity:0}to{opacity:1}}}
 /* 말풍선 안 카드(지금 홈 카드 모양을 줄여 씀) — 말풍선 폭 안에서만 가로로 넘김 */
 .cc-x{margin-top:10px}
 .hc-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px -14px 0;padding:0 14px 2px;scroll-snap-type:x mandatory;-webkit-user-select:none;user-select:none}

@@ -48,15 +48,19 @@ function hcExtras(m, i) {
 }
 
 /* ===== 사진(본인 토큰으로만 받아 봄 — 공개 주소 없음) ===== */
+function hcPhotoFill(x, id) {   // 옛 대화처럼 비율을 모르던 사진은 처음 뜰 때 한 번 재서 자리를 맞춤(그 뒤로는 기억한 비율로 처음부터 그 크기)
+  x.innerHTML = `<img src="${CC_PHOTO[id]}" alt="보낸 사진">`; if (CC_PAR[id]) return;
+  const im = x.firstChild; im.onload = () => { if (!im.naturalWidth) return; CC_PAR[id] = +(im.naturalWidth / im.naturalHeight).toFixed(3); const z = ccPhotoSize(CC_PAR[id]); x.style.width = z.w + 'px'; x.style.height = z.h + 'px'; (S.coach.msgs || []).forEach(m => { if (m.photoId === id && !m.ar) m.ar = CC_PAR[id]; }); save(); };
+}
 function hcHydrate(root) {
   (root || document).querySelectorAll('.cc-photo[data-photo]').forEach(el => {
     const id = el.dataset.photo; if (el.querySelector('img')) return;
-    if (CC_PHOTO[id]) { el.innerHTML = `<img src="${CC_PHOTO[id]}" alt="보낸 사진">`; return; }
+    if (CC_PHOTO[id]) { hcPhotoFill(el, id); return; }
     if (CC_PHOTO[id] === null) { el.classList.add('gone'); return; }
     CC_PHOTO[id] = '';
     capi('/v1/photo/' + encodeURIComponent(id)).then(r => r.ok ? r.blob() : null).then(b => {
       CC_PHOTO[id] = b ? URL.createObjectURL(b) : null;
-      document.querySelectorAll(`.cc-photo[data-photo="${CSS.escape(id)}"]`).forEach(x => { if (b) x.innerHTML = `<img src="${CC_PHOTO[id]}" alt="보낸 사진">`; else x.classList.add('gone'); });
+      document.querySelectorAll(`.cc-photo[data-photo="${CSS.escape(id)}"]`).forEach(x => { if (b) hcPhotoFill(x, id); else x.classList.add('gone'); });
     }).catch(() => { delete CC_PHOTO[id]; });
   });
 }
@@ -66,7 +70,7 @@ async function hcShrink(file) {
     const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = url; });
     const k = Math.min(1, L.photo_max_px / Math.max(im.naturalWidth, im.naturalHeight));
     const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
-    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); HC.photoAr = +(cv.width / cv.height).toFixed(3);
     for (const q of [0.82, 0.7, 0.58, 0.45]) { const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); if (b && b.size <= L.photo_max_kb * 1024) return b; }
     return null;
   } finally { URL.revokeObjectURL(url); }
@@ -86,7 +90,7 @@ async function hcPhotoSend() {
     const r = await capi('/v1/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: b }), j = await r.json();
     if (j.why === 'quota_photo') { S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); shClose(); render(); return toast(TU('photoNoLeft')); }
     if (!j.ok) throw new Error(j.why);
-    CC_PHOTO[j.id] = HC.photoUrl; HC.photoBlob = null; HC.photoUrl = ''; shClose();
+    CC_PHOTO[j.id] = HC.photoUrl; if (HC.photoAr) CC_PAR[j.id] = HC.photoAr; HC.photoBlob = null; HC.photoUrl = ''; shClose();
     ccFlow(q, null, { photoId: j.id });
   } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '보내기'; } toast('사진을 못 올렸어요. 다시 한 번 눌러 주세요'); }
 }

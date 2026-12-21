@@ -27,10 +27,12 @@ const CC_NUM = /\d+(?:[.,:/]\d+)*(?:\s?(?:톤|kg|km|cm|kcal|XP|회|세트|분|�
 function ccTxt(s) { s = String(s); let o = '', i = 0; s.replace(CC_NUM, (m, at) => { o += esc(s.slice(i, at)) + `<span class="cc-nw">${esc(m)}</span>`; i = at + m.length; return m; }); return o + esc(s.slice(i)); }
 function ccBubble(m, i) {
   if (m.who === 'me') {
-    const ph = m.photoId ? `<span class="cc-photo" data-photo="${esc(m.photoId)}">${CC_PHOTO[m.photoId] ? `<img src="${CC_PHOTO[m.photoId]}" alt="보낸 사진">` : ''}</span>` : '';
-    const bub = `<div class="cc-bub">${ph}${m.text ? esc(m.text) : ''}${m.react ? `<span class="cc-react">${m.react}</span>` : ''}</div>`;
+    const rx = m.react ? `<span class="cc-react">${m.react}</span>` : '';
+    // v2.44 사진은 분홍 말풍선 밖에 사진만 둥글게(글이 있으면 그 아래 분홍 말풍선 따로) · 비율을 미리 알아 자리 높이가 사진 뜰 때 안 바뀜
+    const bub = m.photoId ? `<div class="cc-pcol"><div class="cc-bub cc-pb">${ccPhotoBox(m.photoId, m.ar || CC_PAR[m.photoId])}${m.text ? '' : rx}</div>${m.text ? `<div class="cc-bub">${esc(m.text)}${rx}</div>` : ''}</div>`
+      : `<div class="cc-bub">${m.text ? esc(m.text) : ''}${rx}</div>`;
     const q = m.reply && m.reply.text ? `<div class="cc-qwrap"><div class="cc-qlab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 4 12l6 6M4.5 12H14a6 6 0 0 1 6 6"/></svg>${esc(CH[S.type].name)}에게 보낸 답글</div><div class="cc-quote"><span>${esc(m.reply.text)}</span></div>${bub}</div>` : '';
-    return `<div class="cc-msg me${m.react ? ' r' : ''}${m.photoId ? ' ph' : ''}${q ? ' q' : ''}" data-i="${i}">${q || bub}</div>`;
+    return `<div class="cc-msg me${m.react ? ' r' : ''}${m.photoId ? ' cc-phm' : ''}${q ? ' q' : ''}" data-i="${i}">${q || bub}</div>`;
   }
   if (m.err && m.timeout) return `<div class="cc-msg cc-wf" data-i="${i}">${ccWaitFailBub('ccRetry', i)}</div>`;   // 60초 넘게 답이 없을 때 — 점 세 개와 같은 높이 한 줄(대화가 위아래로 안 튐) · 누르면 같은 요청 번호로 1번만 다시
   if (m.err) return `<div class="cc-msg" data-i="${i}"><div class="cc-bub">${esc(TU('err'))}<span class="cc-sub">${esc(TU('errSub'))}</span><button class="cc-retry" data-act="ccRetry" data-v="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('retry'))}</button></div></div>`;
@@ -170,6 +172,10 @@ function ccFailMark() { const n = $('ccFailNote'), b = $('ccFail'); if (n) n.cla
 function ccWaitFailBub(act, v) { return `<div class="cc-bub cc-wfb"><span>${esc(TU('waitFail'))}</span><button class="cc-retry" data-act="${act}"${v != null ? ` data-v="${v}"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('waitRetry'))}</button></div>`; }
 function ccAppend(html) { const ch = $('ccChat'); if (!ch) return null; ch.insertAdjacentHTML('beforeend', html); return ch.lastElementChild; }
 const CC_PHOTO = {};   // 사진 id → 화면용 주소(본인 토큰으로 받아 둔 것만)
+const CC_PAR = {};   // 사진 id → 가로/세로 비율(보낼 때 잰 값)
+/* 사진 자리 크기: 폭 200 기준, 세로로 길면 높이 280에서 멈추고 폭을 줄임(최소 140), 가로로 길면 폭 240까지 넓히고 높이 최소 100 — 넘치는 쪽만 잘라 채움 */
+function ccPhotoSize(ar) { ar = +ar > 0 ? +ar : 0.75; let w = 200, h = w / ar; if (h > 280) { h = 280; w = Math.max(140, h * ar); } if (h < 100) { w = Math.min(240, 100 * ar); h = Math.max(100, w / ar); } return { w: Math.round(w), h: Math.round(h) }; }
+function ccPhotoBox(id, ar) { const z = ccPhotoSize(ar); return `<span class="cc-photo" data-photo="${esc(id)}" style="width:${z.w}px;height:${z.h}px">${CC_PHOTO[id] ? `<img src="${CC_PHOTO[id]}" alt="보낸 사진">` : ''}</span>`; }
 let CC_LOC = null;     // 위치 켬(시험판은 구로디지털단지역 자리로 흉내)
 let CC_LOC_ONCE = null;   // «지금 내 위치로»를 누른 그 질문 한 번만(근처 먹을 곳)
 const clOf = (kind, q) => { if (!kind) return classifyH(q); const r = HX.words.rules.find(x => (x.answerKey || x.kind) === kind); return r ? { kind, rule: r.kind, where: r.where, group: r.group } : { kind, rule: kind, where: whereOf(kind), group: '' }; };
@@ -189,7 +195,7 @@ function ccFlow(q, kind, opt = {}) {
   if (local && cl.kind === 'next' && local.ex && local.ex.length) local.recordAdd = true;
   ccClear(); CCS.busy = true; CCS.stopReq = false; const fail = CCS.failNext && cl.where !== 'fixed'; CCS.failNext = false; ccFailMark();
   const inp = $('coachQ'); if (inp) { inp.value = ''; inp.blur(); }
-  const meMsg = { who: 'me', text: q, at: new Date().toISOString(), ...(photoId ? { photoId } : {}), ...(rp ? { reply: { id: rp.id, text: rp.text } } : {}) };
+  const meMsg = { who: 'me', text: q, at: new Date().toISOString(), ...(photoId ? { photoId, ...(CC_PAR[photoId] ? { ar: CC_PAR[photoId] } : {}) } : {}), ...(rp ? { reply: { id: rp.id, text: rp.text } } : {}) };
   if (rp && typeof hcReplyOff === 'function') hcReplyOff(true);
   c.msgs.push(meMsg); c.msgs = c.msgs.slice(-200); const meI = c.msgs.length - 1; save();
   const meEl = ccAppend(ccBubble(meMsg, meI)); if (meEl && !opt.again) meEl.classList.add('cc-pop');   // 다시 물어보기는 같은 자리 그대로(다시 튀어나오지 않음)
@@ -215,7 +221,7 @@ function ccFlow(q, kind, opt = {}) {
     c.msgs.push(bot); c.msgs = c.msgs.slice(-200); save(); ccQuota();
     ccPill(CC_LABEL.answer);
     const react = ccReact(bot);
-    if (react) { meMsg.react = react; save(); if (meEl) meEl.classList.add('r'); const b = meEl && meEl.querySelector('.cc-bub'); if (b) b.insertAdjacentHTML('beforeend', `<span class="cc-react pop">${react}</span>${ccReduce() ? '' : ccSparks()}`); }
+    if (react) { meMsg.react = react; save(); if (meEl) meEl.classList.add('r'); const bs = meEl ? meEl.querySelectorAll('.cc-bub') : [], b = bs[bs.length - 1]; if (b) b.insertAdjacentHTML('beforeend', `<span class="cc-react pop">${react}</span>${ccReduce() ? '' : ccSparks()}`); }
     const el = ccAppend(ccBubble(bot, c.msgs.length - 1)); if (!el) return ccEnd(true);
     el.classList.add('cc-in'); if (typeof hcHydrate === 'function') hcHydrate(el);
     ccStream(el, bot, () => { ccEnd(true); if (bot.action && typeof hcAction === 'function') hcAction(bot); if (j.counted && ccLeft() <= 0 && typeof plFull === 'function') plFull(); });

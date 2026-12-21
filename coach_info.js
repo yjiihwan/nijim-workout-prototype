@@ -126,7 +126,7 @@ function vMyInfo() {
   const p = me(), field = (k, label, v, unit, mode, ph) => `<div class="row mirow" id="mi_${k}"><span>${label}</span><div class="mival"><label class="obfield"><input class="pin" data-k="${k}" type="text" inputmode="${mode}" enterkeyhint="done" autocomplete="off" maxlength="6" placeholder="${ph}" value="${v == null ? '' : +(+v).toFixed(1)}" aria-label="${label}"><i>${unit}</i></label>${v == null ? '' : `<button class="mix" data-act="meClear" data-v="${k}" aria-label="${label} 지우기">×</button>`}</div></div>`;
   return `${subHead('내 정보', S.infoFrom || 'settings', S.infoFrom === 'coach' ? '물어보기' : '설정')}<div class="sec">
   <div class="card" id="miCard"><div class="h2" style="font-size:16px;margin-top:0">${esc(chJo('이', '가'))} 아는 내 정보</div>
-  <div class="muted" style="margin-bottom:6px">처음 무게·올리는 폭·쉬는 시간·유산소 칼로리 계산과 목표에 맞춘 운동·먹는 얘기에만 써요 · 다른 회원에겐 안 보여요 · 비워 둔 건 안 써요</div>
+  <div class="muted" style="margin-bottom:6px">처음 무게·올리는 폭·쉬는 시간·몸 풀기·유산소 칼로리 계산과 목표에 맞춘 운동·먹는 얘기에만 써요 · 다른 회원에겐 안 보여요 · 비워 둔 건 안 써요</div>
   <div class="row mirow" id="mi_sex"><span>성별</span><div class="chips">${[['m', '남'], ['f', '여'], ['n', '선택 안 함']].map(([v, l]) => `<button class="chip ${p.sex === v ? 'on' : ''}" data-act="meSex" data-v="${v}">${l}</button>`).join('')}</div></div>
   ${field('age', '나이', p.age, '살', 'numeric', '비어 있음')}${field('height', '키', p.height, 'cm', 'decimal', '비어 있음')}${field('weight', '몸무게', p.w, 'kg', 'decimal', '비어 있음')}
   <div class="row mirow migoal" id="mi_goal"><span>운동 목표</span><div class="chips">${HX ? GOAL_KEYS.map(v => `<button class="chip ${S.me.goal === v ? 'on' : ''}" data-act="meGoal" data-v="${v}">${esc(goalLabel(v))}</button>`).join('') : '<span class="muted">불러오는 중…</span>'}</div></div>
@@ -138,7 +138,7 @@ function vMyInfo() {
 /* 대화로 말한 목표가 고른 목표보다 최근이면 코치는 그걸 먼저 본다 — 내 정보에도 그대로 알려 줌 */
 function talkGoalNote() {
   const g = S.me.goalSrv; if (!g || g.src !== 'talk') return '';
-  return `<div class="muted migoalnote" id="miGoalTalk">대화에서 마지막으로 말한 목표 «${esc(g.text.replace(/^목표: ?/, ''))}»를 ${esc(chJo('이', '가'))} 먼저 봐요 · 위에서 고르면 그걸로 바뀌어요</div>`;
+  return `<div class="muted migoalnote" id="miGoalTalk">대화에서 마지막으로 말한 목표(«${esc(g.text.replace(/^목표: ?/, ''))}»)를 ${esc(chJo('이', '가'))} 먼저 봐요 · 위에서 고르면 그걸로 바뀌어요</div>`;
 }
 function goalPull() {   // 내 정보를 열 때 서버의 지금 목표(대화로 말한 것 포함)를 받아 옴
   if (typeof capi !== 'function') return;

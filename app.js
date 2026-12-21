@@ -2,7 +2,7 @@
 /* v1.12 — v1.11(C안 1/4 고객 앱 기록 흐름 전부) + 결정 33: 아이템 경험치는 한도 없음(운동 경험치만 하루 600·주 1,800).
    경험치·레벨·표정·랭킹 계산은 engine.js 한 곳(CFG·sessionXP·capGain·applyXP·judgeIntensity·exprFor·forecastWeek). 이 파일은 화면만 */
 const KEY = 'nijim_workout_proto_v111';
-const VER = 'v2.53';
+const VER = 'v2.54';
 /* 확정 12종(결정 22~25) — design v13 정본 · 레벨 띠 11컷 · 표정 5종. 12종 모두 처음부터 선택 가능(결정 25) */
 const CH = {
   mungchi:   { name: '뭉치', josa: '가', intro: '느긋하고 솔직한 땀방울 슬라임' },
@@ -559,11 +559,10 @@ function vSession() {
       return `<button class="prow tap" data-act="openEx" data-v="${it.ex}"><div><b>${e.name}${ds.some(x => x.pr) ? ' <span class="prtag">PR</span>' : ''}</b><small>${esc(sub)}</small></div><span class="cnt">${e.mode === 'cardio' || e.mode === 'lesson' ? (it.min ? '✓' : '') : `${ds.length}세트`}</span></button>`; }).join('')}</div>`;
   const sfPct = CFG.SELFIE_BONUS.pct, selfieBtn = s.selfie ? sfCard('sfSess', s.photo, '오운완 셀카 찍음', `저장하면 경험치 +${sfPct}%${r.selfieXP ? ` (+${fmt(r.selfieXP)})` : ''}가 들어가요`, 'session')
     : selfieClaims() ? `<div class="muted sfnote" id="sfSess">오늘 보너스 받음 ✓ · 오운완 보너스는 하루 1번이에요</div>`
-    : `<button class="btn ghost camb" data-act="selfie" data-v="session" id="sfSessBtn">${CAM}오운완 셀카 <span class="muted">찍으면 경험치 +${sfPct}% · 하루 1번 · 공개는 내가 정해요</span></button>`;
+    : `<button class="sfgo" data-act="selfie" data-v="session" id="sfSessBtn"><span class="sfic">${CAM}</span><span class="sfgt"><b class="sft">오운완 셀카 찍기</b><span class="sfxp">찍으면 경험치 +${sfPct}%</span></span><span class="sfarr" aria-hidden="true">›</span></button>`;   // v2.54 형 12-21: 다른 카드와 구분되게 분홍 바탕·분홍 원 카메라
   const demos = [['none','실제 기록대로'],['next','다음 레벨까지 (짧은 연출)'],['boundary','10레벨 경계 넘기 (큰 연출)'],['multi','+5레벨 한꺼번에 (묶음)']];
   return `${subHead('오늘 운동')}<div class="sec"><div class="honest" id="honestTop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>한 만큼만 솔직하게 기록해 주세요. 기록이 정확해야 ${esc(chJo('이', '가'))} 나한테 딱 맞게 답해 줘요.</span></div>${head}${empty}
   ${selfieBtn}
-  <div class="card" style="margin-top:12px"><label class="lightrow" style="margin:0;padding:0;border:0"><input type="checkbox" data-act="light" ${s.light ? 'checked' : ''}><span><b>오늘은 살살 한 날</b><small>재활·컨디션 조절로 일부러 가볍게 했다면 체크해요. 경험치는 그대로 받아요.</small></span></label></div>
   <div class="card demo"><div class="h3">🧪 시연 도구 — 저장 시 얻는 경험치</div><div class="chips">${demos.map(([k, l]) => `<button class="chip ${S.demo===k?'on':''}" data-act="demo" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="muted" style="margin-top:8px">현재 Lv.${S.level}${S.demo === 'none' ? '' : ' · 연출 시연은 상한 미적용'}</div>
   <div class="h3" style="margin-top:12px">저장 후 표정 (결정 21)</div><div class="chips">${[['auto','기록대로 판정'],['low','아쉬운'],['normal','평소대로'],['high','신남']].map(([k, l]) => `<button class="chip ${S.moodDemo===k?'on':''}" data-act="mdemo" data-v="${k}">${l}</button>`).join('')}</div>
@@ -1136,7 +1135,7 @@ function startSession() {
 }
 function openSession(place, verify, extra) {
   const now = Date.now();
-  S.session = { id: now, startedAt: now, lastAt: now, place, verify, items: [], light: false, selfie: null, photo: null, prCount: 0, times: {}, ...(extra || {}) };
+  S.session = { id: now, startedAt: now, lastAt: now, place, verify, items: [], selfie: null, photo: null, prCount: 0, times: {}, ...(extra || {}) };
   S.demo = 'none'; S.holdDemo = false; S.q = ''; S.part = 'all';
   go('workout', 'session');
 }
@@ -1748,7 +1747,6 @@ document.addEventListener('click', e => {
   else if (a === 'quit') S.quitDemo = !S.quitDemo;
   else if (a === 'reset') { camStop(); S = fresh(); S.tab = 'workout'; }
   else if (a === 'playPending') return playPending();
-  else if (a === 'light') return;
   save(); render();
 });
 document.addEventListener('change', e => {
@@ -1756,7 +1754,6 @@ document.addEventListener('change', e => {
   if (a === 'type') S.type = e.target.value;
   if (a === 'exprDemo') S.exprDemo = e.target.value;
   if (a === 'setlv') { S.level = +e.target.value; S.xp = 0; }
-  if (a === 'light' && S.session) S.session.light = e.target.checked;
   save(); render();
 });
 document.addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.act === 'cmore') { const it = curItem(); if (it && it.draft) { it.draft.open = e.target.open; save(); } } }, true);

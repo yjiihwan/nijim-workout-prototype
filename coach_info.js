@@ -80,8 +80,8 @@ const setVal = (k, v) => { ensureMe(); if (k === 'weight') S.bodyweight = v; els
 /* 목표는 코치 서버 메모(목표 칸)에도 적는다 — 코치가 답을 만들 때 읽는 곳. 못 보내면 표시해 두고 다음에 코치를 열 때 다시 */
 function goalSync() {
   ensureMe(); S.me.goalDirty = true; save();
-  if (typeof capi !== 'function') return;
-  capi('/v1/profile', { method: 'POST', json: { goal: S.me.goal || null } }).then(r => r.json()).then(j => { if (j && j.ok) { S.me.goalDirty = false; S.me.goalSrv = j.goal || null; save(); } }).catch(() => {});
+  if (typeof capi !== 'function') return Promise.resolve();
+  return (goalSync.p = capi('/v1/profile', { method: 'POST', json: { goal: S.me.goal || null } }).then(r => r.json()).then(j => { if (j && j.ok) { S.me.goalDirty = false; S.me.goalSrv = j.goal || null; save(); } }).catch(() => {}));
 }
 function obAnswer(val, skip) {
   ensureMe(); const ob = S.me.ob; if (!ob) return;
@@ -106,7 +106,7 @@ function obAnswer(val, skip) {
   const doneSum = TOB('done.sum', { sum }), lines = sum ? (ob.skips ? doneSum.slice(0, -1) : doneSum) : TOB('done.none');   // 건너뛸 때 이미 «내 정보» 길을 말했으면 마지막 줄 반복 안 함
   S.coach.msgs.push({ who: 'bot', kind: 'info', localOnly: true, at: new Date().toISOString(), lines });
   S.me.asked = true; S.me.ob = null;
-  if (typeof coachFlushPending === 'function') setTimeout(coachFlushPending, 0);
+  if (typeof coachFlushPending === 'function') Promise.race([goalSync.p, new Promise(r => setTimeout(r, 4000))]).finally(() => setTimeout(coachFlushPending, 0));   // 목표 저장이 서버에 닿은 뒤에 잡아 둔 질문을 보냄(먼저 가면 목표 없는 답이 나옴)
 }
 function coachObHTML(head, t, top) {
   const ob = S.me.ob, Q = OB_Q[ob.step], bot = m => `<div class="msg bot"><div class="cbox">${charFit(t, S.level, 30)}</div><div><div class="bub">${m.lines.map(esc).join('<br>')}${m.small ? `<small class="later">${esc(m.small)}</small>` : ''}</div></div></div>`;

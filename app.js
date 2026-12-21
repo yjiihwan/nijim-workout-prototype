@@ -2,7 +2,7 @@
 /* v1.12 — v1.11(C안 1/4 고객 앱 기록 흐름 전부) + 결정 33: 아이템 경험치는 한도 없음(운동 경험치만 하루 600·주 1,800).
    경험치·레벨·표정·랭킹 계산은 engine.js 한 곳(CFG·sessionXP·capGain·applyXP·judgeIntensity·exprFor·forecastWeek). 이 파일은 화면만 */
 const KEY = 'nijim_workout_proto_v111';
-const VER = 'v2.47';
+const VER = 'v2.48';
 /* 확정 12종(결정 22~25) — design v13 정본 · 레벨 띠 11컷 · 표정 5종. 12종 모두 처음부터 선택 가능(결정 25) */
 const CH = {
   mungchi:   { name: '뭉치', josa: '가', intro: '느긋하고 솔직한 땀방울 슬라임' },
@@ -667,9 +667,12 @@ function vSet() {
   <button class="btn big ${Date.now() - (S.setAt || 0) < SET_LOCK_MS ? 'wait' : ''}" data-act="setDone" id="setDone">${ds.length + 1}세트 완료</button>
   <div class="muted" style="text-align:center;margin-top:6px;word-break:keep-all" id="setHint">숫자를 누르면 직접 적을 수 있어요 · +/−를 길게 누르면 빨리 바뀌어요</div></div>
   <div class="card rest ${restLeft ? '' : 'idle'}" id="restBox">${restHTML(restLeft)}</div>
-  ${ds.length ? `<div class="card" id="doneSets"><div class="h3">오늘 한 세트 <span class="h3sub">· 줄을 누르면 고치거나 지울 수 있어요</span></div>${ds.map((x, i) => `<button class="setrow tapset" data-act="setEdit" data-i="${i}" id="setRow${i}" aria-label="${i + 1}세트 고치기"><span>${i + 1}세트</span><b>${setTxt(e, x)}</b><span class="srtags">${xpEligible(e, x) ? '' : '<small class="noxp">경험치 제외</small>'}${x.pr ? '<span class="prtag">PR</span>' : ''}<i class="sredit">수정 ›</i></span></button>`).join('')}</div>` : ''}
+  ${ds.length ? `<div class="card" id="doneSets"><div class="h3">오늘 한 세트 <span class="h3sub">· 줄을 누르면 고치거나 지울 수 있어요</span></div>${e.mode === 'wr' ? volRowHTML(it.ex, ds) : ''}${ds.map((x, i) => `<button class="setrow tapset" data-act="setEdit" data-i="${i}" id="setRow${i}" aria-label="${i + 1}세트 고치기"><span>${i + 1}세트</span><b>${setTxt(e, x)}</b><span class="srtags">${xpEligible(e, x) ? '' : '<small class="noxp">경험치 제외</small>'}${x.pr ? '<span class="prtag">PR</span>' : ''}<i class="sredit">수정 ›</i></span></button>`).join('')}</div>` : ''}
   <div class="grid2"><button class="btn ghost" data-act="sub" data-v="pick" style="margin-top:0">다음 운동 고르기</button><button class="btn ghost" data-act="sub" data-v="session" style="margin-top:0">오늘 운동 보기</button></div></div>`;
 }
+/* v2.48 들어 올린 무게 합계 = 이 운동 오늘 완료한 세트의 무게×횟수 합(소수 첫째 자리) — Rolling numbers */
+const volSum = ds => Math.round(ds.reduce((a, x) => a + (x.w || 0) * (x.r || 0), 0) * 10) / 10;
+const volRowHTML = (ex, ds) => { const v = volSum(ds); return `<div class="volrow" id="volRow"><span>들어 올린 무게 합계</span><b><span class="rnum" id="volNum" data-roll="vol:${ex}" data-v="${v}">${rollFmt(v)}</span><i>kg</i></b></div>`; };
 function restHTML(left) {
   if (!left) return `<div class="rrow"><span class="muted">휴식 타이머</span><b>${clock(CFG.REST_SEC * 1000)}</b></div><div class="muted">세트를 완료하면 ${CFG.REST_SEC}초 휴식이 자동으로 시작돼요</div>`;
   const tot = S.rest.total;
@@ -1114,6 +1117,7 @@ function render() {
   if (typeof aiFits === 'function' && $('coachSay') && !aiFits($('coachSay').textContent)) $('coachSay').firstElementChild.textContent = coachLineBase();   // v1.78: 좁은 화면에서 AI 문구가 두 줄을 넘으면 기존 문구
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   if (S.tab === 'workout' && S.sub === 'selfie' && S.selfieStep === 'cam') camStart();
+  if (typeof motionAfterRender === 'function') motionAfterRender();   // v2.48 움직임 시범(motion.js)
   S.bump = 0;
 }
 function go(tab, sub = null) { if (FLASH && !FLASH.fresh) FLASH = null; if (sub !== 'selfie') camStop(); if (sub !== 'result') S.savedNote = null; S.tab = tab; S.sub = tab === 'workout' ? sub : null; save(); render(); window.scrollTo(0, 0); }
@@ -1255,11 +1259,11 @@ function endAsk() {
     sheet(`<div class="h2" id="endTitle">오늘 운동을 끝낼까요?</div>
       <div class="endsum" id="endSum"><div><span>기록</span><b>${sum}</b></div><div><span>경험치</span><em>${held ? `24시간 뒤 +${fmt(est)} XP` : `+${fmt(est)} XP`}</em></div></div>
       ${notes.slice(0, 3).map(n => `<div class="warn endwarn">${n}</div>`).join('')}${notes.length > 3 ? `<div class="muted" style="margin-top:6px;font-size:12px">그 밖에 확인할 운동 ${notes.length - 3}개</div>` : ''}
-      <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="shClose" id="endMore">더 할게요</button><button class="btn" data-act="endOk" id="endOk">끝내고 저장</button></div>
+      <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="shClose" id="endMore">더 할게요</button><button class="btn mph" data-act="endOk" id="endOk">${mphHTML('끝내고 저장')}</button></div>
       <button class="linkbtn quiet" data-act="discardAsk" id="endDiscard">저장하지 않고 그만두기</button>`);
   });
 }
-function endSession(auto = false) {
+function endSession(auto = false, defer = null) {
   const s = S.session; if (!s) return;
   syncToday(); gearTick();
   const snap = JSON.stringify(S);
@@ -1267,6 +1271,7 @@ function endSession(auto = false) {
   if (!out) return;
   if (!save()) { S = JSON.parse(snap); shClose(); render(); return saveFailSheet(); }   // QA 치3: 저장이 안 됐으면 «저장 완료»·레벨업 연출 없이 운동 화면으로 되돌린다
   S.savedNote = `기록을 저장했어요 · ${out.held ? `${fmt(out.held)} XP는 24시간 뒤에 들어와요` : `+${out.got.toLocaleString()} XP`}`;
+  if (defer) return defer(() => afterGain(out.res, {}));
   afterGain(out.res, {});
 }
 function endSession0(s, auto) {
@@ -1592,7 +1597,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, id = b.dataset.id, v = b.dataset.v, dd = +b.dataset.d || 0;
   const s = S.session, it = curItem();
   if (a === 'pose') { posePlayHome(); return; }
-  if (a === 'shClose') return shClose();
+  if (a === 'shClose') { if (mphBusy()) return; return shClose(); }   // v2.48 저장 버튼이 움직이는 동안엔 창을 닫지 않음
   if (a === 'myItems') { shClose(); go('workout', 'me'); const e = $('myItems'); if (e) e.scrollIntoView({ block: 'center' }); return; }
   if (a === 'sub') { if (v === 'calc') S.calc = null; shClose(); return go('workout', v); }
   if (a === 'goPhotos') { shClose(); go('workout', 'settings'); const pc = $('photoCard'); if (pc) pc.scrollIntoView({ block: 'center' }); return; }
@@ -1619,7 +1624,8 @@ document.addEventListener('click', e => {
   if (a === 'cxCat') { S.cx.cat = v; return cxSheet(); }
   if (a === 'cxPart') { S.cx.part = v; return cxSheet(); }
   if (a === 'cxOk') return cxCreate();
-  if (a === 'endSession' || a === 'endOk') { shClose(); return endSession(); }
+  if (a === 'endOk') return morphSave(b, fin => endSession(false, cont => fin && fin(() => { shClose(); cont(); })));   // v2.48 Morph: 버튼이 원→체크→원래 버튼, 그다음 결과 화면
+  if (a === 'endSession') { shClose(); return endSession(); }
   if (a === 'endAsk') return endAsk();
   if (a === 'discardAsk') { const n = s ? s.items.filter(i => (i.sets || []).some(x => x.done) || i.min > 0).length : 0;
     return sheet(`<div class="h2" id="discTitle">저장하지 않고 끝낼까요?</div><div class="muted" style="line-height:1.6;word-break:keep-all">오늘 적은 운동 ${n}종목이 사라지고, 되돌릴 수 없어요. 경험치도 못 받아요.</div>

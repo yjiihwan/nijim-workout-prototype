@@ -1713,3 +1713,54 @@ html.cc-kb .tabbar{visibility:hidden;opacity:0;pointer-events:none}
 @keyframes ccWfIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.cc-wfb{animation:none}}
 .cc-txt:empty::before{content:'\200b'}   /* 답이 흘러나오기 직전 빈 말풍선도 한 줄 높이(점 자리 → 답 첫 줄이 같은 높이) */
+/* v2.48 움직임 시범 3곳(motion.js) — transform·opacity만. 스프링 = 임계 감쇠(튕김 없음) */
+:root{--spr:linear(0,0.0315,0.1057,0.2002,0.301,0.3995,0.4911,0.5733,0.6454,0.7075,0.7603,0.8046,0.8414,0.8718,0.8968,0.9172,0.9337,0.9471,0.9579,0.9665,0.9734,0.979,0.9834,0.9869,1)}
+/* ① Morph 저장 버튼 — 상자 크기 고정, 안쪽 조각만 움직임 */
+.btn.mph{position:relative;isolation:isolate;background:transparent;overflow:visible}
+.mph-bg{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.mph-bg i{position:absolute;top:0;bottom:0;background:var(--rose);will-change:transform,opacity}
+.mph-a{left:0;right:0;border-radius:14px}
+.mph-l,.mph-r{width:var(--mh,52px);border-radius:50%;opacity:0}
+.mph-l{left:0}.mph-r{right:0}
+.mph-m{left:calc(var(--mh,52px) / 2);right:calc(var(--mh,52px) / 2);opacity:0;border-radius:0}
+.mph-t{display:block;transition:opacity .14s linear}
+.mph-spin,.mph-ok{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;opacity:0;pointer-events:none}
+.mph-spin{border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:mphSpin .7s linear infinite;transition:opacity .16s linear}
+.mph-ok{fill:none;stroke:#fff;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;transform:scale(.6);transition:opacity .16s linear,transform .42s var(--spr)}
+@keyframes mphSpin{to{transform:rotate(360deg)}}
+.btn.mph.m1 .mph-a{opacity:0;transition:opacity .08s linear}
+.btn.mph.m1 :is(.mph-l,.mph-m,.mph-r){opacity:1}
+.btn.mph.m1 .mph-l{transform:translateX(var(--mx,0));transition:transform .4s var(--spr)}
+.btn.mph.m1 .mph-r{transform:translateX(calc(var(--mx,0) * -1));transition:transform .4s var(--spr)}
+.btn.mph.m1 .mph-m{transform:scaleX(0);transition:transform .4s var(--spr)}
+.btn.mph.m1 .mph-t{opacity:0}
+.btn.mph.m1 .mph-spin{opacity:1;transition-delay:.18s}
+.btn.mph.m2 .mph-spin{opacity:0;transition-delay:0s}
+.btn.mph.m2 .mph-ok{opacity:1;transform:none}
+.btn.mph.m3 .mph-ok{opacity:0;transform:scale(.6)}
+.btn.mph.m3 :is(.mph-l,.mph-m,.mph-r){transform:none}
+.btn.mph.m3 .mph-t{opacity:1;transition-delay:.18s}
+.btn.mph.m3 .mph-a{opacity:1;transition:opacity .1s linear .28s}
+.btn.mph.busy{pointer-events:none}
+.sh.mphlock button:not(.mph){pointer-events:none}
+.btn.mph.mrd *,.btn.mph.mrd *::before{transition:none!important;transition-delay:0s!important}
+.btn.mph.mrd .mph-spin{animation:none;border-color:rgba(255,255,255,.35);border-top-color:#fff}
+@media (prefers-reduced-motion:reduce){.btn.mph *{transition:none!important}.mph-spin{animation:none}}
+/* ② Rolling numbers — 들어 올린 무게 합계 */
+.volrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 0 10px;margin-bottom:2px;border-bottom:1px solid var(--g1)}
+.volrow span{font-size:13px;color:var(--g5)}
+.volrow b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.volrow b i{font-style:normal;font-size:13px;font-weight:700;color:var(--g5);margin-left:2px}
+.rnum{display:inline-flex;font-variant-numeric:tabular-nums;line-height:1.2}
+.rnum .rd{display:inline-block;height:1.2em;overflow:hidden;width:1ch;text-align:center}
+.rnum .rstrip{display:block;will-change:transform}
+.rnum .rstrip span{display:block;height:1.2em}
+.rnum .rd.go .rstrip{transition:transform .62s var(--spr)}
+.rnum .rd.rnew{opacity:0}
+.rnum .rd.rnew.go{opacity:1;transition:opacity .3s linear}
+@media (prefers-reduced-motion:reduce){.rnum .rd.go .rstrip{transition:none}.rnum .rd.rnew{opacity:1}}
+/* ③ Staggering — 운동 추가 목록 */
+@keyframes stagIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#exList.stag>*{animation:stagIn .2s var(--spr) both;animation-delay:calc(var(--si,0) * 35ms)}
+#exList.stagdone>*{animation:none}
+@media (prefers-reduced-motion:reduce){#exList.stag>*{animation:none}}

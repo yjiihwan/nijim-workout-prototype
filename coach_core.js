@@ -238,7 +238,8 @@ function recSummary() {
   const rs = byDate(statRecs()).filter(r => !r.demo).slice(-40);
   const out = { sessions: rs.map(r => { const parts = new Set(), ex = [];
     (r.items || []).forEach(it => { const e = EX[it.ex]; if (!e) return; parts.add(e.part); const ds = doneSets(it), top = Math.max(0, ...ds.map(x => x.w || 0)), t = ds.find(x => (x.w || 0) === top) || {};
-      ex.push({ name: e.name, top, ...(t.r ? { reps: +t.r || 0 } : {}), ...(ds.length ? { sets: ds.length } : {}), ...(it.min ? { min: +it.min || 0 } : {}), ...(e.mode === 'wr' ? { wr: 1 } : {}) }); });
+      const rl = ds.filter(x => (x.w || 0) === top).map(x => +x.r || 0).filter(n => n > 0).slice(0, 10);   // 최고 무게 세트들 횟수(앞→뒤) — 서버가 «목표 횟수 다 못 채움»을 판정
+      ex.push({ name: e.name, top, ...(t.r ? { reps: +t.r || 0 } : {}), ...(rl.length > 1 ? { rl } : {}), ...(ds.length ? { sets: ds.length } : {}), ...(it.min ? { min: +it.min || 0 } : {}), ...(e.mode === 'wr' ? { wr: 1 } : {}) }); });
     return { date: r.date, parts: [...parts], ex }; }),
     bodyweight: S.bodyweight ? [{ date: TODAY, w: S.bodyweight }] : [] };
   try { const g = typeof coachGymSummary === 'function' ? coachGymSummary() : null; if (g) out.gym = g; } catch {}

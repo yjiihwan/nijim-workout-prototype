@@ -129,7 +129,7 @@ function vMyInfo() {
   <div class="muted" style="margin-bottom:6px">처음 무게·올리는 폭·쉬는 시간·유산소 칼로리 계산과 목표에 맞춘 운동·먹는 얘기에만 써요 · 다른 회원에겐 안 보여요 · 비워 둔 건 안 써요</div>
   <div class="row mirow" id="mi_sex"><span>성별</span><div class="chips">${[['m', '남'], ['f', '여'], ['n', '선택 안 함']].map(([v, l]) => `<button class="chip ${p.sex === v ? 'on' : ''}" data-act="meSex" data-v="${v}">${l}</button>`).join('')}</div></div>
   ${field('age', '나이', p.age, '살', 'numeric', '비어 있음')}${field('height', '키', p.height, 'cm', 'decimal', '비어 있음')}${field('weight', '몸무게', p.w, 'kg', 'decimal', '비어 있음')}
-  <div class="row mirow migoal" id="mi_goal"><span>운동 목표</span><div class="chips">${GOAL_KEYS.map(v => `<button class="chip ${S.me.goal === v ? 'on' : ''}" data-act="meGoal" data-v="${v}">${esc(goalLabel(v) || v)}</button>`).join('')}</div></div>
+  <div class="row mirow migoal" id="mi_goal"><span>운동 목표</span><div class="chips">${HX ? GOAL_KEYS.map(v => `<button class="chip ${S.me.goal === v ? 'on' : ''}" data-act="meGoal" data-v="${v}">${esc(goalLabel(v))}</button>`).join('') : '<span class="muted">불러오는 중…</span>'}</div></div>
   ${talkGoalNote()}
   <div class="muted" style="margin-top:8px">몸무게는 기록한 무게가 너무 무거울 때 «정말 맞아요?» 하고 묻는 데도 써요 · 비우면 70kg으로 봐요</div></div>
   <button class="btn ghost" data-act="coach" id="miToCoach">${esc(askTitle())}</button></div>`;
@@ -146,7 +146,11 @@ function goalPull() {   // 내 정보를 열 때 서버의 지금 목표(대화�
     S.me.goalSrv = j.goal || null; S.me.goal = j.goal && j.goal.src === 'profile' ? j.goal.key : null;   // 대화로 말한 목표가 더 최근이면 고른 칸은 비우고 그 말을 보여 줌
     if (JSON.stringify(S.me.goalSrv) !== before) { save(); if (S.sub === 'myinfo') render(); } }).catch(() => {});
 }
-SUB.myinfo = () => { if (Date.now() - (goalPull.at || 0) > 5000) { goalPull.at = Date.now(); setTimeout(goalPull, 0); } return vMyInfo(); };
+SUB.myinfo = () => {
+  if (!HX && !HX_ERR && typeof coachLoad === 'function') coachLoad().then(() => { if (S.sub === 'myinfo') render(); }, () => {});   // 설정에서 바로 오면 목표 이름(하네스)이 아직 없음 — 받아서 다시 그림
+  if (Date.now() - (goalPull.at || 0) > 5000) { goalPull.at = Date.now(); setTimeout(goalPull, 0); }
+  return vMyInfo();
+};
 
 /* 설정: 기존 «체중» 칸 → «내 정보» 카드로 옮김 */
 const vSettingsCoach = SUB.settings;

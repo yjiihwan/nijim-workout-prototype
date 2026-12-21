@@ -4,12 +4,17 @@
    코치가 하는 말은 전부 하네스(HX) — 여기 글자는 버튼 이름뿐. */
 const HC = { synced: false, hello: '', lpTimer: 0, lpMsg: null, photoBlob: null, photoUrl: '', simDay: 0 };
 const okImg = p => typeof p === 'string' && /^assets\/[\w/.-]+\.(png|jpe?g|webp)$/.test(p);
-const okMap = u => typeof u === 'string' && /^https:\/\/(map\.kakao\.com|map\.naver\.com|naver\.me)\//.test(u);
+const okMap = u => typeof u === 'string' && /^https:\/\/(map\.kakao\.com|place\.map\.kakao\.com|map\.naver\.com|naver\.me)\//.test(u);
 const FINDS = /^(find_|events|subscribe|trial|day_pass|new_centers|pass_types)/;
 
 /* ===== 말풍선 안 덧붙이(.cc-x — 글자가 다 흘러나온 뒤에 보임) ===== */
 function hcCenter(c) {
   const U = HX.ui.find;
+  if (c.type === 'place') {   // 근처 먹을 곳(카카오 검색 결과) — 이름·종류·거리·주소 + 카카오맵·네이버지도. 메뉴·배달은 지도에서 확인
+    const UE = HX.ui.eat || {}, pin = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
+    return `<div class="hc-card place" data-id="${esc(c.id)}"><div class="hc-cb"><div class="hc-pl">${pin}<b>${esc(c.name)}</b></div><small>${esc([c.cat, c.dist].filter(Boolean).join(' · '))}</small>${c.addr ? `<small class="hc-addr">${esc(c.addr)}</small>` : ''}
+    <div class="hc-btns">${okMap(c.kakaoUrl) ? `<a class="hc-btn" href="${esc(c.kakaoUrl)}" target="_blank" rel="noopener noreferrer">${esc(UE.kakao)}</a>` : ''}${okMap(c.naverUrl) ? `<a class="hc-btn" href="${esc(c.naverUrl)}" target="_blank" rel="noopener noreferrer">${esc(UE.naver)}</a>` : ''}</div></div></div>`;
+  }
   if (c.type === 'ext') return `<div class="hc-card ext" data-id="${esc(c.id)}"><div class="hc-ph none"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></div>
     <div class="hc-cb"><b>${esc(c.name)}</b><small>${esc([c.category, c.dist != null ? `${c.dist}km` : '', c.hours].filter(Boolean).join(' · '))}</small><span class="hc-unreg">${esc(U.card_unreg)}</span>
     <div class="hc-btns">${okMap(c.mapUrl) ? `<a class="hc-btn" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">${esc(U.card_map)}</a>` : ''}</div></div></div>`;
@@ -280,6 +285,12 @@ function hcDemoTools() {
 }
 const DEMO_LOC = { lat: 37.4852, lng: 126.9014 };   // 구로디지털단지역 — 시험판 가짜 센터가 이 근처
 function hcChip(t) {
+  if (HX.ui.eat && t === HX.ui.eat.myloc) {   // «지금 내 위치로» — 회원이 고른 이때만 위치를 한 번 받아 보냄(저장 안 함). 못 받으면 서버가 센터 기준으로 답함
+    const go = p => { CC_LOC_ONCE = p; ccFlow(t); CC_LOC_ONCE = null; };
+    if (!navigator.geolocation) { go(null); return true; }
+    navigator.geolocation.getCurrentPosition(x => go({ lat: x.coords.latitude, lng: x.coords.longitude }), () => go(null), { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 });
+    return true;
+  }
   if (t !== '위치 켜기') return false;
   CC_LOC = DEMO_LOC; toast('시험판은 구로디지털단지역 자리로 위치를 켰어요');
   const last = [...S.coach.msgs].reverse().find(m => m.who === 'me' && m.text); setTimeout(() => ccFlow(last && new RegExp(HX.words.parts.near_again).test(last.text) ? last.text : '내 주변 헬스장'), 50);

@@ -171,6 +171,7 @@ function ccWaitFailBub(act, v) { return `<div class="cc-bub cc-wfb"><span>${esc(
 function ccAppend(html) { const ch = $('ccChat'); if (!ch) return null; ch.insertAdjacentHTML('beforeend', html); return ch.lastElementChild; }
 const CC_PHOTO = {};   // 사진 id → 화면용 주소(본인 토큰으로 받아 둔 것만)
 let CC_LOC = null;     // 위치 켬(시험판은 구로디지털단지역 자리로 흉내)
+let CC_LOC_ONCE = null;   // «지금 내 위치로»를 누른 그 질문 한 번만(근처 먹을 곳)
 const clOf = (kind, q) => { if (!kind) return classifyH(q); const r = HX.words.rules.find(x => (x.answerKey || x.kind) === kind); return r ? { kind, rule: r.kind, where: r.where, group: r.group } : { kind, rule: kind, where: whereOf(kind), group: '' }; };
 /* 답글로 보낸 말이 혼자선 뜻이 없는 갈래(애매한 말·자유 대화)면 서버 «답글» 갈래로 — 서버 engine.replyRoute 와 같은 규칙 */
 const CC_REPLY_K = ['vague', 'free'];
@@ -197,7 +198,8 @@ function ccFlow(q, kind, opt = {}) {
   ccSet('think'); ccPill(CC_LABEL.think);
   let res = null, dots = null, dotsAt = 0, shown = false;
   const pre = !fail && typeof coachSyncRecords === 'function' ? Promise.race([coachSyncRecords(), new Promise(r => setTimeout(r, 3000))]) : Promise.resolve();   // 방금 남긴 기록·내 정보가 코치 서버에 먼저 닿게(최대 3초)
-  const req = fail ? Promise.reject(new Error('sim')) : pre.then(() => capi('/v1/chat', { method: 'POST', wait: CC_WAIT_MS, json: { cid, text: q, photoId, local: local ? { kind: cl.kind, lines: local.lines, hint: local.hint, ex: local.ex, recordAdd: !!local.recordAdd } : null, loc: CC_LOC, char: CH[S.type].name, ...(rp ? { replyTo: rp.id } : {}) } }))
+  const locNow = CC_LOC_ONCE; CC_LOC_ONCE = null; 
+  const req = fail ? Promise.reject(new Error('sim')) : pre.then(() => capi('/v1/chat', { method: 'POST', wait: CC_WAIT_MS, json: { cid, text: q, photoId, local: local ? { kind: cl.kind, lines: local.lines, hint: local.hint, ex: local.ex, recordAdd: !!local.recordAdd } : null, loc: locNow || CC_LOC, char: CH[S.type].name, ...(rp ? { replyTo: rp.id } : {}) } }))
     .then(async r => { const j = await r.json().catch(() => ({})); if (r.status === 429 && (j.why === 'quota' || j.why === 'quota_photo')) return { quotaFull: true, quota: j.quota, quotaMax: j.quotaMax, photo: j.why === 'quota_photo' }; if (!r.ok || !j.ok) throw new Error(j.why || String(r.status)); return j; });
   req.then(j => { res = { j }; step(); }, e => { res = { e }; step(); });
   const step = () => { if (!dots || !res || shown) return; shown = true; ccLater(finish, Math.max(0, CC_T.write - (ccNow() - dotsAt))); };
@@ -227,7 +229,7 @@ function ccQuota() {
    정본 표 = docs/COACH_REACT_EMOJI.md (실서비스에선 AI 가 답을 쓸 때 같은 목록에서 하나를 고름) */
 const RX = k => new RegExp(HX.words.parts.react[k]);   // 이모지 고르는 낱말 = 하네스 words.parts.react
 const CC_REACT = [
-  ['', b => !b || b.err || b.fixed || !!MEDF()[b.kind] || b.proactive || /^(find_|events|subscribe|trial|day_pass|new_centers|pass_types|privacy|report_intent|memo_view|forget|tone_|freq_|mood_low|reply$)/.test(b.kind || '') || b.kind === 'unknown' || b.stopped || !(b.lines || []).length],   // 아픔·질환·식단·못 알아들음·멈춘 답 = 없음
+  ['', b => !b || b.err || b.fixed || !!MEDF()[b.kind] || b.proactive || /^(find_|eat_near|eat_delivery|events|subscribe|trial|day_pass|new_centers|pass_types|privacy|report_intent|memo_view|forget|tone_|freq_|mood_low|reply$)/.test(b.kind || '') || b.kind === 'unknown' || b.stopped || !(b.lines || []).length],   // 아픔·질환·식단·못 알아들음·멈춘 답 = 없음
   ['❤️', b => b.kind === 'thanks'],
   ['👋', b => b.kind === 'greet'],
   ['😆', b => b.kind === 'joke'],

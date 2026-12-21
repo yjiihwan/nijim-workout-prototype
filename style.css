@@ -1477,6 +1477,11 @@ body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padd
 .hc-btn{flex:1;height:32px;border-radius:10px;background:#16161C;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .hc-btn.ghost{background:#fff;color:#16161C;border:.6px solid #DCDCE0}
 .hc-card.ext .hc-btn{background:#fff;color:#16161C;border:.6px solid #DCDCE0}
+.hc-card.place{width:212px}
+.hc-pl{display:flex;align-items:flex-start;gap:5px}
+.hc-pl svg{flex:none;width:16px;height:16px;margin-top:2px;fill:none;stroke:#8A8A95;stroke-width:1.9}
+.hc-card.place .hc-addr{font-size:11.5px;color:#8A8A95;word-break:keep-all}
+.hc-card.place .hc-btn{background:#fff;color:#16161C;border:.6px solid #DCDCE0;font-size:12.5px}
 .hc-row.ev .hc-ev{flex:none;width:230px;scroll-snap-align:start;border-radius:14px;background:#FFF5F8;border:.6px solid #FFD6E5;padding:11px 12px;display:flex;flex-direction:column;gap:4px}
 .hc-ev b{font-size:14px;line-height:1.35;word-break:keep-all}
 .hc-ev p{margin:0;font-size:13px;line-height:1.45;color:#3F3F48;word-break:keep-all}

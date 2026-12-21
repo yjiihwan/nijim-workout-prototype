@@ -1784,3 +1784,9 @@ html.cc-kb .tabbar{visibility:hidden;opacity:0;pointer-events:none}
 .sfgo .sft{font-size:16px;font-weight:800;line-height:1.25;white-space:nowrap}
 .sfgo .sfxp{font-size:13px;font-weight:600;line-height:1.3;color:var(--rose);background:#fff;border-radius:999px;padding:3px 9px;white-space:nowrap}
 .sfgo .sfarr{flex:none;font-size:22px;line-height:1;color:var(--rose);font-weight:600}
+
+/* ===== v2.55 창이 떠 있는 동안 뒤 화면 고정(형 12-21) — scroll_lock.js 가 html.sl-lock 을 붙임. 스크롤 위치는 그대로 두고 문서만 못 움직이게 ===== */
+html.sl-lock{overflow:hidden;overscroll-behavior:none}
+html.sl-lock.sl-gut{scrollbar-gutter:stable}
+.sh-bg,.shr-bg,.hc-menubg{touch-action:none}
+.sh,.shr-sh,.pl-body,.hs-body{overscroll-behavior:contain}

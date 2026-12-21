@@ -124,7 +124,7 @@ function coachReply(kind, q = '') {
   const rs = byDate(statRecs()), last = [...rs].filter(r => !r.demo).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0], none = !rs.length;
   const p4 = partSets(inRange(rs, addD(TODAY, -27), TODAY)), big = ['가슴', '등', '하체', '어깨'], lo = big.sort((a, b) => p4[a] - p4[b])[0], hi = [...big].sort((a, b) => p4[b] - p4[a])[0];
   const wk7 = partSets(inRange(rs, addD(TODAY, -6), TODAY)), notYet = ['등', '가슴', '하체', '어깨'].find(p => !wk7[p]) || lo;
-  const EQ = eqCtx(), eqOn = EQ.mode === 'equip';
+  const EQ = typeof coachEqCtx === 'function' ? coachEqCtx() : eqCtx(), eqOn = EQ.mode === 'equip';
   const PICK0 = { 등: ['lat_pulldown', 'seated_row'], 가슴: ['bench', 'chest_press'], 하체: ['leg_press', 'squat'], 어깨: ['m_shoulder', 'lateral'] }[notYet], eqP = eqOn ? eqPickFor(PICK0, EQ) : { ids: PICK0, swaps: [] };
   const pick = eqOn ? eqP.ids.map(id => EX[id].name).join('·') : T('pick.' + notYet);
   const eqSay = !eqOn ? null : eqP.swaps.length ? T('eq.swap', { from: EX[eqP.swaps[0][0]].name, to: EX[eqP.swaps[0][1]].name }) : T('eq.here', { center: EQ.center });
@@ -236,12 +236,16 @@ function ask(q, kind) {
 /* ===== 서버에 내 기록 요약 보내기(본인 것만 — 서버는 토큰의 본인 칸에 저장) ===== */
 function recSummary() {
   const rs = byDate(statRecs()).filter(r => !r.demo).slice(-40);
-  return { sessions: rs.map(r => { const parts = new Set(), ex = [];
-    (r.items || []).forEach(it => { const e = EX[it.ex]; if (!e) return; parts.add(e.part); const top = Math.max(0, ...doneSets(it).map(x => x.w || 0)); ex.push({ name: e.name, top }); });
+  const out = { sessions: rs.map(r => { const parts = new Set(), ex = [];
+    (r.items || []).forEach(it => { const e = EX[it.ex]; if (!e) return; parts.add(e.part); const ds = doneSets(it), top = Math.max(0, ...ds.map(x => x.w || 0)), t = ds.find(x => (x.w || 0) === top) || {};
+      ex.push({ name: e.name, top, ...(t.r ? { reps: +t.r || 0 } : {}), ...(ds.length ? { sets: ds.length } : {}), ...(it.min ? { min: +it.min || 0 } : {}), ...(e.mode === 'wr' ? { wr: 1 } : {}) }); });
     return { date: r.date, parts: [...parts], ex }; }),
     bodyweight: S.bodyweight ? [{ date: TODAY, w: S.bodyweight }] : [] };
+  try { const g = typeof coachGymSummary === 'function' ? coachGymSummary() : null; if (g) out.gym = g; } catch {}
+  if (typeof ensureMe === 'function') { ensureMe(); out.me = { age: S.me.age ?? null, sex: S.me.sex ?? null, height: S.me.height ?? null, noFood: (S.me.noFood || []).slice(0, 8) }; }
+  return out;
 }
 let REC_SENT = '';
 function coachSyncRecords() {
-  try { const s = recSummary(), k = JSON.stringify(s); if (k === REC_SENT) return; REC_SENT = k; capi('/v1/records', { method: 'POST', json: { summary: s } }).catch(() => { REC_SENT = ''; }); } catch {}
+  try { const s = recSummary(), k = JSON.stringify(s); if (k === REC_SENT) return Promise.resolve(); REC_SENT = k; return capi('/v1/records', { method: 'POST', json: { summary: s } }).catch(() => { REC_SENT = ''; }); } catch { return Promise.resolve(); }
 }

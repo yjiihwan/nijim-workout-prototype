@@ -501,6 +501,22 @@ function eqCtx(sess) {
   const has = centerEquip(name);
   return has ? { mode: 'equip', center: name, has, info: centerInfo(name) } : { mode: 'noequip', center: name };
 }
+/* 코치 대화용: 운동 중이 아니어도 «자주 가는 헬스장»(멤버십 센터 → 없으면 기록으로 자동)의 기구로 답한다. 운동 중이면 eqCtx 그대로 */
+function coachEqCtx() {
+  const E = eqCtx(); if (E.mode !== 'none') return E;
+  const g = myGym(); if (!g) return { mode: 'none' };
+  const p = placesNow().find(x => x.name === g.name); if (!p || !p.linked) return { mode: 'none' };
+  const has = centerEquip(g.name);
+  return has ? { mode: 'equip', center: g.name, has, info: centerInfo(g.name) } : { mode: 'noequip', center: g.name };
+}
+/* 코치 서버에 보내는 센터 기구 요약 — 있는 기구·없는 기구 이름과, 그 센터에서 되는/안 되는 운동 이름(코치가 없는 기구를 권하지 않게 서버가 대조) */
+function coachGymSummary() {
+  const E = coachEqCtx(); if (E.mode === 'none') return null;
+  if (E.mode !== 'equip') return { name: E.center, known: false };
+  const ok = [], no = [];
+  Object.values(EX).forEach(e => { if (!e || e.cat === 'lesson' || EX_EQUIP[e.id] === 'out' || (!EX_EQUIP[e.id] && e.cat === 'out')) return; (exOkAt(e.id, E.has) ? ok : no).push(e.name); });
+  return { name: E.center, known: true, equip: EQUIP.filter(q => E.has.has(q[0])).map(q => q[1]), noEquip: EQUIP.filter(q => !E.has.has(q[0])).map(q => q[1]), ex: ok, no };
+}
 function exOkAt(id, has) {
   const e = EX[id]; if (!e || e.cat === 'lesson') return false;
   const req = EX_EQUIP[id]; if (req === 'out') return false;

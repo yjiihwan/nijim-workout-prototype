@@ -195,7 +195,8 @@ function ccFlow(q, kind, opt = {}) {
   ccSendBtn('stop'); const cc = $('cc'); if (cc) cc.classList.add('busy'); ccToEnd(true);
   ccSet('think'); ccPill(CC_LABEL.think);
   let res = null, dots = null, dotsAt = 0, shown = false;
-  const req = fail ? Promise.reject(new Error('sim')) : capi('/v1/chat', { method: 'POST', wait: CC_WAIT_MS, json: { cid, text: q, photoId, local: local ? { kind: cl.kind, lines: local.lines, hint: local.hint, ex: local.ex, recordAdd: !!local.recordAdd } : null, loc: CC_LOC, char: CH[S.type].name, ...(rp ? { replyTo: rp.id } : {}) } })
+  const pre = !fail && typeof coachSyncRecords === 'function' ? Promise.race([coachSyncRecords(), new Promise(r => setTimeout(r, 3000))]) : Promise.resolve();   // 방금 남긴 기록·내 정보가 코치 서버에 먼저 닿게(최대 3초)
+  const req = fail ? Promise.reject(new Error('sim')) : pre.then(() => capi('/v1/chat', { method: 'POST', wait: CC_WAIT_MS, json: { cid, text: q, photoId, local: local ? { kind: cl.kind, lines: local.lines, hint: local.hint, ex: local.ex, recordAdd: !!local.recordAdd } : null, loc: CC_LOC, char: CH[S.type].name, ...(rp ? { replyTo: rp.id } : {}) } }))
     .then(async r => { const j = await r.json().catch(() => ({})); if (r.status === 429 && (j.why === 'quota' || j.why === 'quota_photo')) return { quotaFull: true, quota: j.quota, quotaMax: j.quotaMax, photo: j.why === 'quota_photo' }; if (!r.ok || !j.ok) throw new Error(j.why || String(r.status)); return j; });
   req.then(j => { res = { j }; step(); }, e => { res = { e }; step(); });
   const step = () => { if (!dots || !res || shown) return; shown = true; ccLater(finish, Math.max(0, CC_T.write - (ccNow() - dotsAt))); };

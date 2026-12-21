@@ -2,7 +2,7 @@
 /* v1.24 코치 «내 정보»: 첫 대화로 성별·나이·키·몸무게 받기 · 내 정보 화면 · 그 정보로 계산(기준표는 coach_config.js)
    몸무게는 기존 S.bodyweight(무게 확인)와 같은 칸. 모르는 값은 null — 계산에 지어 넣지 않는다 */
 const CC = COACH_CFG;
-const ensureMe = () => { S.me = Object.assign({ sex: null, age: null, height: null, goal: null, asked: false, ob: null }, S.me || {}); };
+const ensureMe = () => { S.me = Object.assign({ sex: null, age: null, height: null, goal: null, asked: false, ob: null, noFood: [] }, S.me || {}); if (!Array.isArray(S.me.noFood)) S.me.noFood = []; };
 const me = () => { ensureMe(); return { sex: S.me.sex, age: S.me.age, height: S.me.height, w: S.bodyweight || null }; };
 const SEX_LABEL = { m: '남자', f: '여자', n: '선택 안 함' };
 const ageBand = age => age == null ? 'unknown' : (CC.AGE_BANDS.find(([a, b]) => age >= a && age < b) || [0, 0, 'f60'])[2];
@@ -131,6 +131,7 @@ function vMyInfo() {
   ${field('age', '나이', p.age, '살', 'numeric', '비어 있음')}${field('height', '키', p.height, 'cm', 'decimal', '비어 있음')}${field('weight', '몸무게', p.w, 'kg', 'decimal', '비어 있음')}
   <div class="row mirow migoal" id="mi_goal"><span>운동 목표</span><div class="chips">${HX ? GOAL_KEYS.map(v => `<button class="chip ${S.me.goal === v ? 'on' : ''}" data-act="meGoal" data-v="${v}">${esc(goalLabel(v))}</button>`).join('') : '<span class="muted">불러오는 중…</span>'}</div></div>
   ${talkGoalNote()}
+  <div class="row mirow mifood" id="mi_food"><span>못 먹는 음식</span><label class="obfield"><input class="pfood" type="text" enterkeyhint="done" autocomplete="off" maxlength="40" placeholder="예: 우유, 땅콩" value="${esc((S.me.noFood || []).join(', '))}" aria-label="못 먹는 음식"></label></div>
   <div class="muted" style="margin-top:8px">몸무게는 기록한 무게가 너무 무거울 때 «정말 맞아요?» 하고 묻는 데도 써요 · 비우면 70kg으로 봐요</div></div>
   <button class="btn ghost" data-act="coach" id="miToCoach">${esc(askTitle())}</button></div>`;
 }
@@ -180,9 +181,16 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'obIn') { e.preventDefault(); $('obOk').click(); }
-  if (e.target.classList && e.target.classList.contains('pin')) { e.preventDefault(); e.target.blur(); }
+  if (e.target.classList && (e.target.classList.contains('pin') || e.target.classList.contains('pfood'))) { e.preventDefault(); e.target.blur(); }
 });
 /* 내 정보 숫자 칸: 확정(change)에 검사·저장. 틀리면 이전 값으로 돌리고 안내 */
+/* 못 먹는 음식: 쉼표로 나눠 최대 8개(한 개 10자) — 코치가 먹는 얘기·집밥 메뉴에서 뺀다 */
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.classList || !el.classList.contains('pfood')) return;
+  ensureMe(); S.me.noFood = [...new Set(el.value.split(/[,，、\/]+/).map(x => x.trim().slice(0, 10)).filter(Boolean))].slice(0, 8); save();
+  if (typeof coachSyncRecords === 'function') coachSyncRecords();
+  toast(S.me.noFood.length ? `저장했어요 · ${chJo('이', '가')} 먹는 얘기에서 빼고 말해요` : '지웠어요');
+});
 document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('pin')) setTimeout(() => e.target.select(), 0); });
 document.addEventListener('change', e => {
   const el = e.target; if (!el.classList || !el.classList.contains('pin')) return;

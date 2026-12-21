@@ -574,8 +574,12 @@ body.wk .camb .muted,body.wk .ptline .muted{font-size:13px}
 body.wk .replink>span.muted,body.wk .replink>span:last-child{flex:none;white-space:nowrap;margin-left:10px}
 
 /* v1.27 운동 예시 그림 — 목록 썸네일 42px(줄 높이 유지) · 확대 시트(v1.28 시작·끝 두 장 나란히) */
-.prow .exth{flex:none;width:42px;height:42px;border-radius:10px;background:#fff;border:1px solid var(--g2);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}
-.prow .exth img{width:42px;height:42px;display:block}
+.prow .exth{flex:none;width:126px;height:126px;border-radius:16px;background:#fff;border:1px solid var(--g2);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}
+.prow .exth img{width:126px;height:126px;display:block}
+.prow .exth.none svg{width:40px;height:40px}
+/* v2.51 썸네일 126px 로 글자 칸이 좁아져 — 이름은 낱말 단위로, 부위·기록 방식은 한 덩어리로 줄바꿈 */
+.prow:has(>.exth) b{word-break:keep-all;overflow-wrap:anywhere}
+.prow small .nwr{white-space:nowrap}
 .prow .exth.none{background:var(--g1);border-color:var(--g1);cursor:pointer}
 .exth svg,.exnone svg{width:22px;height:22px;fill:none;stroke:#B4B4BC;stroke-width:2;stroke-linecap:round}
 .exzoom{background:#fff;border:1px solid var(--g2);border-radius:16px;padding:10px;display:flex;align-items:center;justify-content:center;gap:4px}

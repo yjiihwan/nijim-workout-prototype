@@ -93,7 +93,9 @@ const EX_TIP = {
 const EX_IMG = new Set(Object.keys(EX_TIP));
 /* 목록 썸네일: 그림 있으면 그림, 없으면(직접 추가) 회색 기본 아이콘. 누르면 확대(data-act=exImg) — 행 전체 누르기(추가)와 분리 */
 const EX_ICON = '<svg viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg>';
+const exPre = new Set();   /* 영상 있는 운동이 목록에 보이면 첫 프레임 그림을 한 번 미리 받아 둠(설명 화면 열 때 바로 보이게) */
 function exThumb(e) {
+  if (!e.custom && EX_VID.has(e.id) && !exPre.has(e.id)) { exPre.add(e.id); const im = new Image(); im.src = `assets/ex/v/${e.id}_poster.jpg?v=${VER}`; }
   const img = !e.custom && EX_IMG.has(e.id);
   return `<span class="exth${img ? '' : ' none'}" role="button" aria-label="${esc(e.name)} 그림 크게 보기" data-act="exImg" data-v="${e.id}">${img ? `<img src="assets/ex/t/${e.id}.png?v=${VER}" alt="" loading="lazy" width="42" height="42">` : EX_ICON}</span>`;
 }

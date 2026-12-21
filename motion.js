@@ -68,7 +68,7 @@ function rollMount() {
 }
 
 /* ③ Staggering — 운동 추가 목록에 들어오거나(탭·부위·장소를 바꿔) 목록을 새로 불러올 때만 한 줄씩. 같은 목록을 다시 그릴 땐 안 함(스크롤·다른 버튼으로 다시 안 나타남).
-   검색어를 칠 때마다 바뀌는 목록은 깜빡임이 돼서 넣지 않는다. 줄 간격 35ms, 10줄째부터 같이 → 전체 0.5초 안 */
+   검색어를 칠 때마다 바뀌는 목록은 깜빡임이 돼서 넣지 않는다. 줄 간격 35ms, 9줄째부터 같이 → 마지막 줄 8×35ms 뒤 시작 + 0.2초 = 0.48초에 끝(0.5초 안) */
 let STAG_KEY = null;
 function stagMount() {
   const el = S.tab === 'workout' && S.sub === 'pick' ? document.getElementById('exList') : null;
@@ -76,7 +76,7 @@ function stagMount() {
   const key = [S.gear, S.part, S.q, S.session ? S.session.place.name : ''].join('|');
   if (key === STAG_KEY) return; STAG_KEY = key;
   if (mReduce()) return;
-  [...el.children].forEach((c, i) => c.style.setProperty('--si', Math.min(i, 9)));
+  [...el.children].forEach((c, i) => c.style.setProperty('--si', Math.min(i, 8)));
   el.classList.add('stag');
   setTimeout(() => { if (el.isConnected) el.classList.add('stagdone'); }, 560);
 }

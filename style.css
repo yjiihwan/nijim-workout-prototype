@@ -1366,7 +1366,7 @@ body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padd
 .cc-bub>.cc-retry{display:flex;width:max-content}   /* 버튼은 문구 아래 줄로 */
 .ccw.still.home .cc-list{padding-bottom:calc(96px + env(safe-area-inset-bottom))}   /* 코치 문구를 못 받은 화면에서도 «다시 불러오기»가 아래 메뉴 막대에 안 가리게 */
 .cc-retry svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.cc-typing{width:66px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;transform-origin:0 100%;animation:ccDotsIn .18s cubic-bezier(.22,1,.36,1)}
+.cc-typing{width:66px;height:calc(15px * 1.5 + 22px);padding:0;display:flex;align-items:center;justify-content:center;gap:6px;transform-origin:0 100%;animation:ccDotsIn .18s cubic-bezier(.22,1,.36,1)}
 .cc-typing i{width:7px;height:7px;border-radius:50%;background:#9A9AA5;display:block;opacity:.45;animation:ccDot 1.2s linear infinite}
 .cc-typing i:nth-child(2){animation-delay:.15s}.cc-typing i:nth-child(3){animation-delay:.3s}
 @keyframes ccDot{0%,33.3%,100%{transform:none;opacity:.45}16.7%{transform:translateY(-4px);opacity:1}}
@@ -1403,7 +1403,8 @@ body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padd
 .cc-bottom{flex:none;padding:0 12px calc(8px + env(safe-area-inset-bottom));position:relative;z-index:4}
 .cc-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 10px;padding:0 16px;max-height:36px;transition:opacity .28s cubic-bezier(.22,1,.36,1),max-height .28s cubic-bezier(.22,1,.36,1),margin .28s cubic-bezier(.22,1,.36,1)}
 .cc-chips::-webkit-scrollbar{display:none}
-.ccw.typing .cc-chips,.ccw.busy .cc-chips{opacity:0;max-height:0;margin-bottom:0;pointer-events:none}
+.ccw.typing .cc-chips{opacity:0;max-height:0;margin-bottom:0;pointer-events:none}
+.ccw.busy .cc-chips{opacity:.35;pointer-events:none}   /* 답 기다리는 동안 칩은 자리 그대로 흐리게만 — 접으면 목록 높이가 바뀌어 보낸 말이 튐 */
 .cc-chip{flex:none;height:36px;padding:0 14px;border-radius:18px;background:#fff;border:.6px solid #DCDCE0;color:#16161C;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
 .cc-chip.med{color:#5E5E69}
 .cc-chip:disabled{opacity:.45;cursor:default}
@@ -1684,3 +1685,10 @@ html.cc-lock .app{min-height:0;padding-bottom:0}
 .ccw.home.kb .cc-bottom{padding-bottom:8px}
 html.cc-kb .tabbar{visibility:hidden;opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.cc-hbg,.cc-id,.cc-avs,.ccw.home .cc-search,.ccw.home .cc-bell,.ccw.home .cc-more{transition:none}}
+
+/* 시간 넘김 표시: 점 세 개 자리와 같은 높이 한 줄(문구+작은 버튼) — 바뀌어도 대화가 위아래로 안 튐 */
+.cc-wfb{display:flex;align-items:center;gap:8px;height:calc(15px * 1.5 + 22px);padding:0 6px 0 14px;white-space:nowrap;max-width:none;animation:ccWfIn .16s linear}
+.cc-wfb>.cc-retry{display:inline-flex;margin-top:0;height:32px;padding:0 12px;border-radius:12px;font-size:13.5px}
+@keyframes ccWfIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cc-wfb{animation:none}}
+.cc-txt:empty::before{content:'\200b'}   /* 답이 흘러나오기 직전 빈 말풍선도 한 줄 높이(점 자리 → 답 첫 줄이 같은 높이) */

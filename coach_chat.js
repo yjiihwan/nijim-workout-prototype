@@ -32,7 +32,7 @@ function ccBubble(m, i) {
     const q = m.reply && m.reply.text ? `<div class="cc-qwrap"><div class="cc-qlab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 4 12l6 6M4.5 12H14a6 6 0 0 1 6 6"/></svg>${esc(CH[S.type].name)}에게 보낸 답글</div><div class="cc-quote"><span>${esc(m.reply.text)}</span></div>${bub}</div>` : '';
     return `<div class="cc-msg me${m.react ? ' r' : ''}${m.photoId ? ' ph' : ''}${q ? ' q' : ''}" data-i="${i}">${q || bub}</div>`;
   }
-  if (m.err && m.timeout) return `<div class="cc-msg" data-i="${i}"><div class="cc-bub">${esc(TU('waitFail'))}<button class="cc-retry" data-act="ccRetry" data-v="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('waitRetry'))}</button></div></div>`;   // 60초 넘게 답이 없을 때 — 누르면 같은 요청 번호로 1번만 다시
+  if (m.err && m.timeout) return `<div class="cc-msg cc-wf" data-i="${i}">${ccWaitFailBub('ccRetry', i)}</div>`;   // 60초 넘게 답이 없을 때 — 점 세 개와 같은 높이 한 줄(대화가 위아래로 안 튐) · 누르면 같은 요청 번호로 1번만 다시
   if (m.err) return `<div class="cc-msg" data-i="${i}"><div class="cc-bub">${esc(TU('err'))}<span class="cc-sub">${esc(TU('errSub'))}</span><button class="cc-retry" data-act="ccRetry" data-v="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('retry'))}</button></div></div>`;
   const tag = m.stopped || m.proactive ? '' : (m.fixed || MEDF()[m.kind]) ? TU('tag.fixed') : m.kind === 'info' ? TU('tag.info') : FIND_K.test(m.kind || '') ? TU('tag.free') : '';
   const wide = (m.cards && m.cards.length) || (m.media && m.media.length) ? ' wide' : '';
@@ -167,6 +167,7 @@ function ccSendBtn(mode) {   // off · on · stop
 }
 // v2.18 연결 끊김 시연 안내는 떠 있는 알림(입력칸 위에 겹침) 대신 시연 도구 상자 안 미리 잡아 둔 자리에 켜고 끔
 function ccFailMark() { const n = $('ccFailNote'), b = $('ccFail'); if (n) n.classList.toggle('on', CCS.failNext); if (b) { b.classList.toggle('on', CCS.failNext); b.setAttribute('aria-pressed', CCS.failNext ? 'true' : 'false'); } }
+function ccWaitFailBub(act, v) { return `<div class="cc-bub cc-wfb"><span>${esc(TU('waitFail'))}</span><button class="cc-retry" data-act="${act}"${v != null ? ` data-v="${v}"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('waitRetry'))}</button></div>`; }
 function ccAppend(html) { const ch = $('ccChat'); if (!ch) return null; ch.insertAdjacentHTML('beforeend', html); return ch.lastElementChild; }
 const CC_PHOTO = {};   // 사진 id → 화면용 주소(본인 토큰으로 받아 둔 것만)
 let CC_LOC = null;     // 위치 켬(시험판은 구로디지털단지역 자리로 흉내)
@@ -190,7 +191,7 @@ function ccFlow(q, kind, opt = {}) {
   const meMsg = { who: 'me', text: q, at: new Date().toISOString(), ...(photoId ? { photoId } : {}), ...(rp ? { reply: { id: rp.id, text: rp.text } } : {}) };
   if (rp && typeof hcReplyOff === 'function') hcReplyOff(true);
   c.msgs.push(meMsg); c.msgs = c.msgs.slice(-200); const meI = c.msgs.length - 1; save();
-  const meEl = ccAppend(ccBubble(meMsg, meI)); if (meEl) meEl.classList.add('cc-pop');
+  const meEl = ccAppend(ccBubble(meMsg, meI)); if (meEl && !opt.again) meEl.classList.add('cc-pop');   // 다시 물어보기는 같은 자리 그대로(다시 튀어나오지 않음)
   const dotsEl = ccAppend('<div class="cc-msg cc-wait" id="ccDots" aria-live="polite"><div class="cc-bub cc-typing" role="status" aria-label="답 준비 중"><i></i><i></i><i></i></div></div>');   // «답 준비 중» 자리를 보낸 말과 함께 미리 잡아 둠 → 점 세 개가 떠도 대화 위치·스크롤이 안 바뀜
   ccSendBtn('stop'); const cc = $('cc'); if (cc) cc.classList.add('busy'); ccToEnd(true);
   ccSet('think'); ccPill(CC_LABEL.think);
@@ -361,7 +362,10 @@ document.addEventListener('click', e => {
   if (a === 'ccFail') { e.stopImmediatePropagation(); CCS.failNext = true; ccFailMark(); return; }
   if (a === 'ccRetry') { e.stopImmediatePropagation(); if (CCS.busy || b.disabled) return; b.disabled = true;   // 한 번 누르면 바로 잠금(두 번 나감 막기)
     const c = S.coach, i = +b.dataset.v, m = c.msgs[i]; if (!m || !m.err) return;
-    c.msgs.splice(i - 1, 2); save(); CCS.st = 'idle'; render(); ccFlow(m.q, m.kind, { photoId: m.photoId, reply: m.reply || null, cid: m.cid }); return; }
+    const last = i === c.msgs.length - 1, el = last && b.closest('.cc-msg'), meEl = el && el.previousElementSibling;
+    c.msgs.splice(i - 1, 2); save(); CCS.st = 'idle';
+    if (el && meEl && meEl.classList.contains('me')) { el.remove(); meEl.remove(); } else render();   // 마지막 말이면 화면 전체를 다시 그리지 않고 그 두 줄만 바꿔 끼움(목록 위치 그대로)
+    ccFlow(m.q, m.kind, { photoId: m.photoId, reply: m.reply || null, cid: m.cid, again: true }); return; }
 }, true);
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.id !== 'coachQ' || !$('cc') || e.isComposing) return;

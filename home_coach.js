@@ -124,7 +124,7 @@ function hcHello(gen) {
 }
 function hcHelloMarkup() {
   if (HC.hello === 'wait') return `<div class="cc-msg cc-wait${HC.helloOn ? ' on' : ''}" id="hcHello"><div class="cc-bub cc-typing" role="status" aria-label="답 준비 중"><i></i><i></i><i></i></div></div>`;
-  if (HC.hello === 'fail') return `<div class="cc-msg" id="hcHello"><div class="cc-bub">${esc(TU('waitFail'))}<button class="cc-retry" data-act="hcHelloRetry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>${esc(TU('waitRetry'))}</button></div></div>`;
+  if (HC.hello === 'fail') return `<div class="cc-msg cc-wf" id="hcHello">${ccWaitFailBub('hcHelloRetry')}</div>`;   // 점과 같은 높이 한 줄
   return '';
 }
 function hcHelloSlot() {   // 자리만 바꿈(대화 목록은 그대로)

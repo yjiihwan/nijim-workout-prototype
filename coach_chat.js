@@ -158,6 +158,7 @@ function ccCover() {
 }
 function ccToEnd(smooth) { const L = $('ccList'); if (!L) return; L.scrollTo({ top: L.scrollHeight, behavior: smooth && !ccReduce() ? 'smooth' : 'auto' }); ccCover(); }
 
+function ccPinEnd() { const t0 = ccNow(), f = () => { if (!$('ccList') || ccHeld()) return; ccToEnd(false); if (ccNow() - t0 < 0.36) requestAnimationFrame(f); }; f(); }   // 키보드를 닫아 추천 줄이 다시 펴지는(0.28초) 동안 맨 끝을 보고 있었으면 끝에 붙여 둠 — 마지막 말풍선이 추천 줄 밑으로 안 들어가게
 /* ===== 보내기 흐름: 생각 → 답 쓰는 중(•••) → 답하는 중(흘러나옴) → 끝 ===== */
 function ccLater(fn, s) { CCS.timers.push(setTimeout(fn, s * 1000)); }
 function ccClear() { CCS.timers.forEach(clearTimeout); CCS.timers = []; if (CCS.stream) { const st = CCS.stream; cancelAnimationFrame(st.raf); CCS.stream = null; const box = st.el.querySelector('.cc-txt'); if (box) box.innerHTML = st.full.split('\n').map(ccTxt).join('<br>'); st.subs.forEach(x => { x.style.display = ''; }); } }   // 흘러나오던 글(예: 결제 끝 말풍선)은 끊지 말고 다 보여 줌
@@ -310,8 +311,8 @@ function ccMount() {
   if (CCS.demoJump) { CCS.demoJump = false; const d = L.querySelector('.cc-links'); if (d) { L.scrollTop += d.getBoundingClientRect().top - cc.getBoundingClientRect().top - 270; ccCover(); } } L.addEventListener('scroll', ccCover, { passive: true });
   const inp = $('coachQ');
   if (inp) {
-    inp.addEventListener('focus', () => { cc.classList.add('typing'); if (!CCS.busy && CCS.st !== 'error') ccSet('listen'); setTimeout(() => ccToEnd(false), 300); });
-    inp.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement === inp) return; cc.classList.remove('typing'); if (!CCS.busy && CCS.st === 'listen') ccSet('idle'); }, 120); });
+    inp.addEventListener('focus', () => { cc.classList.add('typing'); if (typeof hcHelloTrim === 'function') hcHelloTrim(); if (!CCS.busy && CCS.st !== 'error') ccSet('listen'); setTimeout(() => ccToEnd(false), 300); });
+    inp.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement === inp) return; const L = $('ccList'), end = L && L.scrollHeight - L.clientHeight - L.scrollTop < 60; cc.classList.remove('typing'); if (end) ccPinEnd(); if (!CCS.busy && CCS.st === 'listen') ccSet('idle'); }, 120); });
     inp.addEventListener('input', () => { if (!CCS.busy) ccSendBtn(inp.value.trim() ? 'on' : 'off'); });
   }
 }

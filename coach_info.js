@@ -71,7 +71,7 @@ function checkVal(k, raw) {
   const t = String(raw).trim().replace(/\s/g, '').replace(',', '.').replace(/(kg|cm|살|세)$/i, '');   // harness-ok: 입력값에서 단위 떼기
   const [lo, hi] = CC.RANGE[k], nm = { age: '나이', height: '키', weight: '몸무게' }[k], u = { age: '살', height: 'cm', weight: 'kg' }[k];   // harness-ok: 칸 이름(나이·키·몸무게)
   if (!t) return { msg: TOB('check.empty', { nm }) };
-  if (k === 'age' ? !/^\d{1,3}$/.test(t) : !/^\d{1,3}(\.\d)?$/.test(t)) return { msg: k === 'age' ? TOB('check.ageNum') : TOB('check.num', { ex: k === 'height' ? '168.5' : '62.5' }) };
+  if (k === 'age' ? !/^\d+$/.test(t) : !/^\d+(\.\d)?$/.test(t)) return { msg: k === 'age' ? TOB('check.ageNum') : TOB('check.num', { ex: k === 'height' ? '168.5' : '62.5' }) };
   const v = +t;
   if (v < lo || v > hi) return { msg: TOB('check.range', { nm, v, u, lo, hi }) };
   return { v };
@@ -126,7 +126,7 @@ function vMyInfo() {
   const p = me(), field = (k, label, v, unit, mode, ph) => `<div class="row mirow" id="mi_${k}"><span>${label}</span><div class="mival"><label class="obfield"><input class="pin" data-k="${k}" type="text" inputmode="${mode}" enterkeyhint="done" autocomplete="off" maxlength="6" placeholder="${ph}" value="${v == null ? '' : +(+v).toFixed(1)}" aria-label="${label}"><i>${unit}</i></label>${v == null ? '' : `<button class="mix" data-act="meClear" data-v="${k}" aria-label="${label} 지우기">×</button>`}</div></div>`;
   return `${subHead('내 정보', S.infoFrom || 'settings', S.infoFrom === 'coach' ? '물어보기' : '설정')}<div class="sec">
   <div class="card" id="miCard"><div class="h2" style="font-size:16px;margin-top:0">${esc(chJo('이', '가'))} 아는 내 정보</div>
-  <div class="muted" style="margin-bottom:6px">처음 무게·올리는 폭·쉬는 시간·몸 풀기·유산소 칼로리 계산과 목표에 맞춘 운동·먹는 얘기에만 써요 · 다른 회원에겐 안 보여요 · 비워 둔 건 안 써요</div>
+  <div class="muted" style="margin-bottom:6px">처음 들 무게·올리는 폭·쉬는 시간·몸 풀기·유산소 칼로리 계산과 목표에 맞춘 운동·먹는 얘기에만 써요 · 다른 회원에겐 안 보여요 · 비워 둔 건 안 써요</div>
   <div class="row mirow" id="mi_sex"><span>성별</span><div class="chips">${[['m', '남'], ['f', '여'], ['n', '선택 안 함']].map(([v, l]) => `<button class="chip ${p.sex === v ? 'on' : ''}" data-act="meSex" data-v="${v}">${l}</button>`).join('')}</div></div>
   ${field('age', '나이', p.age, '살', 'numeric', '비어 있음')}${field('height', '키', p.height, 'cm', 'decimal', '비어 있음')}${field('weight', '몸무게', p.w, 'kg', 'decimal', '비어 있음')}
   <div class="row mirow migoal" id="mi_goal"><span>운동 목표</span><div class="chips">${HX ? GOAL_KEYS.map(v => `<button class="chip ${S.me.goal === v ? 'on' : ''}" data-act="meGoal" data-v="${v}">${esc(goalLabel(v))}</button>`).join('') : '<span class="muted">불러오는 중…</span>'}</div></div>

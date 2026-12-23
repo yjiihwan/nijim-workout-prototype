@@ -1708,6 +1708,7 @@ html.cc-lock .app{min-height:0;padding-bottom:0}
 .ccw.home.col .cc-id{transform:translateX(-50%) translateY(-7px)}
 .ccw.home.col .cc-avs{transform:scale(.8)}
 .ccw.home.kb .cc-bottom{padding-bottom:8px}
+.ccw.kb.low .cc-chat{padding-bottom:0}.ccw.kb .cc-left{opacity:0}   /* v2.57 키보드가 떠 있는 동안은 «남은 횟수» 자리도 비우지 않음(같은 숫자가 머리글에 있음) */
 html.cc-kb .tabbar{visibility:hidden;opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.cc-hbg,.cc-id,.cc-avs,.ccw.home .cc-search,.ccw.home .cc-bell,.ccw.home .cc-more{transition:none}}
 
@@ -1791,3 +1792,19 @@ html.sl-lock.sl-gut{scrollbar-gutter:stable}
 .sh-bg,.shr-bg,.hc-menubg{touch-action:none}
 .sh,.shr-sh,.pl-body,.hs-body{overscroll-behavior:contain}
 @media (prefers-reduced-motion:reduce){.sh,.shr-sh{animation:shfade .15s linear}.sh.still{animation:none}@keyframes shfade{from{opacity:0}to{opacity:1}}}
+
+/* ===== v2.57 운동 중 화면 글자(형 12-23 «모두 추천대로ㄱ»): 크기 5종 22·18·16·14·12, 굵기 400·600 + 큰 제목(화면 이름·시계)만 800. 본문 16. 배치·색은 그대로 — body.sess 는 이 화면에서만 붙음 */
+body.wk.sess .subhead button{font-size:14px;font-weight:600}
+body.wk.sess .subhead .h2{font-size:18px;font-weight:800}
+body.wk.sess .clockbig{font-size:22px;font-weight:800}
+body.wk.sess .honest{font-size:16px}
+body.wk.sess .honest.end{font-weight:400}
+body.wk.sess .sec :is(.sh1 b,.est,.est em,.routine b,.prow b,.prow .plus,.sfbody b,.sft){font-size:16px;font-weight:600}
+body.wk.sess .sec :is(.h3,.rgo,.cbline.on,.cbline b,.linkbtn,.cnt,.sfxp,.sfbtns .btn.sm,.warn b){font-size:14px;font-weight:600}
+body.wk.sess .sec :is(.muted,.cbline,.warn,.prow small,.sfbody small){font-size:14px}
+body.wk.sess .sec :is(.cbline:not(.on),.warn,.muted,.prow small,.sfbody small){font-weight:400}
+body.wk.sess .sec :is(.vb,.prtag){font-size:12px;font-weight:600}
+body.wk.sess .sec .rchips span{font-size:12px;font-weight:400}
+body.wk.sess .sec .prow.tap[data-act="openEx"]::after{font-weight:400}
+body.wk.sess .endbar .btn{font-size:16px;font-weight:600}
+@media (max-width:350px){body.wk.sess .endbar .btn{font-size:14px}}

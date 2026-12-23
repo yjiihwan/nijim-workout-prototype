@@ -139,10 +139,19 @@ function hcHelloMarkup() {
 function hcHelloSlot() {   // 자리만 바꿈(대화 목록은 그대로)
   const ch = $('ccChat'); if (!ch) return;
   const w = $('hcHello');
-  if (HC.hello === 'gone') { HC.hello = ''; if (w) w.classList.remove('on'); return; }   // 할 말이 없으면 점만 흐려지고 자리는 이번 화면에선 그대로(아래가 튀지 않게)
+  if (HC.hello === 'gone') { HC.hello = ''; if (w) w.classList.remove('on'); if (document.querySelector('.ccw.typing, .ccw.kb')) hcHelloTrim(); return; }   // 할 말이 없으면 점만 흐려지고 자리는 그대로(아래가 튀지 않게) — 키보드가 떠 있으면 빈자리를 바로 거둠
   const html = hcHelloMarkup(); if (!html) return;
   if (w) w.outerHTML = html; else { ch.insertAdjacentHTML('beforeend', html); ccToEnd(false); }
   if (HC.hello === 'wait' && !HC.helloOn) requestAnimationFrame(() => requestAnimationFrame(() => { if (HC.hello !== 'wait') return; HC.helloOn = true; const x = $('hcHello'); if (x) x.classList.add('on'); }));   // 첫마디가 2프레임 안에 먼저 와서 치웠으면 다시 켜지 않음
+}
+/* v2.57 점이 꺼진 뒤 남은 투명 자리(44.5px)를 거둠 — 키보드를 띄우면 마지막 말풍선과 입력칸 사이가 그만큼 비어 보였음. 말풍선은 있던 데서 스프링으로 내려옴(transform 만) */
+function hcHelloTrim() {
+  const ch = $('ccChat'), L = $('ccList'); if (!ch || !L || HC.hello === 'wait') return;
+  const gone = [...ch.querySelectorAll('.cc-wait:not(.on):not(#ccDots)')]; if (!gone.length) return;
+  const first = ch.firstElementChild, y0 = first.getBoundingClientRect().top;
+  gone.forEach(e => e.remove()); if (L.scrollHeight - L.clientHeight - L.scrollTop < 60) L.scrollTop = L.scrollHeight;
+  const dy = y0 - first.getBoundingClientRect().top; if (Math.abs(dy) < 1) return ccCover();
+  ch._spFrom = { o: 1, s: 1, y: dy }; hcSpring(ch, { o: 1, s: 1, y: 0 }, { done: () => { ch.style.transform = ch.style.opacity = ''; ccCover(); } });
 }
 function hcNewGuest() { HC.gen = (HC.gen || 0) + 1; ['local', 'stg'].forEach(k => localStorage.removeItem('nj_coach_tok_' + k)); Object.keys(CC_PHOTO).forEach(k => delete CC_PHOTO[k]); HC.synced = false; REC_SENT = ''; }
 function hcSimQuota(n) { capi('/v1/sim-quota', { method: 'POST', json: { used: n } }).then(r => r.json()).then(j => { if (j.ok) { S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); render(); } }).catch(() => {}); }

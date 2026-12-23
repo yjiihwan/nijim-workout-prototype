@@ -57,19 +57,19 @@ function moodHTML() {
     <div class="ca-why">${(a.why || []).map(w => `<span>${esc(w)}</span>`).join('')}</div>
     <div class="ca-ex">${(a.excerpt || []).map(m => `<p class="${m.who === '회원' ? 'me' : ''}"><i>${esc(m.who)}</i>${esc(m.text)}</p>`).join('')}</div>
     <div class="ca-st"><small>처리 상태</small><div class="ca-seg">${A_ST.map(s => `<button class="${a.status === s ? 'on' : ''}" data-act="st" data-k="alerts" data-id="${esc(a.id)}" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
-    ${a.level === 'risk' ? '<p class="ca-note">위험 단계 — 회원에게는 대화 안에서 109(자살예방 상담전화) 안내가 이미 나갔어요.</p>' : ''}</article>`).join('') : '<div class="ca-empty">아직 알림이 없어요</div>'}`;
+    ${a.level === 'risk' ? '<p class="ca-note">위험 단계예요. 회원에게는 대화 안에서 109(자살예방 상담전화) 안내가 이미 나갔어요.</p>' : ''}</article>`).join('') : '<div class="ca-empty">아직 알림이 없어요</div>'}`;
 }
 /* ===== ② 코치 신고함 ===== */
 function reportHTML() {
   const L = A.reports || [], st = A.hx ? A.hx.files.report.statuses : ['받음', '확인함', '고침', '문제없음'];
-  return `<div class="ca-head"><h1>코치 신고함</h1><p>회원이 코치 답을 길게 눌러(또는 «⋯» 메뉴에서) 보낸 신고예요. 신고한 답과 앞뒤 대화만 담겨요.</p></div>
+  return `<div class="ca-head"><h1>코치 신고함</h1><p>회원이 코치 답을 길게 눌러(또는 ⋯ 메뉴에서) 보낸 신고예요. 신고한 답과 앞뒤 대화만 담겨요.</p></div>
   ${L.length ? L.map(r => `<article class="ca-card" id="rp_${esc(r.id)}"><div class="ca-row"><span class="ca-lv">${esc(r.reasonLabel)}</span><b>${esc(r.who)}</b><small>${esc(when(r.at))} · 말투 ${esc(r.tone)}</small></div>
     ${r.picked ? `<div class="ca-q"><small>신고한 답</small><p>${esc(r.answer)}</p></div>` : '<div class="ca-q"><small>신고한 답</small><p class="muted">답을 고르지 않고 보낸 신고</p></div>'}
     ${r.note ? `<div class="ca-q"><small>회원이 적은 말</small><p>${esc(r.note)}</p></div>` : ''}
     <div class="ca-ex">${(r.context || []).map(m => `<p class="${m.who === '회원' ? 'me' : ''}${m.picked ? ' pick' : ''}"><i>${esc(m.who)}</i>${esc(m.text)}${m.photo ? ' <em>(사진)</em>' : ''}</p>`).join('')}</div>
     ${(r.memo || []).length ? `<div class="ca-why"><small>그때 코치 메모</small>${r.memo.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
     <div class="ca-st"><small>처리 상태</small><div class="ca-seg">${st.map(s => `<button class="${r.status === s ? 'on' : ''}" data-act="st" data-k="reports" data-id="${esc(r.id)}" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
-    ${r.uid ? `<div class="ca-acts"><button class="ca-btn sub" data-act="repOpen" data-id="${esc(r.id)}" data-uid="${esc(r.uid)}" id="repOpen_${esc(r.id)}">이 회원 대화 전체 열기</button><small>사유 «대화 신고»로 열려요 · 메모를 적어야 열려요</small></div>` : '<p class="ca-note">탈퇴한 회원이라 대화가 남아 있지 않아요</p>'}</article>`).join('') : '<div class="ca-empty">아직 신고가 없어요</div>'}`;
+    ${r.uid ? `<div class="ca-acts"><button class="ca-btn sub" data-act="repOpen" data-id="${esc(r.id)}" data-uid="${esc(r.uid)}" id="repOpen_${esc(r.id)}">이 회원 대화 전체 열기</button><small>사유는 대화 신고로 적혀요 · 메모를 적어야 열려요</small></div>` : '<p class="ca-note">탈퇴한 회원이라 대화가 남아 있지 않아요</p>'}</article>`).join('') : '<div class="ca-empty">아직 신고가 없어요</div>'}`;
 }
 /* ===== ③ 대화 열람 — 목록엔 번호·개수만. 내용은 사유+메모를 남겨야 열리고, 연 사실은 ④ 열람 기록에 지울 수 없게 남음 ===== */
 const RS = () => A.reasons || { self: '본인 요청', police: '수사기관 요청', report: '대화 신고', other: '기타' };
@@ -78,7 +78,7 @@ function openForm() {
   return `<div class="ca-card ca-open" id="caOpen"><div class="ca-row"><b>${esc('회원 ' + o.uid.slice(-6))} 대화 열기</b>${o.reportId ? '<span class="ca-lv">신고 건에서 옴</span>' : ''}</div>
     <p class="ca-note">열면 누가·언제·어느 회원 대화를·왜 봤는지 열람 기록에 남아요. 관리자도 지울 수 없어요.</p>
     <div class="ca-st"><small>열람 사유</small><div class="ca-seg" id="caReason">${Object.entries(RS()).map(([k, l]) => `<button class="${o.reason === k ? 'on' : ''}" data-act="oReason" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
-    <label class="ca-field"><span>메모(필수 · 5자 이상) — 예: 문의 번호, 공문 번호, 신고 내용</span><textarea id="caMemo" maxlength="300" rows="2">${esc(o.memo)}</textarea></label>
+    <label class="ca-field"><span>메모(필수 · 5자 이상, 예: 문의 번호, 공문 번호, 신고 내용)</span><textarea id="caMemo" maxlength="300" rows="2">${esc(o.memo)}</textarea></label>
     ${A.ferr ? `<p class="ca-err" id="caFerr">${esc(A.ferr)}</p>` : ''}
     <div class="ca-acts"><button class="ca-btn" data-act="oGo" id="caOpenGo" ${ok ? '' : 'disabled'}>사유 남기고 열기</button><button class="ca-btn ghost" data-act="oCancel">닫기</button></div></div>`;
 }
@@ -89,12 +89,12 @@ function viewHTML() {
   return `<div class="ca-card" id="caView"><div class="ca-row"><b>${esc(v.who)}</b><small>열람 기록 ${esc(v.logSeq)}번으로 남김 · ${esc(R[v.reason] || '')}</small><button class="ca-btn ghost sm" data-act="vClose">닫기</button></div>
     <div class="ca-q"><small>대화 ${v.msgs.length}개</small></div><div class="ca-ex tall" id="caMsgs">${msgs || '<p class="muted">대화가 없어요</p>'}</div>
     <div class="ca-q"><small>코치가 기억하는 것</small>${v.memo.items.length ? `<div class="ca-why">${v.memo.items.map(i => `<span>${esc(i.text)}</span>`).join('')}</div>` : '<p class="muted">없음</p>'}</div>
-    <div class="ca-q"><small>먼저 말 걸기 판단(«${esc({ often: '자주', sometimes: '가끔', ask: '내가 물을 때만' }[v.memo.freq] || v.memo.freq)}») — 다음 간격과 이유</small>${v.judges.length ? `<div class="ca-ex" id="caJudges">${v.judges.slice(0, 10).map(j => `<p><i>${esc(when(j.at))} · ${esc(j.stance)} · ${esc(j.gapHours)}시간${j.fail ? ' · 판단 실패' : ''}</i>${esc(j.why)}</p>`).join('')}</div>` : '<p class="muted">아직 판단 기록 없음</p>'}</div>
+    <div class="ca-q"><small>먼저 말 걸기 판단(${esc({ often: '자주', sometimes: '가끔', ask: '내가 물을 때만' }[v.memo.freq] || v.memo.freq)}): 다음 간격과 이유</small>${v.judges.length ? `<div class="ca-ex" id="caJudges">${v.judges.slice(0, 10).map(j => `<p><i>${esc(when(j.at))} · ${esc(j.stance)} · ${esc(j.gapHours)}시간${j.fail ? ' · 판단 실패' : ''}</i>${esc(j.why)}</p>`).join('')}</div>` : '<p class="muted">아직 판단 기록 없음</p>'}</div>
     <div class="ca-q"><small>하루 질문 한도</small><div class="ca-acts"><span class="ca-quota" id="caQuota">오늘 ${esc(v.quota.used)}번 씀 · 한도 ${esc(v.quota.max)}번${v.quota.custom ? '(따로 정함)' : '(기본)'}</span>
       <span class="ca-step"><button data-act="qStep" data-v="-1" aria-label="한도 1 줄이기">−</button><b id="caQv">${esc(A.qv != null ? A.qv : v.quota.max)}</b><button data-act="qStep" data-v="1" aria-label="한도 1 늘리기">+</button></span>
       <button class="ca-btn sub sm" data-act="qSave" id="caQSave">한도 저장</button>${v.quota.custom ? '<button class="ca-btn ghost sm" data-act="qReset">기본으로</button>' : ''}</div></div>
     <div class="ca-q"><small>본인 요청 삭제(문의로 들어온 경우)</small>${W ? `<div class="ca-wipe" id="caWipe"><p>대화·사진·코치 메모·먼저 건 말을 지워요. 되돌릴 수 없어요. 지운 사실은 열람 기록에 남아요.</p>
-      <label class="ca-field"><span>메모(필수 · 5자 이상) — 예: 문의 번호</span><textarea id="caWMemo" maxlength="300" rows="2">${esc(W.memo)}</textarea></label>
+      <label class="ca-field"><span>메모(필수 · 5자 이상, 예: 문의 번호)</span><textarea id="caWMemo" maxlength="300" rows="2">${esc(W.memo)}</textarea></label>
       <div class="ca-acts"><button class="ca-btn danger" data-act="wGo" id="caWipeGo" ${wok ? '' : 'disabled'}>대화 지우기</button><button class="ca-btn ghost" data-act="wCancel">그만두기</button></div></div>`
       : '<div class="ca-acts"><button class="ca-btn ghost" data-act="wStart" id="caWipeStart">이 회원 대화 지우기…</button></div>'}</div></div>`;
 }
@@ -131,7 +131,7 @@ function harnessHTML() {
   const kb = Object.entries(f.kb_answers), groups = [...new Set(kb.map(([, v]) => v.group))];
   const sec = {
     rules: () => f.rules.sections.map(s => `<section class="ca-blk"><h3>${esc(s.title)}</h3><ul>${s.items.filter(t => hit(t, s.title)).map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`).join('')
-      + `<section class="ca-blk"><h3>말투 2단계</h3><ul>${Object.values(f.tone.modes).map(m => `<li><b>${esc(m.label)}</b> — ${esc((m.ban ? '안 쓰는 말: ' + m.ban.join(', ') : '') + (m.allow ? '되는 것: ' + m.allow.join(', ') : ''))}</li>`).join('')}<li><b>바닥 금지(스파르타에서도)</b> — ${esc(f.tone.floor.join(' · '))}</li></ul></section>`
+      + `<section class="ca-blk"><h3>말투 2단계</h3><ul>${Object.values(f.tone.modes).map(m => `<li><b>${esc(m.label)}</b><br>${esc((m.ban ? '안 쓰는 말: ' + m.ban.join(', ') : '') + (m.allow ? '되는 것: ' + m.allow.join(', ') : ''))}</li>`).join('')}<li><b>바닥 금지(스파르타에서도)</b><br>${esc(f.tone.floor.join(' · '))}</li></ul></section>`
       + `<section class="ca-blk"><h3>AI 지시문 (${Object.keys(H.prompts).length}개)</h3>${Object.entries(H.prompts).map(([k, v]) => `<details><summary>${esc(k)}</summary><pre>${esc(v)}</pre></details>`).join('')}</section>`,
     answers: () => {
       const list = kb.filter(([k, v]) => (!A.grp || v.group === A.grp) && hit(k, v.name, v.answer, (v.examples || []).join(' ')));
@@ -140,7 +140,7 @@ function harnessHTML() {
         <p class="ca-count" id="caAnsCount">답 갈래 ${list.length}개 보임 / 전체 ${C.answerKinds}개</p>
         ${list.map(([k, v]) => { const m = f.media_map[k]; const im = m && m.images ? m.images[0] : m && m.variants ? Object.values(m.variants)[0] : null;
           return `<article class="ca-ans"><div class="ca-row"><span class="ca-lv">${esc(v.group)}</span><b>${esc(v.name)}</b><code>${esc(k)}</code></div>
-          <div class="ca-exq">${(v.examples || []).map(x => `<span>«${esc(x)}»</span>`).join('')}</div><p>${esc(v.answer)}</p>
+          <div class="ca-exq">${(v.examples || []).map(x => `<span>${esc(x)}</span>`).join('')}</div><p>${esc(v.answer)}</p>
           ${im && okImg(im.path) ? `<figure><img src="${esc(im.path)}" alt="" loading="lazy"><figcaption>${esc(im.caption || '')}</figcaption></figure>` : m && m.type === 'ex_art' ? '<small class="muted">그 운동의 시작·끝 그림 + 요령 한 줄이 붙어요</small>' : ''}</article>`; }).join('')}
         ${local.length ? `<h3 class="ca-sub">안전 안내·잡담(정해 둔 답)</h3>${local.map(([k, v]) => `<article class="ca-ans"><div class="ca-row"><code>${esc(k)}</code></div><p>${esc([].concat(v).join(' '))}</p></article>`).join('')}` : ''}`;
     },
@@ -154,7 +154,7 @@ function harnessHTML() {
   return `<div class="ca-head"><h1>코치 하네스</h1><p>코치가 쓰는 규칙·답·그림을 한눈에 보는 곳이에요. 코치 서버가 읽는 파일과 같은 원본이라, 파일이 바뀌면 새로고침만 하면 여기도 바뀌어요. 이 화면에서는 고칠 수 없어요(읽기 전용).</p>
     <div class="ca-meta" id="caMeta"><span>판 <b id="caVer">${esc(H.version)}</b></span><span>마지막 갱신 <b id="caUpd">${esc(when(H.updatedAt, true))}</b></span><span>답 갈래 <b id="caNAns">${C.answerKinds}</b></span><span>그림 <b id="caNPic">${pics.length}</b></span><span>낱말 규칙 <b>${C.wordRules}</b></span><span>규칙 문장 <b>${C.ruleItems}</b></span><span>앱 답 문장 <b>${C.localLines}</b></span><button class="ca-btn sm ghost" data-act="reload" id="caReload">새로고침</button></div></div>
     <nav class="ca-secs">${SECS.map(([k, l]) => `<button class="${A.sec === k ? 'on' : ''}" data-act="sec" data-v="${k}">${l}</button>`).join('')}</nav>
-    <label class="ca-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="caQ" value="${esc(A.q)}" placeholder="찾기 — 낱말·답·갈래 이름" autocomplete="off" aria-label="찾기"></label>
+    <label class="ca-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="caQ" value="${esc(A.q)}" placeholder="낱말·답·갈래 이름으로 찾기" autocomplete="off" aria-label="찾기"></label>
     <div class="ca-body" id="caBody">${sec[A.sec]()}</div>`;
 }
 
@@ -184,7 +184,7 @@ document.addEventListener('click', e => {
   if (a === 'sec') { A.sec = v; return draw(); }
   if (a === 'grp') { A.grp = v; return draw(); }
   if (a === 'reload') { A.hx = null; return load(true); }
-  if (a === 'st') api(`/admin/v1/${b.dataset.k}/${encodeURIComponent(b.dataset.id)}`, { method: 'POST', json: { status: v } }).then(() => { toast(`«${v}»로 바꿨어요`); A[b.dataset.k === 'alerts' ? 'alerts' : 'reports'] = null; load(true); }, () => toast('못 바꿨어요'));
+  if (a === 'st') api(`/admin/v1/${b.dataset.k}/${encodeURIComponent(b.dataset.id)}`, { method: 'POST', json: { status: v } }).then(() => { toast(`처리 상태를 바꿨어요: ${v}`); A[b.dataset.k === 'alerts' ? 'alerts' : 'reports'] = null; load(true); }, () => toast('못 바꿨어요'));
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'caPw' || e.target.id === 'caId')) login(); });
 document.addEventListener('input', e => {

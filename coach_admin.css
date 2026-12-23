@@ -166,3 +166,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
   .ai-pickh .ca-btn{margin-left:0}
   .ai-sheet{align-self:end;margin-bottom:12px}
 }
+
+.ca-blk li{word-break:keep-all;overflow-wrap:anywhere}
+.ca-tb td{word-break:keep-all;overflow-wrap:break-word}

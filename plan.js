@@ -197,7 +197,7 @@ async function plReturn() {   // 토스 카드 등록창에서 돌아옴(success
     sessionStorage.removeItem('nj_pay_wait');
     if (!j.ok) { plClose(); return toast(PU('pay_fail')); }
     plDone(j);
-  } catch { plClose(); toast('결제 확인이 늦어지고 있어요. 잠시 뒤 «내 요금제»에서 확인해 주세요'); }
+  } catch { plClose(); toast('결제 확인이 늦어지고 있어요. 잠시 뒤 내 요금제에서 확인해 주세요'); }
 }
 
 /* ===== (f) 내 요금제: 바꾸기·해지·다음 결제일·결제 내역 ===== */
@@ -253,7 +253,7 @@ document.addEventListener('click', e => {
     plCancelOk: async () => { b.disabled = true; const j = await plPost('/v1/plan/cancel'); if (!j.ok) return toast('해지를 못 했어요. 다시 눌러 주세요'); toast(PU('cancel_done', { date: plDate(j.sub.periodEnd) })); plSheet(plMineHTML()); },
     plResume: async () => { b.disabled = true; const j = await plPost('/v1/plan/resume'); if (!j.ok) return toast('다시 눌러 주세요'); toast(PU('resume_done', { date: plDate(j.sub.periodEnd) })); plSheet(plMineHTML()); },
     plRestore: async () => { toast('구매 내역을 확인하는 중이에요'); await plLoad(); plSheet(plPlansHTML()); },   // 실제 앱: StoreKit «구매 복원» → 서버 확인
-    plDoc: () => toast(`실제 앱 «${v === 'terms' ? PU('terms') : PU('privacy')}» 화면으로 가요(시험판)`),
+    plDoc: () => toast(`실제 앱 ${v === 'terms' ? PU('terms') : PU('privacy')} 화면으로 가요(시험판)`),
     plSim: () => plSim(v),
   };
   if (!H[a]) return;

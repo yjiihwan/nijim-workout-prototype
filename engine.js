@@ -302,7 +302,7 @@ function baselineOf(hist, exId, today) {
 }
 /* 반환 { verdict: 'low'|'normal'|'high'|'na', ratio, why, quiet } — quiet = 아쉬운 3회 연속이라 표정 대신 코치 한마디만 */
 function judgeIntensity(items, { hist, today, light, comeback, lowRun = 0 }) {
-  if (light) return { verdict: 'na', ratio: null, why: '«가볍게 한 날»로 표시해서' };
+  if (light) return { verdict: 'na', ratio: null, why: '가볍게 한 날로 표시해서' };
   if (comeback) return { verdict: 'na', ratio: null, why: '오랜만에 한 운동이라' };
   const rows = items.map(it => ({ it, vol: itemVolume(it) })).filter(x => x.vol > 0 && EX[x.it.ex].xpk !== 'lesson');
   if (!rows.length) return { verdict: 'na', ratio: null, why: '세트나 시간 기록이 없어서' };

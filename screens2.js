@@ -200,7 +200,7 @@ function vStats2() {
   const body = S.stTab === 'ex' ? statsEx(rs) : statsPeriod(rs);
   const photos = rs.filter(r => r.photo);
   const photoCard = `<div class="card" id="stPhotos"><div class="h3">내 사진 모아보기 <span class="muted" style="font-weight:500">${photos.length}장</span></div>
-    ${photos.length ? `<div class="pgrid">${photos.slice(-9).reverse().map((r, i) => `<div class="pcell"><img src="${r.photo === 'demo' ? PHOTO_SIM(i) : r.photo}" alt=""><small>${md(r.date)}</small></div>`).join('')}</div><div class="muted" style="margin-top:8px">«피드에 공개»를 켠 사진만 오운완 피드에 보여요 · 지우기는 기록 상세나 설정에서</div>`
+    ${photos.length ? `<div class="pgrid">${photos.slice(-9).reverse().map((r, i) => `<div class="pcell"><img src="${r.photo === 'demo' ? PHOTO_SIM(i) : r.photo}" alt=""><small>${md(r.date)}</small></div>`).join('')}</div><div class="muted" style="margin-top:8px">피드 공개를 켠 사진만 오운완 피드에 보여요 · 지우기는 기록 상세나 설정에서</div>`
       : '<div class="muted">아직 사진이 없어요 · 운동 끝나고 [오운완 셀카]를 찍으면 여기 모여요</div>'}</div>`;
   const list = `<div class="card" id="stList"><div class="h2" style="font-size:16px">전체 기록 <span class="muted" style="font-weight:500">${all.length}건</span></div>${all.length ? all.slice(0, S.stMore ? 60 : 10).map(r => `<div class="rec ${r.ro ? '' : 'tap'}" ${r.ro ? '' : `data-act="rec" data-id="${r.id}"`}><div><b>${esc(r.summary)}</b><small>${r.date} · ${esc(r.place)}</small></div>${recXP(r)}</div>`).join('') + (all.length > (S.stMore ? 60 : 10) ? (S.stMore ? `<div class="muted" style="padding-top:8px">외 ${all.length - 60}건</div>` : `<button class="btn ghost" data-act="stMore" style="margin-top:10px">${all.length - 10}건 더 보기</button>`) : '') : '<div class="muted">기록이 없어요</div>'}</div>`;
   return `${subHead('통계')}<div class="sec">${seg}${body}${repBtn}${photoCard}${list}${dataDemoCard()}</div>`;
@@ -310,7 +310,7 @@ function achieveCard() {
   return `<div class="card" id="achCard"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="h2" style="font-size:16px;margin:0">업적</div><span class="muted"><b style="color:var(--ink)">${done}</b>/${L.length} 달성</span></div>
   <div class="muted" style="margin:4px 0 10px">업적 보상은 상점에서 못 사는 꾸미기 아이템이에요</div>
   <div class="achs">${L.map((a, i) => `<button class="ach tap" data-act="ach" data-v="${i}">${badge(a)}<small>${a.name}</small>${a.done ? '' : `<em>${a.cur}/${a.goal}</em>`}</button>`).join('')}</div></div>
-  <button class="card replink tap" data-act="prof" data-v="me" id="goMyProfile"><div><b>내 프로필</b><small>레벨·배지·오운완 셀카 · 오운완 피드 «내 피드»와 같은 화면이에요</small></div><span class="muted">›</span></button>`;
+  <button class="card replink tap" data-act="prof" data-v="me" id="goMyProfile"><div><b>내 프로필</b><small>레벨·배지·오운완 셀카 · 오운완 피드의 내 피드와 같은 화면이에요</small></div><span class="muted">›</span></button>`;
 }
 function achSheet(i) {
   const a = achieveList()[i];
@@ -461,7 +461,7 @@ document.addEventListener('click', e => {
     coachUsed: () => { S.coach.used = +v; if (typeof hcSimQuota === 'function') hcSimQuota(+v); },
     coachClear: () => { if (typeof hcClearChat === 'function') { hcClearChat(); return 1; } S.coach.msgs = []; S.coach.hinted = {}; },
     coachNewUser: () => { S.records = []; S.hist = {}; S.coach.msgs = []; S.coach.hinted = {}; S.coach.agreed = false; S.coach.pendingQ = null; S.me = null; S.bodyweight = null; ensureMe(); S.dataDemo = 'normal'; if (typeof hcNewGuest === 'function') hcNewGuest(); toast('기록 0·내 정보 없는 새 사용자로 바꿨어요(시연)'); },
-    coachReset: () => { S.coach.agreed = false; S.coach.hinted = {}; ensureMe(); S.me.asked = false; S.me.ob = null; toast('다음 운동 질문 때 «시작하기 전에»가 다시 떠요(시연)'); },
+    coachReset: () => { S.coach.agreed = false; S.coach.hinted = {}; ensureMe(); S.me.asked = false; S.me.ob = null; toast('다음 운동 질문 때 시작하기 전에 안내가 다시 떠요(시연)'); },
     report: () => { S.repFrom = v === 'coach' ? 'coach' : 'stats'; S.repWeek = 1; return go('workout', 'report'); },
     repWeek: () => { S.repWeek = Math.max(0, Math.min(8, S.repWeek + dd)); },
     dataDemo: () => { S.dataDemo = v; },

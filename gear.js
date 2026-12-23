@@ -72,7 +72,7 @@ function gearNoteSheet() {
   const row = n => { const g = GEAR_BY[n.id]; if (!g) return '';
     const [h, sub] = n.t === 'end' ? [`${g.name} 유효기간이 끝났어요`, '내 아이템에서 빠졌어요. 다시 쓰려면 상점에서 새로 사 주세요.']
       : n.t === 'soon' ? [`${g.name} 유효기간이 ${n.left}일 남았어요`, `${gearDate(gearAddDays(n.until, -1))}까지 쓸 수 있어요. 더 쓰려면 상점에서 기간을 늘려 주세요.`]
-      : [`${gearAchText(g)} 달성! ${g.name}${gjo(g.name, '을', '를')} 받았어요`, `내 캐릭터 › 내 아이템에서 바로 쓸 수 있어요${g.fx ? ` · ${gearFxText(g)}` : ''}`];
+      : [`${gearAchText(g)} 달성! ${g.name}${gjo(g.name, '을', '를')} 받았어요`, `내 캐릭터의 내 아이템에서 바로 쓸 수 있어요${g.fx ? ` · ${gearFxText(g)}` : ''}`];
     return `<div class="gnote gn-${n.t}" data-id="${g.id}"><span class="gnico">${n.t === 'end' ? `<span class="gone">${gearIcon(g.id)}</span>` : gearIcon(g.id)}</span><div><b>${h}</b><small>${sub}</small></div></div>`; };
   const shop = ns.some(n => n.t !== 'ach');
   sheet(`<div id="gearNote">${ns.map(row).join('')}</div><div class="grid2" style="margin-top:14px">${shop ? '<button class="btn ghost" data-act="gearShop" id="gearNoteShop">상점 가기</button>' : '<button class="btn ghost" data-act="myItems" id="gearNoteMine">내 아이템 보기</button>'}<button class="btn" data-act="shClose" id="gearNoteOk">확인</button></div><div class="muted demoonly" style="margin-top:8px">실제 앱에서는 푸시 알림으로도 가요</div>`);
@@ -93,7 +93,7 @@ function gearShopHTML() {
     return `<div class="item gitem g-${g.grade}" data-id="${g.id}">${eq ? '<span class="tag">착용 중</span>' : own ? '<span class="tag">보유</span>' : ''}<span class="ggrade g-${g.grade}">${GEAR_GRADE[g.grade]}</span>${itemImg(i)}<b>${i.name}</b><small><span class="gfx ${g.fx || g.protect ? 'on' : ''}">${gearFxText(g)}</span><span class="gterm">${l2}</span></small>${btn}</div>`; };
   return `${chips}<div class="muted gshopnote" id="gShopNote">같은 자리에는 1개만 착용할 수 있어요 · 효과는 착용하는 동안, 그 운동을 기록한 만큼만 붙어요(한 운동에 합쳐서 최대 +${GEAR_CFG.capPct}%)</div>
   <div class="grid2" id="gearGrid">${list.map(card).join('')}</div>
-  <div class="muted" style="margin-top:10px">니짐 포인트로 사요 · 가격·효과·유효기간은 예시예요 · 유효기간이 있는 아이템은 기간이 끝나면 사라져요 · 효과로 더 받은 경험치는 캐릭터 레벨과 랭킹 «종합 순위»에 들어가요 · «순수 운동량 순위»와 운동 레벨에는 안 들어가요</div>${gearDemoCard()}`;
+  <div class="muted" style="margin-top:10px">니짐 포인트로 사요 · 가격·효과·유효기간은 예시예요 · 유효기간이 있는 아이템은 기간이 끝나면 사라져요 · 효과로 더 받은 경험치는 캐릭터 레벨과 랭킹 종합 순위에 들어가요 · 순수 운동량 순위와 운동 레벨에는 안 들어가요</div>${gearDemoCard()}`;
 }
 /* v1.96 «내 아이템» 게임식: 위 장비창(자리 7칸 고정) + 아래 가방(4열 격자). 등급 테두리 = 금액 3단계 */
 const GEAR_TIER = ['', '일반', '고급', '최고급'];

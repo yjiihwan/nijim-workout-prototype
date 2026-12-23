@@ -110,7 +110,7 @@ function fdBrowse() {
   const scope = `<div class="chips fdscope" id="fdScope"><button class="${S.feedScope === 'center' ? 'on' : ''}" data-act="fdScope" data-v="center">우리 센터</button><button class="${S.feedScope === 'all' ? 'on' : ''}" data-act="fdScope" data-v="all">전체</button></div>`;
   const empty = S.feedScope === 'center' && all.length
     ? fdEmpty('우리 센터엔 아직 올라온 오운완이 없어요', '운동 끝나고 오운완 셀카를 올리면<br>우리 센터 첫 게시물이 돼요', '<button class="btn ghost" data-act="fdScope" data-v="all" id="fdGoAll">전체 피드 보기</button>')
-    : fdEmpty('아직 올라온 오운완이 없어요', '운동 끝나고 오운완 셀카를 찍을 때<br>«피드에 공개»를 켜면 여기에 올라와요');
+    : fdEmpty('아직 올라온 오운완이 없어요', '운동 끝나고 오운완 셀카를 찍을 때<br>피드 공개를 켜면 여기에 올라와요');
   return `${scope}<div id="fdList">${list.length ? list.map(fdCard).join('') + '<div class="muted fdend">여기까지 다 봤어요</div>' : empty}</div>`;
 }
 const fdMine = () => pfBody(pfPerson('me'), 'mine');
@@ -153,7 +153,7 @@ function pfBody(p, view) {
     : `<button class="pfbtn pri" data-act="frRequest" data-v="${esc(p.n)}" id="frReqBtn">친구 요청</button>`;
   const tab = '<div class="pfgtab" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></svg></div>';
   const grid = posts.length ? `<div class="fdgrid pfgrid" id="fdGrid">${posts.map(x => `<button class="fdcell" data-act="fdPost" data-id="${x.id}" aria-label="${fdWhen(x.ts)} 게시물 보기"><img src="${x.img}" alt="" loading="lazy">${own && !x.pub ? `<span class="fdpriv">${fdLock()}</span>` : ''}</button>`).join('')}</div>`
-    : `<div class="pfempty" id="fdEmpty"><b>${own ? '아직 찍은 오운완 셀카가 없어요' : '아직 공개한 오운완이 없어요'}</b><p>${own ? '운동 끝나고 오운완 셀카를 찍으면 여기에 쌓여요' : p.me ? '«피드에 공개»를 켠 사진만 다른 회원에게 보여요' : '새 게시물이 올라오면 여기에 보여요'}</p></div>`;
+    : `<div class="pfempty" id="fdEmpty"><b>${own ? '아직 찍은 오운완 셀카가 없어요' : '아직 공개한 오운완이 없어요'}</b><p>${own ? '운동 끝나고 오운완 셀카를 찍으면 여기에 쌓여요' : p.me ? '피드 공개를 켠 사진만 다른 회원에게 보여요' : '새 게시물이 올라오면 여기에 보여요'}</p></div>`;
   return `<div class="pf ig" id="pf" data-view="${own ? 'mine' : 'other'}">${top}${acts ? `<div class="pfacts">${acts}</div>` : ''}${tab}${grid}</div>`;
 }
 /* 내 캐릭터 «내 프로필»·랭킹에서 누른 프로필 — 내용은 pfBody, 뒤로가기만 들어온 곳에 맞춘다 */

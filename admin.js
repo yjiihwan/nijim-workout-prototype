@@ -132,11 +132,11 @@ function vA4() {
 /* ===== A5 기존 레슨 출석 확정 화면 + 한 줄 ===== */
 function vA5() {
   const L = [['L1', '10:00', '김*현', 'PT 50분', '박선생'], ['L2', '11:00', '이*아', '필라테스 1:1', '최선생'], ['L3', '14:00', '정*우', 'PT 50분', '박선생'], ['L4', '19:00', '윤*서', 'PT 30분', '김선생'], ['L5', '20:00', '장*민', '그룹 필라테스(4명)', '최선생']];
-  return `<div class="ahead"><div><h2>레슨 진행·출석 확정 <span class="atag gray">기존 화면 · 변경 없음</span></h2><p>기존 업무 그대로예요. 출석을 확정하면 그 줄에 <b>«회원 캐릭터에 경험치 2배 지급됨»</b> 한 줄만 붙어요.</p></div><div class="aflt"><span class="amut">${md(TODAY)} · 니짐 신림점</span></div></div>
+  return `<div class="ahead"><div><h2>레슨 진행·출석 확정 <span class="atag gray">기존 화면 · 변경 없음</span></h2><p>기존 업무 그대로예요. 출석을 확정하면 그 줄에 <b>회원 캐릭터에 경험치 2배 지급됨</b>이라는 한 줄만 붙어요.</p></div><div class="aflt"><span class="amut">${md(TODAY)} · 니짐 신림점</span></div></div>
   ${sec('오늘 레슨', tbl(['시간', '회원', '수업', '선생님', '출석', ''], L.map(([id, t, who, kind, tch]) => { const ok = AV.a5[id];
     return `<tr class="${ok ? 'aok' : ''}"><td class="num">${t}</td><td>${who}</td><td>${kind}</td><td>${tch}</td><td>${ok ? '<b class="agood">✓ 출석 확정</b>' : '<span class="amut">대기</span>'}</td>
       <td>${ok ? `<div class="a5line" id="a5line_${id}">⭐ 회원 캐릭터에 경험치 ${CFG.VERIFY.V3}배 지급됨</div>` : `<button class="abtn sm" data-aact="a5ok" data-v="${id}">출석 확정</button>`}</td></tr>`; })), '<span class="amut">시연 · 버튼을 누르면 한 줄이 붙어요</span>')}
-  ${note(`회원 앱에서는 이 레슨이 «선생님 확인 ★ ${CFG.VERIFY.V3}배»(V3) 세션으로 자동으로 만들어져요. 배수는 H2 «경험치·한도 › 검증 배율 V3» 값을 그대로 써요. 센터가 따로 할 일은 없어요. 금액·결제 정보는 이 줄에 나오지 않아요.`)}`;
+  ${note(`회원 앱에서는 이 레슨이 선생님 확인 ★ ${CFG.VERIFY.V3}배(V3) 세션으로 자동으로 만들어져요. 배수는 H2 경험치·한도 탭의 검증 배율 V3 값을 그대로 써요. 센터가 따로 할 일은 없어요. 금액·결제 정보는 이 줄에 나오지 않아요.`)}`;
 }
 
 /* ===== H1 운동 사전 ===== */
@@ -146,7 +146,7 @@ function vH1() {
   const all = [...EX_SEED, ...D.exAdd], q = AV.exQ.trim();
   const rows = all.filter(e => (AV.exCat === 'all' || e.cat === AV.exCat) && (!q || (e.name + (e.al || '') + e.id).includes(q)));
   const offN = all.filter(e => (D.ex[e.id] || {}).off).length;
-  return `<div class="ahead"><div><h2>운동 사전 관리 <span class="atag">니짐 공통 사전 1개</span></h2><p>여기서 바꾼 이름·부위·별칭은 회원 앱 «운동 고르기»에 바로 쓰여요. 비활성은 고르는 목록에서만 빠지고, 지난 기록엔 이름이 남아요.</p></div>
+  return `<div class="ahead"><div><h2>운동 사전 관리 <span class="atag">니짐 공통 사전 1개</span></h2><p>여기서 바꾼 이름·부위·별칭은 회원 앱의 운동 고르기 화면에 바로 쓰여요. 비활성은 고르는 목록에서만 빠지고, 지난 기록엔 이름이 남아요.</p></div>
     <div class="aflt"><input class="ain" placeholder="이름·별칭 검색" data-aset="exQ" value="${esc(AV.exQ)}">${seg('exCat', AV.exCat, [['all', '전체'], ...Object.entries(CAT_NAME)])}</div></div>
   <div class="akrow">${kpi('전체', all.length + '종', `기본 ${EX_SEED.length} · 추가 ${D.exAdd.length}`)}${kpi('사용 중', (all.length - offN) + '종')}${kpi('비활성', offN + '종')}${kpi('표시 중', rows.length + '종')}</div>
   ${sec('운동 목록', tbl(['사용', '이름', '분류', '주 부위', '기록 방식', '경험치', '별칭(검색어)', 'id'], rows.map(e => { const o = D.ex[e.id] || {}, ed = o.edit || {}, added = !EX_SEED.some(s => s.id === e.id);
@@ -154,7 +154,7 @@ function vH1() {
       <td><input class="ain cell" data-exf="name" data-id="${e.id}" value="${esc(ed.name ?? e.name)}">${added ? ' <span class="atag sm">추가</span>' : ''}</td><td>${CAT_NAME[e.cat]}</td>
       <td><select class="ain cell" data-exf="part" data-id="${e.id}">${PARTS.map(p => `<option ${p === (ed.part ?? e.part) ? 'selected' : ''}>${p}</option>`).join('')}</select></td>
       <td>${MODE_KO[e.mode]}</td><td class="num">${XPK_KO(e.xpk)}</td><td><input class="ain cell wide" data-exf="al" data-id="${e.id}" value="${esc(ed.al ?? e.al ?? '')}"></td><td class="amut mono">${e.id}</td></tr>`; }), 'h1t'),
-    `<span class="amut">경험치 단위 값은 H2 «경험치·한도»에서 바꿔요</span>`)}
+    `<span class="amut">경험치 단위 값은 H2 경험치·한도 화면에서 바꿔요</span>`)}
   ${sec('운동 추가', `<div class="aform"><label>이름<input class="ain" id="nxName" placeholder="예: 힙 어브덕션 머신"></label>
     <label>분류<select class="ain" id="nxCat">${Object.entries(CAT_NAME).filter(([k]) => k !== 'lesson').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
     <label>주 부위<select class="ain" id="nxPart">${PARTS.map(p => `<option>${p}</option>`).join('')}</select></label>
@@ -181,7 +181,7 @@ function h2Preview() {   // 바꾼 값(초안)과 지금 값(저장됨)을 같�
     row('raw', '예시 세션 경험치 ①'),
     row('sess', '① 한도 적용 뒤'), row('day', '하루 운동 한도'), row('week', '주 운동 한도'),
     row('lv10', 'Lv.10 누적 경험치'), row('lv99', 'Lv.99 누적 경험치'), row('w99', 'Lv.99까지(① 주 3회)', v => v === Infinity ? '—' : `${nf(v)}주 ≈ ${(v / 52).toFixed(1)}년`),
-    row('low', '표정 «아쉬운» 미만', v => v + '%'), row('high', '표정 «신남» 이상', v => v + '%'),
+    row('low', '아쉬운 표정(미만)', v => v + '%'), row('high', '신난 표정(이상)', v => v + '%'),
     row('boost', '부스터 배수', v => '×' + v), row('pot', '물약 1병', v => '+' + v)], 'prev')}<div class="amut" style="margin-top:8px;line-height:1.5">① 벤치·랫풀다운 4세트씩 + 트레드밀 20분 · 센터 입장 확인 · 연속 2주 · 오늘 첫 운동 · PR 1 · 새 부위 3</div></div>`;
 }
 const H2TABS = [['xp', '경험치·한도'], ['mood', '표정'], ['lv', '레벨표 99행'], ['ach', '배지'], ['reward', '보상 종류'], ['shop', '상점'], ['item', '부스터·물약']];
@@ -191,16 +191,16 @@ function vH2() {
     xp: () => `<div class="agrid3">
       ${sec('경험치 단위 (PLAN §2-3)', [['XP.weight', '웨이트·머신 1세트'], ['XP.body', '맨몸 1세트'], ['XP.cardio', '유산소 1분'], ['XP.lesson', '레슨 1회'], ['XP.firstSet', '첫 세트 보너스'], ['XP.complete', '세션 완료 보너스'], ['XP.newPart', '이번 주 새 부위'], ['XP.pr', 'PR 1개'], ['XP.dayDone', '운동 완료 고정분(배율 없음)']].map(([p, l]) => fr(l, numIn(p), 'XP')).join(''))}
       ${sec('한도 (결정 32·33)', fr('하루 운동 경험치', numIn('DAY_CAP'), 'XP') + fr('하루 · 전부 자가 기록이면', numIn('DAY_CAP_V0'), 'XP') + fr('주 운동 경험치', numIn('WEEK_CAP', { w: 90 }), 'XP')
-        + note('하루·주 한도는 <b>운동 경험치에만</b> 걸려요. 아이템 경험치 한도는 «부스터·물약» 탭에 있어요.'))}
+        + note('하루·주 한도는 <b>운동 경험치에만</b> 걸려요. 아이템 경험치 한도는 부스터·물약 탭에 있어요.'))}
       ${sec('검증 배율·연속 배율', [['VERIFY.V0', '자가 기록 V0 (집·야외·입점 안 된 헬스장)'], ['VERIFY.V1', '입점센터 입장 V1'], ['VERIFY.V3', '레슨 확정 V3']].map(([p, l]) => fr(l, numIn(p, { step: '0.05' }), '×')).join('')
         + `<div class="afr"><span>연속 주 0·1·2·3·4·5·6+</span></div><div class="astreak">${CFG_DEFAULT.STREAK.map((_, i) => numIn('STREAK.' + i, { step: '0.05', w: 66 })).join('')}</div>`
         + fr('복귀 기준(쉰 날)', numIn('COMEBACK_DAYS'), '일') + fr('복귀 첫 세션 배율', numIn('COMEBACK_MUL', { step: '0.05' }), '×')
         + fr('입점센터 보너스(기본 경험치의)', numIn('CENTER_BONUS.pct'), '%') + fr('입점 보너스 주 한도', numIn('CENTER_BONUS.weekCap', { w: 90 }), 'XP') + note('결정 36 · 입점 보너스는 운동 하루·주 한도와 <b>따로</b> 세요. 운동량 ×1.2를 곱하기 전 기본 경험치로 계산해요 · 아이템 배율은 안 붙어요.')
         + fr('오운완 셀카 보너스(기본 경험치의)', numIn('SELFIE_BONUS.pct'), '%') + fr('셀카 보너스 하루 횟수', numIn('SELFIE_BONUS.perDay'), '회') + note('결정 37 · 어디서 찍든 받아요 · 인증·연속·×1.2 배율은 안 곱하는 고정값 · 운동 하루·주 한도 <b>안</b>에 들어가요(넘치면 셀카 몫부터 잘려요) · 앱 안 카메라로 찍은 것만.'))}</div>`,
-    mood: () => `<div class="agrid3">${sec('표정 판정 (결정 21 · 경험치와 무관)', fr('«아쉬운» — 평소의 몇 % 미만', numIn('MOOD.low', { mul: 100 }), '%') + fr('«신남» — 평소의 몇 % 이상', numIn('MOOD.high', { mul: 100 }), '%')
-        + fr('«평소» = 최근 몇 회 중앙값', numIn('MOOD.baseN'), '회') + fr('«평소» 기간', numIn('MOOD.baseDays', { mul: 1 / 7 }), '주') + fr('판정에 필요한 최소 기록', numIn('MOOD.minBase'), '회')
-        + fr('«아쉬운» 몇 번 연속이면 표정 대신 한마디', numIn('MOOD.quietAfter'), '번'))}
-      ${sec('어떻게 쓰이나요', note('세션을 저장할 때 종목별 «평소»와 비교해 그날 얼굴만 바뀌어요. 경험치·포인트·랭킹 계산에는 들어가지 않아요(PLAN §5-2 강도 4열 = 표정 전용).') + note('«가볍게 한 날» 체크 · 복귀 첫 세션 · 평소 기록이 모자란 종목이 절반을 넘으면 판정하지 않아요.'))}</div>`,
+    mood: () => `<div class="agrid3">${sec('표정 판정 (결정 21 · 경험치와 무관)', fr('아쉬운 표정: 평소보다 낮음(미만)', numIn('MOOD.low', { mul: 100 }), '%') + fr('신난 표정: 평소보다 높음(이상)', numIn('MOOD.high', { mul: 100 }), '%')
+        + fr('평소 기록 = 최근 몇 회 중앙값', numIn('MOOD.baseN'), '회') + fr('평소 기록을 보는 기간', numIn('MOOD.baseDays', { mul: 1 / 7 }), '주') + fr('판정에 필요한 최소 기록', numIn('MOOD.minBase'), '회')
+        + fr('아쉬운 표정이 몇 번 이어지면 한마디로 대신', numIn('MOOD.quietAfter'), '번'))}
+      ${sec('어떻게 쓰이나요', note('세션을 저장할 때 종목별 평소 기록과 비교해 그날 얼굴만 바뀌어요. 경험치·포인트·랭킹 계산에는 들어가지 않아요(PLAN §5-2 강도 4열 = 표정 전용).') + note('가볍게 한 날로 체크했거나 · 복귀 첫 세션 · 평소 기록이 모자란 종목이 절반을 넘으면 판정하지 않아요.'))}</div>`,
     lv: () => vLevels(),
     ach: () => { const L = achieveList(true);
       return sec('배지 (v1.94 분야별 · 난이도 5단계)', tbl(['사용', '분야', '배지', '조건', '목표', '보상'], L.map(a => { const o = (D.cfg.ACH || {})[a.name] || {};
@@ -209,14 +209,14 @@ function vH2() {
         '<span class="amut">목표를 바꾸면 회원 앱 배지 진행 막대·달성 여부가 바뀌어요(프로는 체중 없을 때 kg 기준) · 끄면 배지판에서 빠져요</span>'); },
     reward: () => { const T = [['cosmetic', '꾸미기(외형)', 1, true], ['title', '칭호', 1, true], ['effect', '효과(이펙트)', 1, true], ['point', '니짐 포인트', 1, false], ['coupon_norder', 'N오더 쿠폰', 2, false], ['center_benefit', '센터 혜택', 2, false], ['membership_discount', '멤버십 할인', 2, false], ['external', '외부 제휴', 2, false]];
       return sec('보상 종류 (rewards.type · reward_rules)', tbl(['켜기', '종류', '단계', '설명'], T.map(([k, l, ph, def]) => { const on = D.rewards[k] ?? def;
-        return `<tr class="${on ? '' : 'aoff'}"><td><button class="asw ${on ? 'on' : ''}" data-aact="rwOn" data-v="${k}"></button></td><td><b>${l}</b> <span class="amut mono">${k}</span></td><td>${ph}차</td><td>${ph === 1 ? '앱 안에서 끝나는 보상' : '조건(센터·금액·월 상한)이 붙는 보상 — 2차에 켜기'}</td></tr>`; })))
-        + note('결정 38: 업적·레벨업 «니짐 포인트» 보상은 끔(자리만 남김 — 별도 기획 후 켬). 보상은 «조건(reward_rules)»과 «보상(rewards)»이 따로라서 쿠폰 추가 = 행 1개. 이 스위치는 시연용 저장만 되고 회원 앱 화면엔 아직 연결 안 함(1차 4종 그대로).'); },
+        return `<tr class="${on ? '' : 'aoff'}"><td><button class="asw ${on ? 'on' : ''}" data-aact="rwOn" data-v="${k}"></button></td><td><b>${l}</b> <span class="amut mono">${k}</span></td><td>${ph}차</td><td>${ph === 1 ? '앱 안에서 끝나는 보상' : '조건(센터·금액·월 상한)이 붙는 보상, 2차에 켜기'}</td></tr>`; })))
+        + note('결정 38: 업적·레벨업의 니짐 포인트 보상은 꺼 두었어요. 자리만 남기고, 따로 기획한 뒤 켜요. 조건(reward_rules)과 보상(rewards)이 따로라서 쿠폰 추가 = 행 1개. 이 스위치는 시연용 저장만 되고 회원 앱 화면엔 아직 연결 안 함(1차 4종 그대로).'); },
     shop: () => vShopAdm(),
     item: () => `<div class="agrid3">${sec('부스터·물약 (결정 33)', fr('부스터 배수', numIn('BOOST.mul', { step: '0.5' }), '배') + fr('물약 1병 경험치', numIn('POTION.xp'), 'XP')
         + fr('아이템 경험치 하루 한도', numIn('ITEM_CAP.day', { nullable: true }), '빈칸 = 없음') + fr('아이템 경험치 주 한도', numIn('ITEM_CAP.week', { nullable: true }), '빈칸 = 없음'))}
       ${sec('가격', ['boost1', 'boost7', 'potion'].map(id => { const b = ITEM_SEED.find(i => i.id === id), o = D.shop[id] || {};
         return fr(b.name.replace(/^2배/, CFG.BOOST.mul + '배').replace('+300', '+' + CFG.POTION.xp), `<input class="ain num ${o.price != null ? 'chg' : ''}" style="width:90px" type="number" data-shop="${id}" value="${o.price ?? b.price}" title="기본 ${b.price}">`, 'P'); }).join(''))}
-      ${sec('메모', note('결정 33으로 «잠정 A안»(부스터·물약 하루 개수·경험치 상한)은 폐기됐어요. 지금 값 = 부스터 ×2 · 물약 +300 · 아이템 한도 없음. 한도를 다시 걸 일이 생기면 위 두 칸에만 넣어요 — 운동 한도(600·1,800)와 합치거나 나눠 쓰지 않아요.'))}</div>`,
+      ${sec('메모', note('결정 33으로 잠정 A안(부스터·물약 하루 개수·경험치 상한)은 폐기됐어요. 지금 값 = 부스터 ×2 · 물약 +300 · 아이템 한도 없음. 한도를 다시 걸 일이 생기면 위 두 칸에만 넣어요. 운동 한도(600·1,800)와 합치거나 나눠 쓰지 않아요.'))}</div>`,
   }[t]();
   return `<div class="ahead"><div><h2>업적·보상·레벨표·상점 관리 <span class="atag">회원 앱 계산에 반영</span></h2><p>여기 값은 회원 앱이 경험치·레벨을 계산할 때 그대로 써요. 바꾼 칸은 노란색 · [저장]을 눌러야 회원 앱에 반영돼요.</p></div></div>
   <div class="atabs">${H2TABS.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-aact="h2" data-v="${k}">${l}</button>`).join('')}</div>
@@ -229,7 +229,7 @@ function vLevels() {
     rows.push(`<tr class="${r.n % 10 === 0 || r.n === 99 ? 'aevo' : ''}"><td class="num"><b>Lv.${r.n}</b></td><td class="num">${r.n < 99 ? inp('xp', r.need, 76) : '<span class="amut">만렙</span>'}</td><td class="num">${nf(r.cum)}</td>
       <td>${inp('title', o.title ?? '', 104, r.title)}</td><td>${r.tier}</td></tr>`); });
   return `<div class="agrid3 lvtop">${sec('곡선 계수 (레벨 n→n+1 = a + b·n + c·n²)', fr('a', numIn('CURVE.a')) + fr('b', numIn('CURVE.b', { step: '0.5' })) + fr('c', numIn('CURVE.c', { step: '0.05' })) + `<button class="abtn ghost sm" data-aact="lvReset">레벨표 기본값으로</button>`)}
-    ${sec('읽는 법', note('계수를 바꾸면 99행이 한꺼번에 다시 계산돼요. 특정 행만 바꾸려면 그 행 칸에 직접 넣어요(그 행이 계수보다 우선). 칭호를 비워 두면 기본(«n단계»)이 쓰여요. 굵은 줄 = 10레벨 진화.') + `<div class="amut">지금 a ${C0.a} · b ${C0.b} · c ${C0.c}</div>`)}</div>
+    ${sec('읽는 법', note('계수를 바꾸면 99행이 한꺼번에 다시 계산돼요. 특정 행만 바꾸려면 그 행 칸에 직접 넣어요(그 행이 계수보다 우선). 칭호를 비워 두면 기본 이름(n단계)이 쓰여요. 굵은 줄 = 10레벨 진화.') + `<div class="amut">지금 a ${C0.a} · b ${C0.b} · c ${C0.c}</div>`)}</div>
   ${sec('레벨표 99행 (level_curve)', `<div class="atw tall">${tbl(['레벨', '다음 레벨까지 XP', '누적 XP', '칭호', '아우라'], rows, 'lvt').replace(/^<div class="atw">|<\/div>$/g, '')}</div>`, '<span class="amut">표 안에서 스크롤 · 머리줄 고정</span>')}`;
 }
 const RAR = { 일반: 'r0', 희귀: 'r1', 영웅: 'r2', 전설: 'r3' };
@@ -239,7 +239,7 @@ function vShopAdm() {
   return sec('지금 회원 앱 상점 (${ITEM_SEED.length}개 · 바로 반영)', tbl(['판매', '아이템', '설명(자동)', '가격'], ITEM_SEED.map(b => { const o = D.shop[b.id] || {}, cur = ITEMS.find(i => i.id === b.id);
       return `<tr class="${o.off ? 'aoff' : ''}"><td><button class="asw ${o.off ? '' : 'on'}" data-aact="shopOff" data-v="${b.id}"></button></td><td><b>${esc(cur.name)}</b></td><td>${esc(cur.desc)}</td><td><input class="ain num ${o.price != null ? 'chg' : ''}" style="width:90px" type="number" data-shop="${b.id}" value="${o.price ?? b.price}" title="기본 ${b.price}"> P</td></tr>`; })),
       '<span class="amut">v1.12 회원 앱에 실제로 있는 상점</span>')
-    + sec(`상점 82개 (PLAN v1.8 §2-10 · shop_items) — ${list.length}개 표시`, `<div class="aflt" style="margin-bottom:10px">${seg('shopCat', AV.shopCat, [['all', '전체'], ...cats.map(c => [c, ko[c]])])}</div>`
+    + sec(`상점 82개 (PLAN v1.8 §2-10 · shop_items) ${list.length}개 표시`, `<div class="aflt" style="margin-bottom:10px">${seg('shopCat', AV.shopCat, [['all', '전체'], ...cats.map(c => [c, ko[c]])])}</div>`
       + `<div class="atw tall">${tbl(['판매', '분류', '#', '이름', '희귀도', '효과', '착용 Lv', '얻는 곳', '가격(P)'], list.map(x => { const o = D.shop82[x.id] || {};
         return `<tr class="${o.off ? 'aoff' : ''}"><td><button class="asw ${o.off ? '' : 'on'}" data-aact="s82Off" data-v="${x.id}"></button></td><td>${x.cat_ko}</td><td class="num">${x.no}</td><td><b>${esc(x.name)}</b></td><td><span class="arar ${RAR[x.rarity] || ''}">${x.rarity}</span></td><td>${esc(x.effect_text)}</td><td class="num">${x.level_req || '—'}</td>
           <td>${x.source === 'achievement_only' ? '업적 전용' : '상점'}</td><td>${x.price_points == null ? '<span class="amut">판매 안 함</span>' : `<input class="ain num ${o.price != null ? 'chg' : ''}" style="width:80px" type="number" data-s82="${x.id}" value="${o.price ?? x.price_points}">`}</td></tr>`; }), 's82').replace(/^<div class="atw">|<\/div>$/g, '')}</div>`,
@@ -265,13 +265,13 @@ function vH4() {
   const users = 4210, K = [['세션 한마디', 'Haiku 5.5', 16840, 2000, 120, .10, .50], ['주간 리포트', 'Sonnet 5.5', 16840, 5000, 600, 2, 10], ['코칭 대화', 'Sonnet 5.5', 21050, 4000, 300, 2, 10], ['정체·밸런스 문구', 'Sonnet 5.5', 8420, 2500, 150, 2, 10], ['셀카 판정', 'Haiku 5.5', 33680, 1700, 10, .10, .50]];
   const cost = K.map(([k, m, n, i, o, pi, po]) => ({ k, m, n, usd: n * (i * .5 * pi + o * po) / 1e6 })), tot = cost.reduce((a, x) => a + x.usd, 0);
   const daily = Array.from({ length: 26 }, (_, i) => +(tot / 26 * (.75 + .5 * Math.abs(Math.sin(i * 1.7)) + (i % 7 === 0 ? .25 : 0))).toFixed(2));
-  return `<div class="ahead"><div><h2>코칭 비용·품질 <span class="atag gray">개발사 서버 제공 데이터 자리</span></h2><p>AI 코치 서버는 외부 개발사가 운영해요(PLAN §4-5). 이 화면은 그 서버가 주는 숫자를 보여 주는 자리 — 지금은 시연용 가짜 숫자예요.</p></div><div class="aflt"><span class="amut">이번 달 1일~오늘 · 환율 1,450원/$</span></div></div>
+  return `<div class="ahead"><div><h2>코칭 비용·품질 <span class="atag gray">개발사 서버 제공 데이터 자리</span></h2><p>AI 코치 서버는 외부 개발사가 운영해요(PLAN §4-5). 이 화면은 그 서버가 주는 숫자를 보여 주는 자리예요. 지금은 시연용 가짜 숫자예요.</p></div><div class="aflt"><span class="amut">이번 달 1일~오늘 · 환율 1,450원/$</span></div></div>
   <div class="akrow">${kpi('이번 달 비용', '$' + tot.toFixed(0), `≈ ${nf(tot * 1450 / 10000)}만원 · 예산 $800의 ${pct(tot, 800)}%`)}${kpi('활성 회원당', '$' + (tot / users).toFixed(3), `≈ ${nf(tot / users * 1450)}원 (기획 추정 ≈200원)`)}${kpi('필터 걸린 응답', '0.6%', '584건 중 의료·금지어')}${kpi('월 20회 다 쓴 회원', '3.1%', '131명')}</div>
   <div class="agrid2">${sec('종류별 호출·비용', tbl(['종류', '모델', '호출', '비용($)', '비중'], cost.map(x => `<tr><td>${x.k}</td><td>${x.m}</td><td class="num">${nf(x.n)}</td><td class="num">${x.usd.toFixed(1)}</td><td class="wbar">${hshare(x.usd, Math.max(...cost.map(c => c.usd)), pct(x.usd, tot) + '%')}</td></tr>`)))}
     ${sec('일별 비용($)', vbars(daily, daily.map((_, i) => (i + 1) + '일'), { unit: '$', h: 190, every: 5, fmt: v => v.toFixed(1) }))}</div>
   <div class="agrid2">${sec('필터 걸린 응답 샘플', tbl(['시각', '종류', '걸린 이유', '대신 나간 문구'], [
       ['10/25 21:14', '코칭 대화', '의료 질문(무릎 통증)', '고정 안내 · 운동 멈추고 의사·물리치료사·센터 선생님'],
-      ['10/24 08:02', '세션 한마디', '금지어 «다이어트»', '템플릿 «오늘 하체 4세트, 지난주보다 1세트 더!»'],
+      ['10/24 08:02', '세션 한마디', '금지어<br>다이어트', '템플릿 오늘 하체 4세트, 지난주보다 1세트 더!'],
       ['10/23 19:40', '주간 리포트', '다른 회원과 비교 문장', '템플릿(비교 대상 = 지난주의 너)'],
       ['10/22 22:31', '코칭 대화', '보충제 추천 요청', '고정 안내 · 처방 안 함']].map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`)))}
     ${sec('프롬프트 버전', tbl(['버전', '적용', '대상', '필터율', '👍 비율'], [['coach-v3', '10/21~', '대화·리포트', '0.5%', '82%'], ['coach-v2', '10/07~10/20', '대화·리포트', '1.1%', '76%'], ['oneliner-v4', '10/14~', '세션 한마디', '0.2%', '—']].map(r => `<tr>${r.map((x, i) => `<td class="${i > 2 ? 'num' : ''}">${x}</td>`).join('')}</tr>`))
@@ -312,7 +312,7 @@ function vH7() {
   const r = rng(5), months = ['5월', '6월', '7월', '8월', '9월', '10월'], earn = months.map((_, i) => Math.round(820000 * (1 + i * .28) * (.95 + r() * .1)));
   const cats = SHOP82.reduce((a, x) => { a[x.cat_ko] = (a[x.cat_ko] || 0) + 1; return a; }, {}), use = Object.keys(cats).map((k, i) => [k, Math.round([5120, 4380, 1980, 1210, 1460, 1720, 640, 410][i] * (.9 + r() * .2))]);
   return `<div class="ahead"><div><h2>포인트·유료 모니터</h2><p>구매적립(실결제 충전)과 상점 아이템 사용을 봐요. 운동·레벨업 포인트 지급은 없어요(결정 38). 1P = 1원 가정.</p></div><div class="aflt"><span class="amut">이번 달 = 10월 1일~오늘</span></div></div>
-  <div class="akrow">${kpi('유료 충전', '1,842만원', '1,912건')}${kpi('아이템 경험치 비중', '17%', '전체 경험치 중 아이템분')}${kpi('💰 표시 계정', '11%', '현금 충전 포인트로 아이템 산 계정')}${kpi('«최근 7일 운동» 조건에 막힘', '1,284회', '사용 시도의 4.1% · 아이템 차감 안 함')}</div>
+  <div class="akrow">${kpi('유료 충전', '1,842만원', '1,912건')}${kpi('아이템 경험치 비중', '17%', '전체 경험치 중 아이템분')}${kpi('💰 표시 계정', '11%', '현금 충전 포인트로 아이템 산 계정')}${kpi('최근 7일 운동 조건에 막힘', '1,284회', '사용 시도의 4.1% · 아이템 차감 안 함')}</div>
   <div class="agrid2">${sec('월 구매적립 충전 (P)', vbars(earn, months, { unit: 'P', h: 190 }))}
     ${sec('카테고리별 아이템 사용 (이번 달)', tbl(['카테고리', '사용', '비중'], use.map(([k, v]) => `<tr><td>${k}</td><td class="num">${nf(v)}</td><td class="wbar">${hshare(v, Math.max(...use.map(u => u[1])), pct(v, use.reduce((a, u) => a + u[1], 0)) + '%')}</td></tr>`)))}</div>`;
 }
@@ -353,7 +353,7 @@ document.addEventListener('click', e => {
       if ([...EX_SEED, ...D.exAdd].some(x => x.name === name)) return admToast('같은 이름이 이미 있어요'), 1;
       const cat = document.getElementById('nxCat').value, mode = document.getElementById('nxMode').value, part = document.getElementById('nxPart').value;
       D.exAdd.push({ id: 'add_' + Date.now().toString(36), name, cat, part, sub: [], mode, xpk: mode === 'cardio' ? 'cardio' : mode === 'wr' ? 'weight' : 'body', w: mode === 'wr' ? 20 : undefined, step: mode === 'wr' ? 5 : undefined, bw: mode === 'wr' ? 2 : undefined, home: cat === 'out' || cat === 'body' ? 1 : undefined, al: '' });
-      admToast(`«${name}» 추가 · [저장]을 누르면 회원 앱에 나와요`); },
+      admToast(`${name} 추가 · [저장]을 누르면 회원 앱에 나와요`); },
     lvReset: () => admReset('levels'), resetAll: () => admReset('all'),
     undo: () => { D = clone(ADM); },
     save: () => (admSave(), 1),

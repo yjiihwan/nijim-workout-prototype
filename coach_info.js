@@ -132,13 +132,13 @@ function vMyInfo() {
   <div class="row mirow migoal" id="mi_goal"><span>운동 목표</span><div class="chips">${HX ? GOAL_KEYS.map(v => `<button class="chip ${S.me.goal === v ? 'on' : ''}" data-act="meGoal" data-v="${v}">${esc(goalLabel(v))}</button>`).join('') : '<span class="muted">불러오는 중…</span>'}</div></div>
   ${talkGoalNote()}
   <div class="row mirow mifood" id="mi_food"><span>못 먹는 음식</span><label class="obfield"><input class="pfood" type="text" enterkeyhint="done" autocomplete="off" maxlength="40" placeholder="예: 우유, 땅콩" value="${esc((S.me.noFood || []).join(', '))}" aria-label="못 먹는 음식"></label></div>
-  <div class="muted" style="margin-top:8px">몸무게는 기록한 무게가 너무 무거울 때 «정말 맞아요?» 하고 묻는 데도 써요 · 비우면 70kg으로 봐요</div></div>
+  <div class="muted" style="margin-top:8px">몸무게는 기록한 무게가 너무 무거울 때 맞는지 묻는 데도 써요 · 비우면 70kg으로 봐요</div></div>
   <button class="btn ghost" data-act="coach" id="miToCoach">${esc(askTitle())}</button></div>`;
 }
 /* 대화로 말한 목표가 고른 목표보다 최근이면 코치는 그걸 먼저 본다 — 내 정보에도 그대로 알려 줌 */
 function talkGoalNote() {
   const g = S.me.goalSrv; if (!g || g.src !== 'talk') return '';
-  return `<div class="muted migoalnote" id="miGoalTalk">대화에서 마지막으로 말한 목표(«${esc(g.text.replace(/^목표: ?/, ''))}»)를 ${esc(chJo('이', '가'))} 먼저 봐요 · 위에서 고르면 그걸로 바뀌어요</div>`;
+  return `<div class="muted migoalnote" id="miGoalTalk">대화에서 마지막으로 말한 목표(${esc(g.text.replace(/^목표: ?/, ''))})를 ${esc(chJo('이', '가'))} 먼저 봐요 · 위에서 고르면 그걸로 바뀌어요</div>`;
 }
 function goalPull() {   // 내 정보를 열 때 서버의 지금 목표(대화로 말한 것 포함)를 받아 옴
   if (typeof capi !== 'function') return;

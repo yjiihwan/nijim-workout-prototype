@@ -111,7 +111,7 @@ function vCenterTab(W) {
   if (!homes.length) {
     const near = RK_CENTERS.slice(0, 4);
     return `<div class="card" id="rkNear"><div class="h2" style="font-size:16px;margin:0 0 4px">근처 입점센터 보기</div>
-      <div class="muted">멤버십이 있거나 입점센터에서 운동하면 그 센터가 자동으로 «내 센터»가 되고, 센터 회원끼리 이번 주 순위를 겨뤄요 · <b style="color:var(--rose)">경험치 1.5배</b></div>
+      <div class="muted">멤버십이 있거나 입점센터에서 운동하면 그 센터가 자동으로 내 센터가 되고, 센터 회원끼리 이번 주 순위를 겨뤄요 · <b style="color:var(--rose)">경험치 1.5배</b></div>
       ${near.map(c => `<div class="row"><div><b>${esc(c.name)}</b><div class="muted">${c.dist} · 니짐 입점</div></div><span class="rkbadge">1.5배</span></div>`).join('')}
       <button class="btn" data-act="findCenter" id="rkFind">내주변 입점센터 보기</button></div>`;
   }
@@ -287,7 +287,7 @@ document.addEventListener('click', e => {
     invSimFull: () => { invMonthCnt(); I.mcnt = INV_MONTH_MAX; },
     invSimMonth: () => { I.mon = 'prev'; toast('달이 바뀌었어요 · 초대 선물을 다시 받을 수 있어요'); },
     invSimBy: () => { I.by = '운동하는곰'; I.byDone = false; I.at = Date.now(); },
-    invSimFirst: () => { if (!I.by || I.byDone) return toast('먼저 «초대받고 가입한 사람으로 보기»를 눌러 주세요'), true; I.byDone = true; I.tickets++; toast('첫 운동 기록 완료 · 초대 선물이 도착했어요'); },
+    invSimFirst: () => { if (!I.by || I.byDone) return toast('먼저 초대받고 가입한 사람으로 보기 버튼을 눌러 주세요'), true; I.byDone = true; I.tickets++; toast('첫 운동 기록 완료 · 초대 선물이 도착했어요'); },
     invSimReset: () => { S.invr = null; ensureInv(); },
   };
   if (!H[a]) return;

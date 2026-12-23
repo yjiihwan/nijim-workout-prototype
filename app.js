@@ -2,7 +2,7 @@
 /* v1.12 — v1.11(C안 1/4 고객 앱 기록 흐름 전부) + 결정 33: 아이템 경험치는 한도 없음(운동 경험치만 하루 600·주 1,800).
    경험치·레벨·표정·랭킹 계산은 engine.js 한 곳(CFG·sessionXP·capGain·applyXP·judgeIntensity·exprFor·forecastWeek). 이 파일은 화면만 */
 const KEY = 'nijim_workout_proto_v111';
-const VER = 'v2.60';
+const VER = 'v2.61';
 /* 확정 12종(결정 22~25) — design v13 정본 · 레벨 띠 11컷 · 표정 5종. 12종 모두 처음부터 선택 가능(결정 25) */
 const CH = {
   mungchi:   { name: '뭉치', josa: '가', intro: '느긋하고 솔직한 땀방울 슬라임' },
@@ -379,21 +379,21 @@ function vHome() {
     : `<button class="mini" data-tab="workout" id="homeMini"><div class="mbox plus"><svg viewBox="0 0 22 22"><path d="M11 4V18M4 11H18"/></svg></div><div class="mtxt"><b>운동 짝꿍 고르기</b><span class="st">내가 운동하면 같이 커요</span></div>${chev}</button>`;
   const pend = S.pending ? `<div class="notice"><span>⏳ 못 본 레벨업 장면이 있어요</span><button class="btn sm" data-act="playPending">보기</button></div>` : '';
   return `<div class="dummy">${pend}${card}
-  <div class="ph tall">실제 앱 «홈» 화면 자리 (배너 · 추천 · 내주변 헬스장 …)</div><div class="ph">실제 앱 «홈» 콘텐츠 자리</div><div class="ph">실제 앱 «홈» 콘텐츠 자리 (맨 아래 블록 — 탭바에 가리면 안 됨)</div></div>`;
+  <div class="ph tall">실제 앱 홈 화면 자리 (배너 · 추천 · 내주변 헬스장 …)</div><div class="ph">실제 앱 홈 콘텐츠 자리</div><div class="ph">실제 앱 홈 콘텐츠 자리 (맨 아래 블록, 탭바에 가리면 안 됨)</div></div>`;
 }
 /* ===== N1 내 주변 센터 목록 (기존 앱 화면 — 결정 36 ⑥ «경험치 1.5배» 배지만 얹는 자리) =====
    배지는 태그 줄 맨 앞(이름 줄에 붙이면 긴 센터 이름이 잘림) · 목록이 전부 입점센터면 배지 대신 맨 위 1줄 */
 function vNearby() {
   const list = placesNow().filter(p => !S.nbOnly || p.linked), allLinked = list.length > 0 && list.every(p => p.linked);
   const card = p => `<div class="nbc" id="nb_${p.id}"><div class="nbimg"></div><div class="nbt"><b>${esc(p.name)}</b><div class="nbtags">${p.linked && !allLinked ? '<span class="cbbadge">경험치 1.5배</span>' : ''}${p.linked ? '<span>니짐 입점</span><span>헬스</span><span>1일권</span>' : '<span>헬스</span><span>지도 정보</span>'}</div><small>${p.dist} · ${p.linked ? '니짐내짐에서 결제·입장' : gymQuiet() ? '지도 정보' : '아직 입점 전'}</small></div></div>`;
-  return `<div class="dummy nb"><div class="h2">내주변</div><div class="ph">실제 앱 «내주변» 지도 자리</div>
+  return `<div class="dummy nb"><div class="h2">내주변</div><div class="ph">실제 앱 내주변 지도 자리</div>
   <div class="nbfilter"><button class="chip ${S.nbOnly ? 'on' : ''}" data-act="nbOnly" id="nbOnly">입점센터만</button><span class="muted">${list.length}곳</span></div>
   ${allLinked ? `<div class="cbtop" id="cbTop">여기 센터는 모두 경험치 1.5배</div>` : ''}
   <div id="nbList">${list.map(card).join('')}</div>
-  <div class="muted" style="margin-top:10px">카드 모양은 실제 앱 «내주변» 목록을 따르고, 이번에 더하는 건 «경험치 1.5배» 배지·위 1줄뿐이에요</div></div>`;
+  <div class="muted" style="margin-top:10px">카드 모양은 실제 앱의 내주변 목록을 따르고, 이번에 더하는 건 경험치 1.5배 배지와 위 1줄뿐이에요</div></div>`;
 }
-const vMembership = () => vDummy('멤버십', ['실제 앱 «멤버십» 화면 자리 (내 회원권 · 구독)', '실제 앱 «멤버십» 콘텐츠 자리']);
-const vAll = () => vDummy('전체', ['실제 앱 «전체» 메뉴 자리 (마이페이지 · 설정 · 고객센터 …)', '실제 앱 «전체» 콘텐츠 자리']);
+const vMembership = () => vDummy('멤버십', ['실제 앱 멤버십 화면 자리 (내 회원권 · 구독)', '실제 앱 멤버십 콘텐츠 자리']);
+const vAll = () => vDummy('전체', ['실제 앱 전체 메뉴 자리 (마이페이지 · 설정 · 고객센터 …)', '실제 앱 전체 콘텐츠 자리']);
 
 /* ===== 공통 조각 ===== */
 const obHead = to => `<div class="subhead"><button data-act="obBack" data-v="${to}" id="backBtn"><i>‹</i>이전</button></div>`;   // v1.75: 처음 설정 2·3단계도 위 뒤로가기로 나간다
@@ -441,7 +441,7 @@ function vChoose() {
   const pick = S.pick || S.type;
   return `<div class="sec">${S.onboarded ? '' : obProg(1)}<div class="h2">같이 운동할 짝꿍을 골라 주세요</div><div class="muted" style="margin-bottom:12px" id="chooseSub"><b style="color:var(--ink)">내가 운동한 만큼 짝꿍도 같이 커요.</b><br>능력치는 모두 같고 생김새·말투만 달라요.</div>
   <div class="choose" id="chooseGrid">${Object.keys(CH).map(k => `<button class="cc ${pick===k?'on':''}" data-act="pick" data-v="${k}">${charHTML(k, 1, 84, false, null, true)}<b>${CH[k].name}</b></button>`).join('')}</div>
-  <div class="card" style="text-align:center"><div class="muted"><b style="color:var(--ink)">${esc(CH[pick].name)}</b> — ${esc(CH[pick].intro)} · 레벨이 오르면 모습이 달라져요</div></div>
+  <div class="card" style="text-align:center"><div class="muted"><b style="color:var(--ink)">${esc(CH[pick].name)}</b><br>${esc(CH[pick].intro)} · 레벨이 오르면 모습이 달라져요</div></div>
   <button class="btn" data-act="choose" id="chooseBtn">${esc(CH[pick].name)}${wa(pick)} 시작하기</button>
   <div class="muted demoonly" style="text-align:center;margin-top:8px">시연용: 고른 뒤에도 레벨·경험치는 예시값(Lv.18)을 유지해요</div></div>`;
 }
@@ -450,8 +450,8 @@ function vOnbPerm() {
   const row = (ico, title, desc, k) => `<div class="prow">${ico}<div><b>${title}</b><small>${desc}</small></div><button class="btn sm ${S.perm[k] ? 'ghost' : ''}" data-act="perm" data-v="${k}">${S.perm[k] ? '허용됨' : '허용'}</button></div>`;
   return `${obHead('choose')}<div class="sec">${obProg(2)}<div class="h2">거의 다 됐어요</div><div class="muted" style="margin-bottom:12px">마지막으로 알림만 정하면 돼요.</div>
   ${msOnbNote()}
-  <div class="card">${row(BELL, '알림', '센터에 들어가면 «입장 확인! 캐릭터가 기다려요» 하고 한 번 알려요. 설정에서 언제든 끌 수 있어요', 'noti')}</div>
-  <div class="card privacy" id="photoNote">${LOCK}<div><b>사진 공개는 내가 정해요</b><small>오운완 셀카는 «피드에 공개»를 켠 것만 다른 회원에게 보여요. 꺼 두면 나만 보고, 언제든 바꾸거나 지울 수 있어요. 안 찍어도 기록은 그대로 남아요.</small></div></div>
+  <div class="card">${row(BELL, '알림', '센터에 들어가면 캐릭터가 기다린다고 한 번 알려요. 설정에서 언제든 끌 수 있어요', 'noti')}</div>
+  <div class="card privacy" id="photoNote">${LOCK}<div><b>사진 공개는 내가 정해요</b><small>오운완 셀카는 피드 공개를 켠 것만 다른 회원에게 보여요. 꺼 두면 나만 보고, 언제든 바꾸거나 지울 수 있어요. 안 찍어도 기록은 그대로 남아요.</small></div></div>
   <button class="btn" data-act="obDone" id="obDone">${esc(CH[S.type].name)}${wa(S.type)} 시작하기</button>
   <div class="muted demoonly" style="text-align:center;margin-top:8px">시연용: 실제 권한 요청 창은 띄우지 않아요</div></div>`;
 }
@@ -563,7 +563,7 @@ function vSession() {
   const demos = [['none','실제 기록대로'],['next','다음 레벨까지 (짧은 연출)'],['boundary','10레벨 경계 넘기 (큰 연출)'],['multi','+5레벨 한꺼번에 (묶음)']];
   return `${subHead('오늘 운동')}<div class="sec"><div class="honest" id="honestTop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>한 만큼만 솔직하게 기록해 주세요. 기록이 정확해야 ${esc(chJo('이', '가'))} 나한테 딱 맞게 답해 줘요.</span></div>${head}${empty}
   ${selfieBtn}
-  <div class="card demo"><div class="h3">🧪 시연 도구 — 저장 시 얻는 경험치</div><div class="chips">${demos.map(([k, l]) => `<button class="chip ${S.demo===k?'on':''}" data-act="demo" data-v="${k}">${l}</button>`).join('')}</div>
+  <div class="card demo"><div class="h3">🧪 시연 도구: 저장 시 얻는 경험치</div><div class="chips">${demos.map(([k, l]) => `<button class="chip ${S.demo===k?'on':''}" data-act="demo" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="muted" style="margin-top:8px">현재 Lv.${S.level}${S.demo === 'none' ? '' : ' · 연출 시연은 상한 미적용'}</div>
   <div class="h3" style="margin-top:12px">저장 후 표정 (결정 21)</div><div class="chips">${[['auto','기록대로 판정'],['low','아쉬운'],['normal','평소대로'],['high','신남']].map(([k, l]) => `<button class="chip ${S.moodDemo===k?'on':''}" data-act="mdemo" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="muted" style="margin-top:8px" id="moodPreview">${moodPreviewText()}</div>
@@ -619,7 +619,7 @@ function exListHTML() {
   const kind = e => (e.custom ? '내가 추가 · ' : '') + (CAT_NAME[e.cat] || '맨몸·소도구');
   const rows = list.map(e => `<button class="prow tap" data-act="addEx" data-v="${e.id}">${exThumb(e)}<div><b>${esc(e.name)}</b><small>${[...kind(e).split(' · '), e.part, e.mode === 'cardio' || e.mode === 't' ? '시간' : e.mode === 'wr' ? '무게×횟수' : '횟수'].map(t => `<span class="nwr">${t}</span>`).join(' · ')}</small></div><span class="plus">${s && s.items.some(i => i.ex === e.id) ? '✓' : '+'}</span></button>`).join('');
   const same = q && EX_DICT.concat(S.custom).some(e => e.name.replace(/\s/g, '') === q);
-  const addCustom = q && !same ? `<button class="prow tap" data-act="customEx" id="customEx"><div><b>«${esc(S.q.trim())}» 직접 추가</b><small>기구 종류를 고르면 무게·횟수로 기록할 수 있어요</small></div><span class="plus">+</span></button>` : '';
+  const addCustom = q && !same ? `<button class="prow tap" data-act="customEx" id="customEx"><div><b>${esc(S.q.trim())} 직접 추가</b><small>기구 종류를 고르면 무게·횟수로 기록할 수 있어요</small></div><span class="plus">+</span></button>` : '';
   const empty = !q && S.gear === 'machine' && home ? `${s.place.name === '집' ? '집' : '야외'}에서는 머신 운동이 없어요` : '찾는 운동이 없어요.';
   const head = q ? `<div class="muted qall">${list.length ? `전체 운동에서 찾았어요 · ${list.length}개` : '전체 운동에서 찾아봤는데 없어요'}</div>` : '';
   return head + (rows || (q ? '' : `<div class="muted" style="padding:10px 0">${empty}</div>`)) + addCustom
@@ -631,7 +631,7 @@ const CX_HOW = { wr: '무게(kg)×횟수로 기록 · 세트마다 경험치', r
 function cxSheet() {
   const c = S.cx; if (!c) return shClose();
   const mode = CX_CATS.find(x => x[0] === c.cat)[2];
-  sheet(`<div class="h2" style="margin-bottom:4px">«${esc(c.name)}» 직접 추가</div><div class="muted">나만 보는 운동이에요 · 다음부터 «최근 한 운동»에 나와요</div>
+  sheet(`<div class="h2" style="margin-bottom:4px">${esc(c.name)} 직접 추가</div><div class="muted">나만 보는 운동이에요 · 다음부터 최근 한 운동에 나와요</div>
   <div class="h3" style="margin-top:14px">기구 종류</div><div class="chips gchips" id="cxCat">${CX_CATS.map(([k, l]) => `<button class="chip ${c.cat === k ? 'on' : ''}" data-act="cxCat" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="h3" style="margin-top:12px">주로 쓰는 부위</div><div class="chips gchips" id="cxPart">${PARTS.map(p => `<button class="chip ${c.part === p ? 'on' : ''}" data-act="cxPart" data-v="${p}">${p}</button>`).join('')}</div>
   <div class="muted" id="cxHow" style="margin-top:12px">${CX_HOW[mode]}</div>
@@ -643,7 +643,7 @@ function cxCreate() {
   const e = { id: cid, name: c.name, cat: c.cat, part: c.part, sub: [], mode, xpk: mode === 'wr' ? 'weight' : mode === 'cardio' ? 'cardio' : 'body', custom: 1,
     home: c.cat === 'machine' ? undefined : 1, ...(mode === 'wr' ? { w: 10, step: 2.5, bw: 3 } : {}) };
   S.custom.push(e); EX[cid] = e; S.cx = null; S.q = ''; shClose();
-  toast(`«${e.name}» 추가 · ${CAT_NAME[e.cat]} · ${e.part}`); return addEx(cid);
+  toast(`${e.name} 추가 · ${CAT_NAME[e.cat]} · ${e.part}`); return addEx(cid);
 }
 
 /* ===== C6 세트 기록 ===== */
@@ -691,7 +691,7 @@ const C_FIELDS = {
   cycle: [['kmh', '속도', 'km/h', 1, C_LIM.cyc, [15, 20, 25, 30]]],
 };
 const C_HEAD = { tread: '속도·경사', foot: '속도', watt: '파워(W)', row: '파워(W)', step: '분당 계단 수', cycle: '속도' };
-const C_HELP = { watt: '기구 화면에 나오는 W(와트) 숫자예요 · 레벨은 기구마다 달라서 계산에 안 써요', row: '기구 화면에 나오는 W(와트) 숫자예요', step: '기구 화면의 «계단/분»(steps/min) 숫자예요' };
+const C_HELP = { watt: '기구 화면에 나오는 W(와트) 숫자예요 · 레벨은 기구마다 달라서 계산에 안 써요', row: '기구 화면에 나오는 W(와트) 숫자예요', step: '기구 화면에 나오는 1분당 계단 수(steps/min)예요' };
 const C_KM = ['tread', 'foot', 'cycle'];   // 거리를 같이 적는 기구
 const LV_KO = { light: '가벼움', normal: '보통', hard: '힘듦' };
 const cNum = v => +(+v || 0).toFixed(1);
@@ -715,7 +715,7 @@ function vCardio() {
   const fields = F.map(([k, name, unit, , , qs]) => { const v = cNum(c[k]);
     return `${stepper('c' + k, '', name, '', `<span class="cval${v || k === 'inc' ? '' : ' off'}" id="cv_${k}">${v || k === 'inc' ? `${k === 'kmh' ? v.toFixed(1) : v}<i>${unit}</i>` : '안 적음'}</span>`)}<div class="qrow cq" id="q_${k}">${qs.map(n => `<button class="chip ${v === n && (n > 0 || k === 'inc') ? 'on' : ''}" data-act="cq" data-k="${k}" data-v="${n}">${n}</button>`).join('')}</div>`; }).join('');
   const kTxt = `${pv.k.k.toFixed(2).replace(/0$/, '')}배`;
-  const how = byIn ? `${cardioIn(cDraftItem(it)) || `${cNum(cardioSpeed(cDraftItem(it), 99))}km/h`} 기준` : `«${LV_KO[c.level]}» 기준`;
+  const how = byIn ? `${cardioIn(cDraftItem(it)) || `${cNum(cardioSpeed(cDraftItem(it), 99))}km/h`} 기준` : `${LV_KO[c.level]} 기준`;
   const xpBox = `<div class="cxp" id="cXp"><div class="cxprow"><span>저장하면 받는 기본 경험치</span><b id="cXpN">+${fmt(pv.xp)} XP</b></div>
     <div class="cxpsub" id="cXpHow">${pv.cnt}분 × ${CFG.XP.cardio} XP × 강도 <b>${kTxt}</b> <span class="muted">(${esc(how)})</span></div>
     ${pv.k.low ? `<div class="cxpsub muted" id="cXpLow">천천히 해도 시간만큼(${CFG.CARDIO_INT.min.toFixed(1)}배)은 그대로 쌓여요 · ${kind === 'watt' || kind === 'row' ? '파워가 더 높으면' : kind === 'step' ? '더 빨리 오르면' : kind === 'tread' ? '더 빠르거나 가파르면' : '더 빠르면'} 올라가요</div>` : ''}${pv.k.top ? `<div class="cxpsub warnline" id="cXpTop">강도는 최대 ${CFG.CARDIO_INT.max}배까지만 계산해요</div>` : ''}${pv.cut || pv.cnt < c.min ? `<div class="cxpsub warnline" id="cXpCut">유산소는 운동 한 번에 ${CFG.LIM.cardioMin}분 · ${CFG.CARDIO_INT.sessXP} XP까지 쌓여요</div>` : ''}
@@ -748,7 +748,7 @@ function xpRows(rec) {
   b.lines.forEach(([l, n, u, x]) => add(`${l} ${n}${u}`, Math.round(x)));
   (b.bonusRows || []).forEach(([name, x]) => add(`평소보다 많이 함 · ${esc(name)} +${volPct}%`, Math.round(x), 'vol', 'vol'));
   if (b.short) note(`5회 미만 ${b.short}세트는 기록만 남았어요`);
-  if (b.noBase && b.noBase.length && b.lines.length) note(`기록 5번 쌓이면 «평소보다 많이 한 날 +${volPct}%»가 열려요`);
+  if (b.noBase && b.noBase.length && b.lines.length) note(`기록이 5번 쌓이면 평소보다 많이 한 날 +${volPct}%를 받을 수 있어요`);
   if (b.first) add('오늘 첫 세트', b.first); if (b.complete || b.dayDone) add('운동 완료', (b.complete || 0) + (b.dayDone || 0));   // v1.42: 50(배율 적용) + 고정 67 을 한 줄로
   const s0 = (b.base || 0) + (b.first || 0) + (b.complete || 0), afterV = Math.round(s0 * b.vm), vAmt = afterV - Math.round(s0), sAmt = (b.mult ?? afterV) - afterV;
   if (b.vm > 1) add(`${VERIFY_LABEL[b.v].replace(/ ✓| ★ 2배/, '')} ×${b.vm}`, vAmt, 'mul', 'v');
@@ -807,7 +807,7 @@ function vResult() {
   ${canSelfie ? selfieCta(rec) : sfDone ? sfCard('sfDone', rec.photo, `오운완 인증 완료 · +${fmt(rec.selfieIn ?? rec.selfieXP)} XP`, rec.photo ? `오늘 보너스 받음 · 사진은 ${photoWho(rec)}` : '사진은 지웠어요 · 받은 보너스는 그대로예요', 'result')
     : rec && !rec.demo && rec.photo ? sfCard('sfDone', rec.photo, '오운완 사진 저장됨', `${proofHint(rec).t || '이번엔 보너스 경험치가 붙지 않았어요'} · 사진은 ${photoWho(rec)}`, 'result') : ''}
   ${rec && rec.br ? `<div class="card" id="xpCard"><div class="h3">경험치 내역</div>${xpRows(rec)}<div class="xrow total"><span>다 더하면</span><b>+${fmt(rec.xp)} XP</b></div></div>` : ''}
-  <div class="card demo"><div class="h3">🧪 시연 — 다른 결과로 보기</div><div class="chips">${[['low','아쉬운'],['normal','평소대로'],['high','신남']].map(([k, l]) => `<button class="chip ${v===k?'on':''}" data-act="mset" data-v="${k}">${l}</button>`).join('')}</div>
+  <div class="card demo"><div class="h3">🧪 시연: 다른 결과로 보기</div><div class="chips">${[['low','아쉬운'],['normal','평소대로'],['high','신남']].map(([k, l]) => `<button class="chip ${v===k?'on':''}" data-act="mset" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="muted" style="margin-top:8px">표정은 얼굴(눈·입·볼)만 바뀌어요 · 레벨·경험치와는 상관없어요</div></div>
   <button class="btn ghost" data-act="back" id="resultOk">확인 · 운동기록 탭으로</button>
   <button class="btn ghost" data-tab="home" style="margin-top:8px">홈에서 카드 보기</button></div>`;
@@ -874,7 +874,7 @@ function vSelfie() {
   if (st === 'guide') return `${back}<div class="sec"><div class="card selfieguide" id="selfieGuide">${CAM}<div class="h2" style="margin:8px 0 4px">촬영 가이드</div>
     <div class="gl"><b>1</b><span>얼굴 셀카나 거울 셀카로 찍어 주세요</span></div><div class="gl"><b>2</b><span>다른 회원이 나오지 않게 찍어 주세요</span></div><div class="gl"><b>3</b><span>피드에 올릴지는 찍고 나서 정해요</span></div></div>
     <button class="btn" data-act="selfieGo" id="selfieGo">찍으러 가기</button></div>`;
-  if (st === 'cam') return `${back}<div class="sec"><div class="cam" id="camBox"><video id="camV" autoplay playsinline muted></video><div class="camoff" id="camOff" hidden>${CAM}<b>카메라를 열 수 없어요</b><span>아래 앨범에서 골라 주세요<br>«카메라 앱»으로 찍어도 돼요</span></div></div>
+  if (st === 'cam') return `${back}<div class="sec"><div class="cam" id="camBox"><video id="camV" autoplay playsinline muted></video><div class="camoff" id="camOff" hidden>${CAM}<b>카메라를 열 수 없어요</b><span>아래 앨범에서 골라 주세요<br>카메라 앱으로 찍어도 돼요</span></div></div>
     <div class="shutterrow"><label class="albumb" id="albumBtn"><i>${ALBUM}</i>앨범<input type="file" accept="image/*" id="camFile" hidden></label><button class="shutter" data-act="shoot" id="shutter" aria-label="촬영" disabled></button><label class="albumb" id="camAppBtn"><i>${CAM}</i>카메라 앱<input type="file" accept="image/*" capture="user" id="camApp" hidden></label></div>
     <div class="muted" style="text-align:center" id="camState">카메라를 여는 중…</div></div>`;
   return `${back}<div class="sec"><div class="shot"><img src="${S.shot || ''}" alt="찍은 사진"></div><div class="card donec" id="selfieDone">${feedShotIcon()}<div><b id="selfieDoneT">${feedShotTitle()}</b><small>${S.selfieFor === 'session' ? `운동을 끝내고 저장하면 경험치 +${CFG.SELFIE_BONUS.pct}%가 들어가요` : S.selfieGot ? `오운완 보너스 +${fmt(S.selfieGot)} XP` : S.selfieSwap ? '사진만 바꿨어요 · 오운완 보너스는 그대로예요' : '사진은 기록에 저장했어요 · 이번엔 보너스 경험치가 붙지 않아요'}</small></div></div>${feedShotRow()}
@@ -938,15 +938,15 @@ function vSettings() {
   const photos = S.records.filter(r => r.photo);
   return `${subHead('설정')}<div class="sec">
   <div class="card" id="notiCard"><div class="h2" style="font-size:16px">알림</div>
-    <div class="row"><div><span>입장 확인 알림</span><div class="muted">«입장 확인! 캐릭터가 기다려요»</div></div>${sw('noti', S.noti.entry, 'notiEntry').replace('data-act="noti"', 'data-act="noti" data-v="entry"')}</div>
+    <div class="row"><div><span>입장 확인 알림</span><div class="muted">센터에 들어가면 캐릭터가 기다린다고 알려요</div></div>${sw('noti', S.noti.entry, 'notiEntry').replace('data-act="noti"', 'data-act="noti" data-v="entry"')}</div>
     <div class="row"><div><span>캐릭터가 보고 싶어 할 때</span><div class="muted">7일 넘게 쉬면 주 1번까지</div></div>${sw('noti', S.noti.nudge).replace('data-act="noti"', 'data-act="noti" data-v="nudge"')}</div>
     <div class="row"><div><span>주간 리포트</span><div class="muted">월요일 아침 지난주 돌아보기</div></div>${sw('noti', S.noti.report).replace('data-act="noti"', 'data-act="noti" data-v="report"')}</div>
-    <div class="muted demoonly">시연용 스위치 — 실제 알림은 보내지 않아요</div></div>
+    <div class="muted demoonly">시연용 스위치라 실제 알림은 보내지 않아요</div></div>
   <div class="card" id="locCard"><div class="h2" style="font-size:16px">센터 확인</div>
-    <div class="muted">센터 확인은 «입장하기» 기록으로만 해요${gymQuiet() ? '' : ` · 입점 헬스장에서 '입장하기'를 누르고 운동하면 경험치를 더 받아요`}</div>
+    <div class="muted">센터 확인은 입장하기 기록으로만 해요${gymQuiet() ? '' : ` · 입점 헬스장에서 입장하기를 누르고 운동하면 경험치를 더 받아요`}</div>
     <div class="row"><span>센터 확인 안내 그만 보기</span>${sw('hideTips', S.hideTips)}</div>
     <div class="row"><div><span>체중 <span class="muted">(선택)</span></span><div class="muted">무게 오타 확인에만 써요 · 비우면 70kg으로 봐요</div></div><div class="step"><button data-act="bw" data-d="-1">−</button><span>${S.bodyweight ? S.bodyweight + 'kg' : '—'}</span><button data-act="bw" data-d="1">+</button></div></div></div>
-  <div class="card" id="photoCard"><div class="h2" style="font-size:16px">내 사진</div><div class="muted" style="margin-bottom:8px">${photos.length}장 · 피드에 공개 ${fdPubCount()}장 <span id="photoPubNote">· «피드에 공개»를 켠 사진만 다른 회원에게 보여요</span></div>
+  <div class="card" id="photoCard"><div class="h2" style="font-size:16px">내 사진</div><div class="muted" style="margin-bottom:8px">${photos.length}장 · 피드에 공개 ${fdPubCount()}장 <span id="photoPubNote">· 피드 공개를 켠 사진만 다른 회원에게 보여요</span></div>
     ${photos.length ? `<div class="thumbs">${photos.map(r => `<button data-act="rec" data-id="${r.id}"><img src="${r.photo}" alt=""><small>${r.date.slice(5).replace('-', '/')}</small></button>`).join('')}</div>` : '<div class="muted">아직 찍은 오운완 셀카가 없어요</div>'}
     <button class="btn ghost" data-act="delAllPhotos" id="delAll" ${photos.length ? '' : 'disabled'}>내 사진 전체 삭제</button></div>
   <div class="card demo"><div class="h3">🧪 시연 도구</div>
@@ -1005,7 +1005,7 @@ function vCalc() {
   <div class="cmp"><div class="cmprow"><span>운동만</span><div class="cbar"><i style="width:${barW(exOnly.weeks)}%"></i></div><b>${dur(exOnly.weeks)}</b></div>
   <div class="cmprow it"><span>아이템 쓰면</span><div class="cbar"><i style="width:${barW(withIt.weeks)}%"></i></div><b>${dur(withIt.weeks)}</b></div></div>
   <div class="muted">남은 경험치는 ${fmt(exOnly.left)} XP예요 · 운동으로 한 주에 ${fmt(exOnly.exWeek)} XP씩(한 주 최대 ${CFG.WEEK_CAP.toLocaleString()}) 모은다고 보고 대략 계산했어요 · 아이템을 쓰면 한 주에 ${fmt(withIt.itemWeek)} XP를 더 모은다고 봤어요(한도 없음)</div>
-  <div class="muted">아이템 경험치는 랭킹 «종합 순위»에만 들어가요 · «순수 운동량 순위»와 센터·전국 랭킹은 운동 경험치(입점센터 보너스 포함)만 세요</div></div>
+  <div class="muted">아이템 경험치는 랭킹의 종합 순위에만 들어가요 · 순수 운동량 순위와 센터·전국 랭킹은 운동 경험치(입점센터 보너스 포함)만 세요</div></div>
   <div class="muted">운동 경험치만 하루 ${CFG.DAY_CAP} · 주 ${CFG.WEEK_CAP.toLocaleString()} XP 한도 · 하루에 운동 1번으로 계산했어요</div></div>`;
 }
 
@@ -1015,7 +1015,7 @@ function vStats() {
   const mon = all.filter(r => r.date.startsWith(TODAY.slice(0, 7)));
   return `${subHead('통계')}<div class="sec">
   <div class="card"><div class="tiles" style="margin-top:0"><div class="tile"><small>이번 달</small><b>${mon.length}회</b></div><div class="tile"><small>이번 달 XP</small><b>${mon.reduce((a, r) => a + r.xp, 0).toLocaleString()}</b></div><div class="tile"><small>연속</small><b>${S.streakWeeks}주</b></div></div></div>
-  <div class="ph">주/월 그래프 · 부위 밸런스 · PR 자리 (C11 — 프로토타입 범위 밖)</div>
+  <div class="ph">주/월 그래프 · 부위 밸런스 · PR 자리 (C11, 프로토타입 범위 밖)</div>
   <div class="card"><div class="h2" style="font-size:16px">전체 기록</div>${all.map(r => `<div class="rec tap" data-act="rec" data-id="${r.id}"><div><b>${esc(r.summary)}</b><small>${r.date} · ${esc(r.place)}</small></div><span class="xp">+${r.xp} XP</span></div>`).join('')}</div></div>`;
 }
 function vRec() {
@@ -1236,7 +1236,7 @@ function demoXP() {
 }
 function saveFailSheet() {
   const nPhoto = S.records.filter(r => r.photo).length;
-  sheet(`<div class="h2" id="saveFailTitle">기록을 저장하지 못했어요</div><div class="muted" style="line-height:1.6;word-break:keep-all" id="saveFailBody">휴대폰 저장 공간이 꽉 찼어요.<br>${nPhoto ? '오운완 사진을 몇 장 지우고' : '안 쓰는 사진이나 앱을 지우고'} <b style="color:var(--ink)">«운동 끝»</b>을 다시 눌러 주세요.</div>
+  sheet(`<div class="h2" id="saveFailTitle">기록을 저장하지 못했어요</div><div class="muted" style="line-height:1.6;word-break:keep-all" id="saveFailBody">휴대폰 저장 공간이 꽉 찼어요.<br>${nPhoto ? '오운완 사진을 몇 장 지우고' : '안 쓰는 사진이나 앱을 지우고'} <b style="color:var(--ink)">운동 끝</b>을 다시 눌러 주세요.</div>
     <div class="warn" id="saveFailWarn">지금 앱을 닫으면 오늘 기록이 사라져요</div>
     ${nPhoto ? `<div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="shClose">닫기</button><button class="btn" data-act="goPhotos" id="saveFailGo">사진 정리</button></div>` : `<button class="btn" data-act="shClose" style="margin-top:14px" id="saveFailOk">확인</button>`}`);
 }
@@ -1254,7 +1254,7 @@ function endAsk() {
     s.items.forEach(it => { const e = EX[it.ex]; if (e.mode === 'lesson') return;
       if (it.pre) notes.push(`${esc(e.name)} · 전에 재던 ${it.pre}분은 아직 저장 전이에요${it.min ? ` (지금은 ${it.min}분으로 저장돼요)` : ''}`);
       else if (!worked(it)) notes.push(`${esc(e.name)} · 적은 게 없어서 저장 안 해요`);
-      else if (it.dirty && e.mode !== 'cardio') notes.push(`${esc(e.name)}에 «완료» 안 누른 세트가 있어요 (${setTxt(e, it.draft)})`); });
+      else if (it.dirty && e.mode !== 'cardio') notes.push(`${esc(e.name)}에 완료를 안 누른 세트가 있어요 (${setTxt(e, it.draft)})`); });
     sheet(`<div class="h2" id="endTitle">오늘 운동을 끝낼까요?</div>
       <div class="endsum" id="endSum"><div><span>기록</span><b>${sum}</b></div><div><span>경험치</span><em>${held ? `24시간 뒤 +${fmt(est)} XP` : `+${fmt(est)} XP`}</em></div></div>
       ${notes.slice(0, 3).map(n => `<div class="warn endwarn">${n}</div>`).join('')}${notes.length > 3 ? `<div class="muted" style="margin-top:6px;font-size:12px">그 밖에 확인할 운동 ${notes.length - 3}개</div>` : ''}
@@ -1471,7 +1471,7 @@ function useItem(id) {
   if (id === 'potion') {
     const g = potionGain(L);
     return sheet(`<div class="h2">경험치 물약을 쓸까요?</div><div class="xrow"><span>지금 바로</span><b>+${fmt(g.gained)} XP</b></div>${nolimit}
-      <div class="muted">유료 경험치라 랭킹에 💰가 붙고, «종합 순위»에만 들어가요(«순수 운동량 순위»에서는 빠져요) · 하루 몇 병이든 쓸 수 있어요</div>
+      <div class="muted">유료 경험치라 랭킹에 💰가 붙고, 종합 순위에만 들어가요(순수 운동량 순위에서는 빠져요) · 하루 몇 병이든 쓸 수 있어요</div>
       <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="shClose">취소</button><button class="btn" data-act="usePotion">사용</button></div>`);
   }
   const f = forecastWeek({ L, sessions: Math.max(1, usualWeek() - weekCount()), per: avgSession(), booster: id === 'boost1' ? 'one' : '7d', potions: 0 });

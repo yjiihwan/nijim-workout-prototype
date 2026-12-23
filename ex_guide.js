@@ -112,7 +112,7 @@ function exImgSheet(id) {
   const e = EX[id]; if (!e) return;
   const img = !e.custom && EX_IMG.has(id), tip = !e.custom && EX_TIP[id], vid = !e.custom && EX_VID.has(id);
   sheet(`<div class="exzoom${img || vid ? '' : ' empty'}">${vid ? exVidHTML(id, e) : img ? `<figure><img src="assets/ex/z/${id}_a.png?v=${VER}" alt="${esc(e.name)} 시작 자세"><figcaption>시작</figcaption></figure><span class="exarrow" aria-hidden="true">→</span><figure><img src="assets/ex/z/${id}_b.png?v=${VER}" alt="${esc(e.name)} 끝 자세"><figcaption>끝</figcaption></figure>` : `<div class="exnone">${EX_ICON}<span>${e.custom ? '직접 추가한 운동은 그림이 없어요' : '그림 준비 중이에요'}</span></div>`}</div>
-  <div class="extip"><b>${esc(e.name)}</b>${tip ? ` — ${esc(tip)}` : ''}</div>
+  <div class="extip"><b>${esc(e.name)}</b>${tip ? `<br>${esc(tip)}` : ''}</div>
   <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="shClose" style="margin-top:0">닫기</button><button class="btn" data-act="exImgAdd" data-v="${id}" style="margin-top:0">이 운동 기록하기</button></div>`);
   /* innerHTML로 넣은 영상은 muted 속성만으로 자동재생이 막히는 브라우저가 있어 속성값도 한 번 더 켬 */
   const v = vid && document.querySelector('#sheet .exvid video');

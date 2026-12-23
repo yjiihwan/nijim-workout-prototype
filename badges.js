@@ -145,7 +145,7 @@ const bdProg = a => a.req && a.cur >= a.goal ? `${a.req.cur}/${a.req.goal}${a.re
 function achieveCard() {
   const L = achieveList(), done = L.filter(a => a.done).length, rep = bdPick(L);
   const repBox = rep ? `<button class="bdrep tap" data-act="ach" data-v="${L.indexOf(rep)}" id="bdRep">${bdMark(rep, 'lg')}<div><small>대표 배지 · 닉네임 옆에 붙어요</small><b>${esc(bdLabel(rep))}</b><span class="btier t-${BT[rep.tier][0]}">${BT[rep.tier][1]}</span> <em>${bdWhen(rep)}</em></div></button>`
-    : '<div class="bdrep none" id="bdRep"><div><small>대표 배지</small><b>아직 딴 배지가 없어요</b><em>첫 운동을 기록하면 «첫 기록» 배지를 받아요</em></div></div>';
+    : '<div class="bdrep none" id="bdRep"><div><small>대표 배지</small><b>아직 딴 배지가 없어요</b><em>첫 운동을 기록하면 첫 기록 배지를 받아요</em></div></div>';
   const legend = `<div class="bdleg" id="bdLegend">${BT.map(([k, l]) => `<span class="t-${k}"><i></i>${l}</span>`).join('')}</div>`;
   const secs = BD_CATS.map(([c, d]) => { const xs = L.filter(a => a.cat === c); if (!xs.length) return '';
     return `<section class="bdsec" id="bdSec${BD_CATS.findIndex(x => x[0] === c)}"><div class="bdh"><b>${c}</b><small>${d}</small><span>${xs.filter(a => a.done).length}/${xs.length}</span></div>
@@ -155,7 +155,7 @@ function achieveCard() {
   ${demoCard('배지', 'bdHonor', S.bdHonor || 'some', [['none', '명예 없음'], ['some', '명예 1개(10월)'], ['all', '명예 전부']])}
   <div class="card demo" style="margin-top:-4px"><div class="h3">🧪 시연 도구 · 3대 합계</div><div class="chips white">${[['', '내 기록대로'], ['520', '520kg'], ['760', '760kg']].map(([k, l]) => `<button class="chip ${String(S.bdLift || '') === k ? 'on' : ''}" data-act="bdLift" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="chips white" style="margin-top:6px">${[['normal', '기록 지금대로'], ['empty', '기록 0'], ['many', '20주치']].map(([k, l]) => `<button class="chip ${(S.dataDemo || 'normal') === k ? 'on' : ''}" data-act="dataDemo" data-v="${k}">${l}</button>`).join('')}</div></div>
-  <button class="card replink tap" data-act="prof" data-v="me" id="goMyProfile"><div><b>내 프로필 미리보기</b><small>레벨·대표 배지·오운완 셀카 · 오운완 피드 «내 피드»와 같은 화면이에요</small></div><span class="muted">›</span></button>`;
+  <button class="card replink tap" data-act="prof" data-v="me" id="goMyProfile"><div><b>내 프로필 미리보기</b><small>레벨·대표 배지·오운완 셀카 · 오운완 피드의 내 피드와 같은 화면이에요</small></div><span class="muted">›</span></button>`;
 }
 function achSheet(i) {
   const a = achieveList()[i]; if (!a) return;

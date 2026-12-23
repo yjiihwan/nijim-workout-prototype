@@ -77,7 +77,7 @@ async function hcShrink(file) {
 }
 function hcPhotoSheet() {
   sheet(`<div class="h2">사진 보내기</div><div class="hc-pv"><img src="${HC.photoUrl}" alt="고른 사진"></div>
-    <div class="hc-field"><input id="hcPhotoQ" maxlength="80" autocomplete="off" placeholder="물어볼 말(안 써도 돼요) — 예: 이 기구 어떻게 써?"></div>
+    <div class="hc-field"><input id="hcPhotoQ" maxlength="80" autocomplete="off" placeholder="이 기구 어떻게 써? (안 써도 돼요)"></div>
     <div class="hc-cost" id="hcPhotoCost"><b>${esc(TU('photoCost', { n: COACH_PHOTO_COST }))}</b><small>${esc(TU('photoLeft', { left: ccLeft(), after: Math.max(0, ccLeft() - COACH_PHOTO_COST) }))}</small></div>
     <div class="muted hc-note">사진은 대화 기록에 남고 나만 볼 수 있어요</div>
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" data-act="hcPhotoCancel">다른 사진</button><button class="btn" data-act="hcPhotoSend" id="hcPhotoSend">보내기</button></div>`);
@@ -320,13 +320,13 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const a = b.dataset.act, v = b.dataset.v;
   const H = {
-    ccBell: () => toast('실제 앱 «알림» 화면으로 가요(시험판)'),
+    ccBell: () => toast('실제 앱 알림 화면으로 가요(시험판)'),
     ccMore: () => hcMoreSheet(),
     ccPhoto: () => { if (CCS.busy) return; if (ccLeft() < COACH_PHOTO_COST) return toast(TU('photoNoLeft')); const f = $('ccFile'); if (f) f.click(); },   // 사진 1장 = 질문 3번 — 남은 게 모자라면 고르기 전에 알림(글 질문은 그대로)
     hcPhotoCancel: () => { shClose(); const f = $('ccFile'); if (f) f.click(); },
     hcPhotoSend: () => hcPhotoSend(),
-    hcMore: () => toast(`실제 앱 «${v}» 센터 화면으로 가요(시험판)`),
-    hcPay: () => toast(`실제 앱 «${v}» 결제 화면으로 가요(시험판)`),
+    hcMore: () => toast(`실제 앱의 ${v} 센터 화면으로 가요(시험판)`),
+    hcPay: () => toast(`실제 앱의 ${v} 결제 화면으로 가요(시험판)`),
     hcRecAdd: () => hcRecAdd(+v),
     hcCopy: () => { const m = HC.lpMsg; hcMenuClose(); if (!m) return; hcCopyText((m.lines || []).join('\n')); },
     hcShare: () => { const m = HC.lpMsg, sheet = !!(navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches); if (!m) return hcMenuClose(); const t = (m.lines || []).join('\n'); if (!sheet) { hcMenuClose(); return hcShareText(t); } hcMenuClose(false, () => hcShareText(t)); },   // 공유창을 부르면 Safari 주 작업이 0.5초쯤 멈추고 그 순간 메뉴가 한 번에 사라짐(실기 녹화) → 메뉴가 스르르 다 사라진 뒤(약 0.3초) 공유창 호출. 누른 손가락의 허락은 몇 초 유지돼 공유창 그대로 열림

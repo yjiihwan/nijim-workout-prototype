@@ -1814,4 +1814,4 @@ body.wk.sess .endbar .btn{font-size:16px;font-weight:600}
 
 .rec b,.demo .row span{word-break:keep-all;overflow-wrap:break-word}
 
-.cc-note,#sheet,.notice{word-break:keep-all;overflow-wrap:break-word}
+.cc-note,.medbox,#sheet,.notice{word-break:keep-all;overflow-wrap:break-word}

@@ -8,7 +8,7 @@ const COACH_API = (() => {
 })();
 const TOK_KEY = 'nj_coach_tok_' + (COACH_API.includes('localhost') ? 'local' : 'stg');
 let HX = null, HX_ERR = null, HX_WAIT = null;
-var COACH_MAX = 10;   // 하루 질문 수 — 하네스 limits.day_questions, 로그인 뒤엔 서버가 준 내 한도(quotaMax)
+var COACH_MAX = 5;   // 하루 무료 질문 수 — 하네스 limits.day_questions, 로그인 뒤엔 서버가 준 내 한도(quotaMax)
 var COACH_PHOTO_COST = 3;   // 사진 1장 = 질문 3번(하네스 limits.photo_counts_as)
 
 /* ===== 하네스 문장 꺼내기 ===== */
@@ -53,25 +53,50 @@ function coachLoad() {
 
 /* ===== 알아듣기: 하네스 words.json 을 위에서부터 ===== */
 let CLS = null, CLS_FOR = null;
-function classifyH(q) {
+/* 인사·감사·짧은 대꾸·작별 낱말만으로 된 말인지 — 서버 classify.js smallOf 와 같은 규칙(낱말을 지워 남는 글자가 있으면 다른 말이 섞인 것) */
+function smallOf(S, q) {
+  if (!S || q.length > S.max) return null;
+  const t = q.replace(S.ig, ''); if (!t) return S.laugh.test(q) ? 'ack' : null;
+  const hit = new Set(), left = t.replace(S.re, (...a) => { const g = a[a.length - 1]; for (const k in g) if (g[k] !== undefined) hit.add(k); return ''; });
+  if (left) return null;
+  const k = ['bye', 'thanks', 'greet', 'ack'].find(x => hit.has(x));
+  return !k || (k === 'ack' && q.includes('?')) ? null : k;
+}
+function classifyH(q, opt = {}) {
   const W = HX.words;
   if (CLS_FOR !== W) {
     const rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const exw = EX_DICT.flatMap(e => [e.name, ...(e.al || '').split(' ')]).map(w => w.replace(/\s/g, '')).filter(w => w.length >= 2);
-    const sub = s => s.replace('@areas', W.areas.map(rx).join('|')).replace('@exercises', exw.map(rx).join('|'));
-    CLS = W.rules.map(r => ({ kind: r.kind, where: r.where, answerKey: r.answerKey || r.kind, group: r.group, all: (r.all || [r.re]).map(x => new RegExp(sub(x), r.flags || '')), not: r.not ? new RegExp(r.not, r.flags || '') : null, nospace: (r.all || [r.re]).some(x => x.includes('@exercises')) }));
+    const M = Object.entries(W.macros || {}).filter(([k]) => k[0] === '@');
+    const sub = s => { for (let n = 0; n < 3; n++) for (const [k, v] of M) s = s.split(k).join(v); return s.replace('@areas', W.areas.map(rx).join('|')).replace('@exercises', exw.map(rx).join('|')); };
+    const Z = W.small;
+    CLS = { exRe: new RegExp(exw.map(rx).join('|')),
+      S: Z ? { max: Z.max, re: new RegExp(['bye', 'thanks', 'greet', 'fill', 'ack'].map(k => `(?<${k}>${Z[k].join('|')})`).join('|'), 'gi'), ig: new RegExp(Z.ignore, 'gu'), laugh: new RegExp(Z.laugh, 'u'), yesno: new RegExp(Z.yesno) } : null,
+      rules: W.rules.map(r => ({ kind: r.kind, where: r.where, answerKey: r.answerKey || r.kind, group: r.group, small: r.small, notEx: r.notEx, all: (r.all || [r.re]).map(x => new RegExp(sub(x), r.flags || '')), not: r.not ? new RegExp(sub(r.not), r.flags || '') : null, nospace: (r.all || [r.re]).some(x => x.includes('@exercises')) })) };
     CLS_FOR = W;
   }
   q = String(q || ''); const qn = q.replace(/\s/g, '');
-  const hit = CLS.find(r => r.all.every((re, i) => re.test(r.nospace && i === 0 ? qn : q)) && !(r.not && r.not.test(q)));
+  const sm = opt.asked && CLS.S && CLS.S.yesno.test(q.replace(CLS.S.ig, '')) ? null : smallOf(CLS.S, q);
+  const hit = CLS.rules.find(r => r.small ? r.small === sm : r.all.every((re, i) => re.test(r.nospace && i === 0 ? qn : q)) && !(r.not && r.not.test(q)) && !(r.notEx && CLS.exRe.test(qn)));
   return hit ? { kind: hit.answerKey, rule: hit.kind, where: hit.where, group: hit.group } : { kind: W.fallback.kind, rule: W.fallback.kind, where: W.fallback.where, group: W.fallback.group };
+}
+/* 이번 말의 갈래 — 서버 engine.routeOf 와 같은 규칙(코치가 바로 앞에서 물었으면 «응·아니»는 그 물음의 답 · «지금 내 위치로»는 바로 앞 근처 먹을 곳 질문의 이어 묻기) */
+function ccRoute(q, o = {}) {
+  q = String(q || ''); const ms = (o.msgs || []).filter(m => !m.localOnly && !m.err), full = !!o.full;
+  const last = o.reply ? ms.find(m => m.id === o.reply.id) || o.reply : [...ms].reverse().find(m => m.who === 'bot' && m.id);
+  const asked = !full && !!last && (last.lines ? last.lines.join(' ') : String(last.text || '')).includes('?');
+  const c = classifyH(q, { asked }), mp = HX.words.parts.eat && HX.words.parts.eat.myloc;
+  if (c.kind !== 'eat_near' && mp && q.length <= 14 && new RegExp(mp).test(q)) {
+    const prev = ms.filter(m => m.who === 'me' && m.text).slice(-3).reverse().find(m => classifyH(m.text).kind === 'eat_near');
+    if (prev) return classifyH(`${prev.text} ${q}`);
+  }
+  return c;
 }
 const classify = q => classifyH(q).kind;   // 옛 이름(다른 화면이 부름)
 const whereOf = kind => { const r = HX.words.rules.find(x => (x.answerKey || x.kind) === kind); return r ? r.where : 'server'; };
-/* 한 달 한도에 세는 말인지 — 서버 engine.counts 와 같은 규칙 */
-const FIND_K = /^(find_relax|find_near|find_area|find_station|find_condition|find_teacher|events|subscribe|trial|day_pass|new_centers|pass_types)$/;
-const SET_K = /^(tone_on|tone_off|freq_off|freq_on|forget|memo_view|report_intent|privacy|mood_low|ask_limit|photo_ask)$/;
-function countsK(c, photo) { if (photo) return true; if (c.where === 'fixed') return false; return !(FIND_K.test(c.kind) || SET_K.test(c.kind)); }
+/* 하루 질문 횟수에 세는 말인지 — 서버 engine.counts 와 같은 목록(하네스 words.no_count) */
+const FIND_K = /^(find_relax|find_near|find_area|find_station|find_condition|find_teacher|events|subscribe|trial|day_pass|new_centers|pass_types|eat_near|app_\w+|ask_limit)$/;   // 답 아래 «횟수에 안 들어가요» 꼬리표를 붙이는 갈래
+function countsK(c, photo) { if (photo) return true; if (c.where === 'fixed') return false; return !HX.words.no_count.includes(c.rule || c.kind); }
 /* «시작하기 전에»·«내 정보»는 처음 운동 질문 때만 — 찾기·혜택·인사·잡담은 바로 */
 const WORKOUT_GROUPS = ['운동 코칭', '운동 지식', '기구 쓰기', '먹기·생활'];
 const needsGate = (c, photo) => (photo || WORKOUT_GROUPS.includes(c.group)) && (!S.coach.agreed || !(S.me && S.me.asked));

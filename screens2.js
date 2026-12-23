@@ -96,7 +96,7 @@ function barChart(vals, labels, { goal = null, unit = '회', h = 150 } = {}) {
       ${v > 0 ? `<path d="M${x(i) - bw / 2} ${H - pb}V${top + 4}q0 -4 4 -4h${bw - 8}q4 0 4 4V${H - pb}z" fill="${i === lastI ? C_ROSE : '#FF8FB8'}"/>` : ''}
       ${(i === lastI || (i === maxI && v > 0)) ? `<text x="${x(i)}" y="${top - 5}" class="lbl" text-anchor="middle">${v}</text>` : ''}</g>`; }).join('')}
     <line x1="${pl}" x2="${W}" y1="${H - pb}" y2="${H - pb}" class="base"/>
-    ${labels.map((l, i) => (n <= 8 || i % Math.ceil(n / 6) === (n - 1) % Math.ceil(n / 6)) ? `<text x="${x(i)}" y="${H - 5}" class="ax" text-anchor="middle">${l}</text>` : '').join('')}
+    ${labels.map((l, i) => (n <= 8 || i % Math.ceil(n / 6) === (n - 1) % Math.ceil(n / 6)) ? `<text x="${l === '이번 주' ? W : x(i)}" y="${H - 5}" class="ax" text-anchor="${l === '이번 주' ? 'end' : 'middle'}">${l}</text>` : '').join('')}
   </svg>`;
 }
 function lineChart(pts, { unit = 'kg', h = 160 } = {}) {   // pts: [{label, v, pr}]

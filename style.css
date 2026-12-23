@@ -1813,3 +1813,5 @@ body.wk.sess .endbar .btn{font-size:16px;font-weight:600}
 @media (max-width:380px){.ccw.home .cc-id{left:calc(50% + 24px)}}   /* v2.58 좁은 휴대폰(360)에서 캐릭터가 알림 종에 겹치던 것 — 종과 ⋯ 사이 한가운데로 */
 
 .rec b,.demo .row span{word-break:keep-all;overflow-wrap:break-word}
+
+.cc-note,#sheet,.notice{word-break:keep-all;overflow-wrap:break-word}

@@ -83,3 +83,5 @@ body.admin-on .app,body.admin-on .evo,body.admin-on .adm-entry{display:none!impo
 .lvt td{padding:5px 8px}.lvt th{padding:8px}
 .ah2.full{grid-template-columns:minmax(0,1fr)}
 .s82 td,.arar,.h3t td:not(:nth-child(5)){white-space:nowrap}
+
+.amain{word-break:keep-all;overflow-wrap:break-word}

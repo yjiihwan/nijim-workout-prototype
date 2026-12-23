@@ -169,3 +169,5 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 
 .ca-blk li{word-break:keep-all;overflow-wrap:anywhere}
 .ca-tb td{word-break:keep-all;overflow-wrap:break-word}
+
+.ca-main{word-break:keep-all;overflow-wrap:break-word}

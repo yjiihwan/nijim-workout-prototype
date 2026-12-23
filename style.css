@@ -1808,3 +1808,5 @@ body.wk.sess .sec .rchips span{font-size:12px;font-weight:400}
 body.wk.sess .sec .prow.tap[data-act="openEx"]::after{font-weight:400}
 body.wk.sess .endbar .btn{font-size:16px;font-weight:600}
 @media (max-width:350px){body.wk.sess .endbar .btn{font-size:14px}}
+@media (max-width:400px){.ccw.home .cc-id{left:calc(50% + 10px)}}
+@media (max-width:380px){.ccw.home .cc-id{left:calc(50% + 24px)}}   /* v2.58 좁은 휴대폰(360)에서 캐릭터가 알림 종에 겹치던 것 — 종과 ⋯ 사이 한가운데로 */

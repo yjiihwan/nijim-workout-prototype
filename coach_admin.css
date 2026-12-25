@@ -1,5 +1,6 @@
 :root{--ink:#16161C;--rose:#FF0065;--g1:#F4F4F6;--g2:#E6E6EA;--g5:#8A8A95}
 *{box-sizing:border-box}
+body{word-break:keep-all;overflow-wrap:break-word}
 html,body{margin:0;background:#F6F6F8;color:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--g1);border-radius:5px;padding:1px 5px;margin-right:6px;word-break:break-all}
@@ -32,7 +33,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 .ca-card,.ca-ans,.ca-hist,.ca-blk{background:#fff;border:1px solid var(--g2);border-radius:16px;padding:16px;margin-bottom:12px}
 .ca-blk h3{margin:0 0 8px;font-size:15px}.ca-blk ul{margin:0;padding-left:18px;line-height:1.65;font-size:14px}
 .ca-blk details{margin-top:6px}.ca-blk summary{cursor:pointer;font-weight:600;font-size:14px}
-.ca-blk pre{white-space:pre-wrap;word-break:break-all;font-size:12.5px;background:var(--g1);border-radius:10px;padding:12px;line-height:1.55}
+.ca-blk pre{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:12.5px;background:var(--g1);border-radius:10px;padding:12px;line-height:1.55}
 .ca-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ca-row b{font-size:15px}.ca-row small{color:var(--g5);font-size:12.5px}
 .ca-lv{height:24px;padding:0 9px;border-radius:12px;background:var(--g1);font-size:12px;font-weight:700;display:inline-flex;align-items:center}
 .ca-lv.red{background:#FFE4E8;color:#C2253A}.ca-lv.amber{background:#FFF1D6;color:#8A5A00}
@@ -60,6 +61,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 .ca-tips p{margin:0 0 6px;font-size:13px;line-height:1.5}
 .ca-tb{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:13px}
 .ca-tb th{text-align:left;background:var(--g1);padding:9px 10px;font-size:12px;color:#5E5E69}.ca-tb td{padding:8px 10px;border-top:1px solid var(--g2);vertical-align:top}
+.ca-tb code:not(.re){word-break:normal;white-space:nowrap}
 .ca-tb code.re{background:none;padding:0;color:#3F3F48}
 .ca-hist ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}
 .ca-diff{display:flex;flex-direction:column;gap:2px;margin:4px 0}.ca-diff s{color:#C2253A;background:#FFF0F2;text-decoration:line-through;padding:2px 6px;border-radius:6px}.ca-diff ins{color:#1E7A45;background:#EAF8EF;text-decoration:none;padding:2px 6px;border-radius:6px}
@@ -67,7 +69,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 @media (max-width:760px){
   .ca{flex-direction:column}.ca-side{width:auto;height:auto;position:static;flex-direction:row;align-items:center;gap:4px;padding:12px;overflow-x:auto}
   .ca-side .ca-logo{margin:0 8px 0 4px;font-size:15px;white-space:nowrap}.ca-side .ca-logo small{display:none}.ca-side a{white-space:nowrap;padding:8px 10px;font-size:13px}.ca-out{margin:0 0 0 auto;white-space:nowrap}
-  .ca-main{padding:18px 14px 40px}.ca-tb{display:block;overflow-x:auto}.ca-pics{grid-template-columns:1fr 1fr}
+  .ca-main{padding:18px 14px 40px}.ca-tb{display:block;overflow-x:auto}
+  .ca-tb:has(code.re) :is(thead,tbody){display:block}.ca-tb:has(code.re) tr{display:flex;flex-wrap:wrap}.ca-tb:has(code.re) tr>:last-child{flex:0 0 100%;padding-top:0;border-top:0}.ca-tb:has(code.re) tr>:nth-child(3){flex:1;min-width:0}.ca-pics{grid-template-columns:1fr 1fr}
 }
 /* 대화 열람·열람 기록 (12-20) */
 .ca-btn:disabled{opacity:.35;cursor:not-allowed}

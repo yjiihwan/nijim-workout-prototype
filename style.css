@@ -1,5 +1,7 @@
 :root{--rose:#FF0065;--sky:#39B4FF;--ink:#16161C;--gold:#E5B158;--g1:#F4F4F6;--g2:#E6E6EA;--g5:#8A8A95}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* 줄은 낱말 단위로만 바뀜(한글 낱말 가운데 끊김 방지) — 창마다 따로 넣지 말 것. 바탕에 한 번 */
+body{word-break:keep-all;overflow-wrap:break-word}
 html,body{margin:0;background:#E9E9EE;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;color:var(--ink)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .app{max-width:430px;margin:0 auto;min-height:100vh;background:var(--g1);position:relative;padding-bottom:92px}

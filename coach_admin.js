@@ -134,13 +134,14 @@ function harnessHTML() {
       + `<section class="ca-blk"><h3>말투 2단계</h3><ul>${Object.values(f.tone.modes).map(m => `<li><b>${esc(m.label)}</b><br>${esc((m.ban ? '안 쓰는 말: ' + m.ban.join(', ') : '') + (m.allow ? '되는 것: ' + m.allow.join(', ') : ''))}</li>`).join('')}<li><b>바닥 금지(스파르타에서도)</b><br>${esc(f.tone.floor.join(' · '))}</li></ul></section>`
       + `<section class="ca-blk"><h3>AI 지시문 (${Object.keys(H.prompts).length}개)</h3>${Object.entries(H.prompts).map(([k, v]) => `<details><summary>${esc(k)}</summary><pre>${esc(v)}</pre></details>`).join('')}</section>`,
     answers: () => {
-      const list = kb.filter(([k, v]) => (!A.grp || v.group === A.grp) && hit(k, v.name, v.answer, (v.examples || []).join(' ')));
+      const list = kb.filter(([k, v]) => (!A.grp || v.group === A.grp) && hit(k, v.name, v.answer, (v.examples || []).join(' '), (v.variants || []).map(x => x.name + ' ' + x.answer).join(' ')));
       const local = Object.entries(f.local_answers.fixed).concat(Object.entries(f.local_answers.talk)).filter(([k, v]) => !A.grp && hit(k, [].concat(v).join(' ')));
       return `<div class="ca-filter"><div class="ca-chips"><button class="${A.grp ? '' : 'on'}" data-act="grp" data-v="">전체 ${kb.length}</button>${groups.map(g => `<button class="${A.grp === g ? 'on' : ''}" data-act="grp" data-v="${esc(g)}">${esc(g)} ${kb.filter(([, v]) => v.group === g).length}</button>`).join('')}</div></div>
         <p class="ca-count" id="caAnsCount">답 갈래 ${list.length}개 보임 / 전체 ${C.answerKinds}개</p>
         ${list.map(([k, v]) => { const m = f.media_map[k]; const im = m && m.images ? m.images[0] : m && m.variants ? Object.values(m.variants)[0] : null;
           return `<article class="ca-ans"><div class="ca-row"><span class="ca-lv">${esc(v.group)}</span><b>${esc(v.name)}</b><code>${esc(k)}</code></div>
           <div class="ca-exq">${(v.examples || []).map(x => `<span>${esc(x)}</span>`).join('')}</div><p>${esc(v.answer)}</p>
+          ${(v.variants || []).length ? `<details class="ca-vars"><summary>물은 것에 따라 다른 답 ${v.variants.length}개</summary>${v.variants.map(x => `<p><b>${esc(x.name)}</b><br>${esc(x.answer.replace(/\{ex\|[^}]*\}/g, '이 운동은'))}</p>`).join('')}</details>` : ''}
           ${im && okImg(im.path) ? `<figure><img src="${esc(im.path)}" alt="" loading="lazy"><figcaption>${esc(im.caption || '')}</figcaption></figure>` : m && m.type === 'ex_art' ? '<small class="muted">그 운동의 시작·끝 그림 + 요령 한 줄이 붙어요</small>' : ''}</article>`; }).join('')}
         ${local.length ? `<h3 class="ca-sub">안전 안내·잡담(정해 둔 답)</h3>${local.map(([k, v]) => `<article class="ca-ans"><div class="ca-row"><code>${esc(k)}</code></div><p>${esc([].concat(v).join(' '))}</p></article>`).join('')}` : ''}`;
     },

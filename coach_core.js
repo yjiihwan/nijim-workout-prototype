@@ -146,15 +146,16 @@ function eqAltReply(q, lastEx) {
   return [T('alt.pick', { ex: e.name, list }), T(alt.length > 1 ? 'alt.same2' : 'alt.same1', { part: e.part }), c.mode === 'equip' ? (eqMachineLine(alt, c) || T('alt.here', { center: c.center })) : null];
 }
 function coachReply(kind, q = '') {
+  const ASK = HX.words.parts.asks;   // 질문이 콕 집어 물은 것(하네스)
   const rs = byDate(statRecs()), last = [...rs].filter(r => !r.demo).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0], none = !rs.length;
   const p4 = partSets(inRange(rs, addD(TODAY, -27), TODAY)), big = ['가슴', '등', '하체', '어깨'], lo = big.sort((a, b) => p4[a] - p4[b])[0], hi = [...big].sort((a, b) => p4[b] - p4[a])[0];
-  const wk7 = partSets(inRange(rs, addD(TODAY, -6), TODAY)), notYet = ['등', '가슴', '하체', '어깨'].find(p => !wk7[p]) || lo;
+  const wk7 = partSets(inRange(rs, addD(TODAY, -6), TODAY)), askPart = (new RegExp(ASK.part).exec(q) || [])[1] || null, notYet = askPart || ['등', '가슴', '하체', '어깨'].find(p => !wk7[p]) || lo;   // 부위를 콕 집어 물었으면 그 부위로
   const EQ = typeof coachEqCtx === 'function' ? coachEqCtx() : eqCtx(), eqOn = EQ.mode === 'equip';
   const PICK0 = { 등: ['lat_pulldown', 'seated_row'], 가슴: ['bench', 'chest_press'], 하체: ['leg_press', 'squat'], 어깨: ['m_shoulder', 'lateral'] }[notYet], eqP = eqOn ? eqPickFor(PICK0, EQ) : { ids: PICK0, swaps: [] };
   const pick = eqOn ? eqP.ids.map(id => EX[id].name).join('·') : T('pick.' + notYet);
   const eqSay = !eqOn ? null : eqP.swaps.length ? T('eq.swap', { from: EX[eqP.swaps[0][0]].name, to: EX[eqP.swaps[0][1]].name }) : T('eq.here', { center: EQ.center });
   const eqMach = eqOn ? eqMachineLine(eqP.ids, EQ) : null;
-  const lastWeek = weekReport(rs, addD(weekStart(TODAY), -7)), run = streakDaysEnding(rs, todayDone() ? TODAY : addD(TODAY, -1));
+  const lastWeek = weekReport(rs, addD(weekStart(TODAY), -7)), thisWeek = weekReport(rs, weekStart(TODAY)).sessions, run = streakDaysEnding(rs, todayDone() ? TODAY : addD(TODAY, -1));
   const bigSum = big.reduce((a, p) => a + p4[p], 0), allDone = ['등', '가슴', '하체', '어깨'].every(p => wk7[p]);
   const lastDays = last ? Math.round((dOf(TODAY) - dOf(last.date)) / DAY) : null;
   const lesson = [...rs].filter(r => r.v === 'lesson' && !r.ro).sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -169,16 +170,17 @@ function coachReply(kind, q = '') {
   const nextAns = () => {
     if (none) { const l = startList(PICK_IDS); if (!l.length) return [T('next.none'), T('next.noneTry', { pick }), eqSay, eqMach, H('w'), ex(PICK_IDS)];
       return [T('next.none'), T('next.noneRange', { list: l.map(([id, r]) => `${EX[id].name} ${rangeTxt(r)}`).join(', ') }), eqSay, eqMach, barNote(l), warm, !P.sex ? H('sex') : null, ex(PICK_IDS)]; }
-    const base = allDone ? [T('next.allDone'), T('next.allDone2', { lo, pick })] : [T('next.notYet', { part: notYet }), T('next.notYet2', { pick })];
+    const base = askPart ? [T('next.part', { part: askPart, pick })] : allDone ? [T('next.allDone'), T('next.allDone2', { lo, pick })] : [T('next.notYet', { part: notYet }), T('next.notYet2', { pick })];
     const fresh = startList(PICK_IDS.filter(id => !lastTop(id)));
     return [...base, eqSay, eqMach, fresh.length ? T('next.fresh', { list: fresh.map(([id, r]) => `${EX[id].name} ${rangeTxt(r)}`).join(', ') }) : null, warm, !fresh.length && !P.w && PICK_IDS.some(id => !lastTop(id) && COACH_CFG.BEGIN_1RM[id]) ? H('w') : null, ex(PICK_IDS)];
   };
   const safetyAns = () => {
-    const ip = incPair(P); if (!ip) return [...T('safety.noInfo'), H('w')];
+    const when = new RegExp(ASK.when).test(q) ? T('safety.when') : null;
+    const ip = incPair(P); if (!ip) return [when, ...T('safety.noInfo'), H('w')];
     const exi = exHit(q) || [...rs].reverse().flatMap(r => (r.items || []).filter(it => EX[it.ex] && EX[it.ex].mode === 'wr' && doneSets(it).some(x => x.w > 0)).map(it => it.ex))[0];
     const basis = [P.sex === 'm' ? T('sex.m') : P.sex === 'f' ? T('sex.f') : '', P.w ? kg(P.w) : ''].filter(Boolean).join('·');
     const lw = exi ? lastTop(exi) : 0;
-    return [T('safety.inc', { lead: basis ? T('safety.basis', { basis }) : T('safety.basisNone'), up: kg2(ip.up), low: kg2(ip.low) }), lw ? nextStepLine(exi, lw, P) : T('safety.askStart'), T('safety.slow'), !P.w ? H('w') : null];
+    return [when, T('safety.inc', { lead: basis ? T('safety.basis', { basis }) : T('safety.basisNone'), up: kg2(ip.up), low: kg2(ip.low) }), lw ? nextStepLine(exi, lw, P) : T('safety.askStart'), T('safety.slow'), !P.w ? H('w') : null];
   };
   const restAns = () => {
     const rh = restHours(P), old = !last ? T('rest.none') : run >= 3 ? T('rest.run3', { run }) : [run ? T('rest.runN', { run }) : (lastDays ? T('rest.lastDays', { d: lastDays }) : T('rest.today')), T('rest.okToday')];
@@ -233,7 +235,7 @@ function coachReply(kind, q = '') {
     session: sessAns, next: nextAns, safety: safetyAns, rest: restAns, start: startAns, burn: burnAns,
     alt: () => eqAltReply(q, [...rs].reverse().flatMap(r => (r.items || []).filter(it => EX[it.ex] && EX[it.ex].mode === 'wr').map(it => it.ex))[0]),
   }[kind] || (() => ({
-    week: !lastWeek.sessions ? T('week.none') : [T('week.n', { n: lastWeek.sessions }), lastWeek.missing.length ? T('week.missing', { parts: lastWeek.missing.join('·') }) : T('week.all'), T('week.more')],
+    week: [new RegExp(ASK.this_week).test(q) ? (thisWeek ? T('week.now', { n: thisWeek }) : T('week.now0')) : null].concat(!lastWeek.sessions ? T('week.none') : [T('week.n', { n: lastWeek.sessions }), lastWeek.missing.length ? T('week.missing', { parts: lastWeek.missing.join('·') }) : T('week.all'), T('week.more')]),
     plateau: plateauReply(rs, plateauEx(q)),
     balance: !bigSum ? T('balance.none') : [T('balance.hi', { hi, n: p4[hi] }), p4[lo] ? T('balance.lo', { lo, n: p4[lo] }) : T('balance.lo0', { lo })],
     lesson: lesson ? T('lesson.yes', { date: md(lesson.date), xp: fmt(lesson.xp) }) : T('lesson.none'),

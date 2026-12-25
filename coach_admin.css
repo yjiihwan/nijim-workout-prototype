@@ -171,3 +171,4 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 .ca-tb td{word-break:keep-all;overflow-wrap:break-word}
 
 .ca-main{word-break:keep-all;overflow-wrap:break-word}
+.ca-vars{margin-top:10px}.ca-vars>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:6px 0}.ca-vars>summary::-webkit-details-marker{display:none}.ca-vars>summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--g5);border-bottom:2px solid var(--g5);transform:translateY(-2px) rotate(45deg)}.ca-vars[open]>summary::after{transform:translateY(2px) rotate(225deg)}

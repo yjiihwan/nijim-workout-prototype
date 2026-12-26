@@ -424,16 +424,16 @@ function vCoach(mode) {
   ensure2();
   const c = S.coach, home = mode === 'home';
   if (!HX || !c.pendingQ) return ccView(mode);   // v2.20 «시작하기 전에»·«내 정보»는 처음 운동 질문을 했을 때만(찾기·혜택·인사는 바로)
-  const t = S.type, left = Math.max(0, COACH_MAX - c.used), nm = CH[t].name;
+  const t = S.type, nm = CH[t].name;
   const top = home ? `<div class="subhead"><button data-act="coachGateClose" id="backBtn"><i>‹</i>대화로</button><div class="h2">${esc(askTitle())}</div></div>` : subHead(esc(askTitle()));
-  const head = `<div class="card coachhead" id="coachHead"><div class="cbox">${charFit(t, S.level, 44)}</div><div><b>${esc(nm)}</b><small>내 운동 기록과 센터 기구를 알고 있어요</small></div><span class="pill ${left ? 'tier2' : 'tier4'}" id="coachLeft">${TU('quotaLabel') || '오늘 남은 질문'} ${left}/${COACH_MAX}</span></div>`;
+  const head = `<div class="card coachhead" id="coachHead"><div class="cbox">${charFit(t, S.level, 44)}</div><div><b>${esc(nm)}</b><small>내 운동 기록과 센터 기구를 알고 있어요</small></div>${quPill('pill', 'tier4', 'tier2')}</div>`;
   const asked = `<div class="card gateq" id="gateQ"><small>물어본 말</small><b>${esc(c.pendingQ.q || '사진')}</b><span class="muted">아래를 마치면 바로 답할게요</span></div>`;
   if (!c.agreed) return `${top}<div class="sec">${head}${asked}
     <div class="card" id="medNotice"><div class="h2" style="margin-top:0">${esc(TU('notice.title'))}</div>
     <div class="medbox">${TU('notice.box')}</div>
     <div class="rline">${esc(TU('notice.l1'))}</div>
     <div class="rline">${esc(TU('notice.l2'))}</div>
-    <div class="rline">${esc(TU('notice.l3', { max: COACH_MAX }))}</div>
+    <div class="rline">${esc(TU('notice.l3'))}</div>
     <button class="btn" data-act="coachAgree" id="coachAgree">${esc(TU('notice.ok'))}</button><div class="muted" style="text-align:center;margin-top:8px">${esc(TU('notice.once'))}</div></div></div>`;
   ensureMe(); if (!S.me.asked) { if (!S.me.ob) obStart(); return coachObHTML(head, t, top + asked); }
   return ccView(mode);

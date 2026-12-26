@@ -10,13 +10,14 @@ const PL = { info: null, pick: null, busy: false };
 const PU = (k, v = {}) => HX && HX.plans ? fillT(HX.plans.ui[k] != null ? HX.plans.ui[k] : '', v) : '';
 const plWon = n => Number(n || 0).toLocaleString('ko-KR');
 const plName = k => HX.plans.plans[k].name;
+const plX = k => Math.round(HX.plans.plans[k].day / HX.plans.plans.free.day);   // 무료의 몇 배 — plans.json 하루 양에서 계산
 const plDate = iso => { if (!iso) return ''; const d = new Date(Date.parse(iso) + 9 * 3600e3); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 const plWhere = src => src === 'toss' ? (PAY_CHANNEL === 'app' ? PU('payBy_toss').replace(/\(.*\)$/, '') : PU('payBy_toss')) : PU('payBy_' + src);
 const plStoreName = () => PAY_STORE === 'google' ? 'Google Play' : 'App Store';
 
 async function plLoad() {
   const j = await (await capi('/v1/plan')).json(); if (!j.ok) throw new Error(j.why);
-  PL.info = j; S.coach.used = j.quota; COACH_MAX = j.quotaMax; if (typeof HC !== 'undefined') HC.plan = j.sub.plan; save(); return j;
+  PL.info = j; quSet(j); if (typeof HC !== 'undefined') HC.plan = j.sub.plan; save(); return j;
 }
 
 /* ===== 아래에서 올라오는 창(스프링 — transform·opacity 만, 뒤 대화 화면은 크기·위치·스크롤 그대로) ===== */
@@ -50,11 +51,11 @@ const plSpin = t => `<div class="pl-wait"><i class="pl-spin" aria-hidden="true">
 
 /* ===== (c) 요금제 고르기 ===== */
 function plCard(k, cur, pick) {
-  const P = HX.plans.plans[k], free = k === 'free', rec = HX.plans.recommend === k, x = Math.round(P.day / HX.plans.plans.free.day);
+  const P = HX.plans.plans[k], free = k === 'free', rec = HX.plans.recommend === k;
   const isCur = cur.plan === k, next = cur.nextPlan === k;
   const badge = isCur ? `<span class="pl-badge now">${esc(PU('current'))}</span>` : next ? `<span class="pl-badge now">${esc(PU('currentNext', { date: plDate(cur.periodEnd), name: P.name }))}</span>` : rec ? `<span class="pl-badge rec">${esc(PU('recommend'))}</span>` : '';
   return `<button class="pl-card${pick === k ? ' on' : ''}${rec ? ' pl-reco' : ''}${free ? ' free' : ''}" data-act="plPick" data-v="${k}" ${free || isCur ? 'aria-disabled="true"' : ''} role="radio" aria-checked="${pick === k}">
-    <span class="pl-l"><span class="pl-nm">${esc(P.name)}${badge}</span><span class="pl-day">${esc(PU('perDay', { n: P.day }))}${free ? '' : ` · <em>${esc(PU('times', { x }))}</em>`}</span></span>
+    <span class="pl-l"><span class="pl-nm">${esc(P.name)}${badge}</span><span class="pl-day">${free ? esc(PU('baseUse')) : `<em>${esc(PU('times', { x: plX(k) }))}</em>`}</span></span>
     <span class="pl-r"><b class="pl-pr">${free ? esc(PU('freePrice')) : `${plWon(P.price)}<small>원/월</small>`}</b>${free ? '' : `<small class="pl-dw">${esc(PU('perDayWon', { won: plWon(Math.round(P.price / 30)) }))}</small>`}</span>
     <i class="pl-dot" aria-hidden="true"></i></button>`;
 }
@@ -67,14 +68,14 @@ function plCta(cur) {
   if (!up) return { label: PU('change', { name: P.name }), dis: false, note: PU('downgradeNote', { date: plDate(cur.periodEnd), name: P.name }) };
   const now = Date.now(), st = Date.parse(cur.periodStart), en = Date.parse(cur.periodEnd), days = Math.max(1, Math.ceil((en - now) / 864e5));
   const won = cur.source === 'toss' ? Math.max(100, Math.ceil(((P.price - HX.plans.plans[cur.plan].price) * Math.max(0, en - now) / Math.max(1, en - st)) / 10) * 10) : null;
-  return { label: PU('change', { name: P.name }), dis: false, note: won != null ? PU('upgradeNote', { name: P.name, n: P.day, days, won: plWon(won) }) : '' };
+  return { label: PU('change', { name: P.name }), dis: false, note: won != null ? PU('upgradeNote', { name: P.name, x: plX(k), days, won: plWon(won) }) : '' };
 }
 function plOtherSrc(cur) { return cur.plan !== 'free' && ((PAY_CHANNEL === 'web' && cur.source !== 'toss') || (PAY_CHANNEL === 'app' && cur.source === 'toss')); }
 function plPlansHTML() {
   const cur = PL.info.sub, U = HX.plans.ui, other = plOtherSrc(cur), cta = plCta(cur);
   const foot = PAY_CHANNEL === 'app'
     ? `<p class="pl-fine">${esc(PU('storeNote', { store: plStoreName() }))} · ${esc(PU('auto'))}</p><div class="pl-links"><button data-act="plRestore">${esc(PU('restore'))}</button><button data-act="plDoc" data-v="terms">${esc(PU('terms'))}</button><button data-act="plDoc" data-v="privacy">${esc(PU('privacy'))}</button></div>`
-    : `<p class="pl-fine">${esc(PU('auto'))} · ${esc(PU('payBy_toss'))}</p><div class="pl-links"><button data-act="plDoc" data-v="terms">${esc(PU('terms'))}</button><button data-act="plDoc" data-v="privacy">${esc(PU('privacy'))}</button></div>`;
+    : `<p class="pl-fine">${esc(PU('auto'))} · <span>${esc(PU('payBy_toss'))}</span></p><div class="pl-links"><button data-act="plDoc" data-v="terms">${esc(PU('terms'))}</button><button data-act="plDoc" data-v="privacy">${esc(PU('privacy'))}</button></div>`;
   return `<div class="pl-head"><h2 class="pl-h">${esc(U.title)}</h2><p class="pl-sub">${esc(U.sub)}</p><button class="pl-x" data-act="plClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="pl-body"><div class="pl-cards" role="radiogroup">${HX.plans.order.map(k => plCard(k, cur, PL.pick)).join('')}</div>
     <ul class="pl-rules">${U.rules.map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(PAY_CHANNEL === 'app' ? U.refund_store : U.refund_toss)}</li></ul>${cur.plan === 'free' ? `<p class="pl-free">${esc(PU('freeNote'))}</p>` : ''}</div>
@@ -143,7 +144,7 @@ async function plGo() {
     if (cur.plan !== 'free' && cur.source === 'toss' && PAY_CHANNEL === 'web') {   // 이미 토스 구독 중: 바꾸기(올림은 남은 기간 몫 결제, 내림은 다음 결제일부터)
       const j = await (await capi('/v1/plan/change', { method: 'POST', json: { plan: k } })).json();
       if (!j.ok) return plFail(j);
-      PL.info.sub = j.sub; S.coach.used = j.quota; COACH_MAX = j.quotaMax; save();
+      PL.info.sub = j.sub; quSet(j); save();
       if (j.sub.plan === k) return plDone(j); toast(PU('downgradeNote', { date: plDate(j.sub.periodEnd), name: plName(k) })); return plMine();
     }
     await PAY[PAY_CHANNEL].start(k);
@@ -154,11 +155,11 @@ async function plGo() {
 /* ===== (e) 결제 끝 → 대화로 돌아와 바로 이어서 ===== */
 function plDone(j) {
   PL.info = { ...(PL.info || {}), sub: j.sub, quota: j.quota, quotaMax: j.quotaMax };
-  S.coach.used = j.quota; COACH_MAX = j.quotaMax; S.coach.fullDay = null; HC.plan = j.sub.plan; save();
+  quSet(j); S.coach.fullDay = null; HC.plan = j.sub.plan; save();
   const name = plName(j.sub.plan);
-  plSheet(`<div class="pl-done"><i class="pl-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg></i><h2 class="pl-h">${esc(PU('done_title', { name }))}</h2><p class="pl-sub">${esc(PU('done_body', { n: j.quotaMax }))}</p>
+  plSheet(`<div class="pl-done"><i class="pl-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg></i><h2 class="pl-h">${esc(PU('done_title', { name }))}</h2><p class="pl-sub">${esc(PU('done_body', { x: plX(j.sub.plan) }))}</p>
     <button class="pl-go" id="plBack" data-act="plBack">${esc(PU('done_btn'))}</button></div>`);
-  PL.sayAfter = [TU('planStarted', { name, n: j.quotaMax })];   // 창이 닫힌 뒤에 말풍선(창 뒤 대화가 움직이지 않게)
+  PL.sayAfter = [TU('planStarted', { name, x: plX(j.sub.plan) })];   // 창이 닫힌 뒤에 말풍선(창 뒤 대화가 움직이지 않게)
 }
 function plSay(lines, btn) {   // 코치 말풍선(이 기기에만 — 서버 대화 기록엔 안 남김)
   const m = { who: 'bot', localOnly: true, kind: 'plan', lines, at: new Date().toISOString(), ...(btn ? { planBtn: true } : {}) };
@@ -172,15 +173,15 @@ function plFull() {
   if (S.coach.fullDay === day) { toast(PU('fullAgain')); return false; }
   S.coach.fullDay = day; save();
   if (!PL.loading) PL.loading = plLoad().catch(() => null).finally(() => { PL.loading = null; });   // «요금제 보기»를 누르기 전에 미리 불러 둠
-  const top = PL.info && PL.info.sub && PL.info.sub.plan === 'pro' || COACH_MAX >= HX.plans.plans.pro.day;
-  plSay([TU('planFull', { max: COACH_MAX }), ...(top ? [] : [TU('planFullMore')]), TU('planFullSafe')], !top);
+  const top = PL.info && PL.info.sub && PL.info.sub.plan === 'pro' || S.coach.max >= HX.plans.plans.pro.day;
+  plSay([TU('planFull'), ...(top ? [] : [TU('planFullMore')]), TU('planFullSafe')], !top);
   return true;
 }
 /* 서버가 알린 요금제 변화(결제 실패·환불·기간 끝) — 1번만 */
 function plNotice(n) {
   if (!n || !HX) return;
-  const free = HX.plans.plans.free.day, name = n.plan ? plName(n.plan) : '';
-  const line = n.kind === 'pay_failed' ? TU('planFailed', { free }) : n.kind === 'refunded' ? TU('planRefunded', { free }) : TU('planExpired', { name, free });
+  const name = n.plan ? plName(n.plan) : '';
+  const line = n.kind === 'pay_failed' ? TU('planFailed') : n.kind === 'refunded' ? TU('planRefunded') : TU('planExpired', { name });
   plSay([line], true); capi('/v1/plan/seen', { method: 'POST', json: {} }).catch(() => {});
   PL.info = null;
 }
@@ -208,13 +209,13 @@ function plMineHTML() {
   const rows = free ? '' : `<div class="pl-kv"><span>${esc(U.my_next)}</span><b>${cur.status === 'cancel_pending' ? '결제 안 됨(해지 예약)' : esc(plDate(cur.periodEnd))}${cur.nextPlan ? ` · ${esc(plName(cur.nextPlan))}(으)로` : ''}</b></div>
     <div class="pl-kv"><span>${esc(U.my_payBy)}</span><b>${esc(plWhere(cur.source))}${cur.card && cur.source === 'toss' ? `<small class="pl-card2">${esc(cur.card)}</small>` : ''}</b></div>`;
   const storeHow = !free && cur.source !== 'toss' ? `<p class="pl-fine">${esc(PU('my_storeCancel_' + cur.source))}</p>` : '';
-  const acts = free ? `<button class="pl-go" data-act="plOpen">${esc(U.fullBtn)}</button>`
-    : `${!other ? `<button class="pl-go ghost" data-act="plOpen">${esc(U.my_change)}</button>` : ''}${cur.canCancel ? `<button class="pl-link red" data-act="plCancelAsk">${esc(U.my_cancel)}</button>` : ''}${cur.canResume ? `<button class="pl-go" data-act="plResume">${esc(U.my_resume)}</button>` : ''}`;
+  const up = !other && !cur.canResume && HX.plans.order.indexOf(cur.plan) < HX.plans.order.length - 1;   // 더 올릴 요금제가 있을 때만(해지 예약 중엔 해지 취소가 먼저 — 서버도 그 전엔 못 바꿈)
+  const acts = (up ? `<button class="pl-go" id="plUp" data-act="plOpen">${esc(U.my_upgrade)}</button>` : '') + (free ? '' : `${!other ? `<button class="pl-go ghost" data-act="plOpen">${esc(U.my_change)}</button>` : ''}${cur.canCancel ? `<button class="pl-link red" data-act="plCancelAsk">${esc(U.my_cancel)}</button>` : ''}${cur.canResume ? `<button class="pl-go" data-act="plResume">${esc(U.my_resume)}</button>` : ''}`);
   const kind = k => PU('kind_' + k) || k;
   const hist = (cur.pays || []).length ? `<ul class="pl-hist">${cur.pays.map(p => `<li><span><b>${esc(kind(p.kind))}</b><small>${esc(plDate(p.at))} · ${esc(plName(p.plan))}</small></span><em class="${p.amount < 0 ? 'neg' : p.status === 'FAILED' ? 'fail' : ''}">${p.amount == null ? '스토어 계산' : `${p.amount < 0 ? '−' : ''}${plWon(Math.abs(p.amount))}원`}</em></li>`).join('')}</ul>` : `<p class="pl-fine">${esc(U.my_noHistory)}</p>`;
   const demo = CCS.demo ? `<div class="pl-demo">${cur.source === 'toss' && !free ? `<button class="btn sm ghost demochip" data-act="plSim" data-v="due">🧪 다음 결제일 당기기</button><button class="btn sm ghost demochip" data-act="plSim" data-v="duefail">🧪 다음 결제 실패</button><button class="btn sm ghost demochip" data-act="plSim" data-v="refund">🧪 환불</button>` : ''}${cur.source && cur.source !== 'toss' && !free ? ['renew', 'cancel', 'resume', 'fail', 'refund'].map(w => `<button class="btn sm ghost demochip" data-act="plSim" data-v="st_${w}">🧪 스토어 ${({ renew: '갱신', cancel: '해지', resume: '해지 취소', fail: '결제 실패', refund: '환불' })[w]}</button>`).join('') : ''}</div>` : '';   /* harness-ok: 🧪 시연 버튼 이름(코치 말 아님) */
   return `<div class="pl-head"><h2 class="pl-h">${esc(U.my_title)}</h2><button class="pl-x" data-act="plClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <div class="pl-body"><div class="pl-mine"><span class="pl-nm">${esc(P.name)}</span><b class="pl-big">${esc(PU('perDay', { n: P.day }))}</b><small>${free ? esc(PU('freeNote')) : `월 ${plWon(P.price)}원`}</small>${status ? `<p class="pl-st">${esc(status)}</p>` : ''}</div>
+    <div class="pl-body"><div class="pl-mine"><span class="pl-nm">${esc(P.name)}${free ? '' : `<small>월 ${plWon(P.price)}원</small>`}</span><b class="pl-big" id="plUsed">${esc(quLabel())}</b><div class="pl-bar" role="progressbar" aria-label="오늘 사용량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${quPct() || 0}"><i class="${quFull() ? 'out' : ''}" style="width:${quPct() || 0}%"></i></div><small>${esc(PU('refill'))}</small>${status ? `<p class="pl-st">${esc(status)}</p>` : ''}</div>
     ${rows}${other ? `<p class="pl-other">${esc(PU('otherSource', { where: plWhere(cur.source) }))}</p>` : ''}${storeHow}<div class="pl-acts">${acts}</div>
     <h3 class="pl-h3">${esc(U.my_history)}</h3>${hist}${demo}</div>`;
 }
@@ -226,12 +227,12 @@ async function plMine() {
 }
 function plCancelAsk() {
   const cur = PL.info.sub, P = HX.plans.plans[cur.plan];
-  plSheet(`<div class="pl-ask"><h2 class="pl-h">${esc(PU('cancel_title'))}</h2><p class="pl-sub">${esc(PU('cancel_body', { date: plDate(cur.periodEnd), name: P.name, n: P.day }))}</p>
+  plSheet(`<div class="pl-ask"><h2 class="pl-h">${esc(PU('cancel_title'))}</h2><p class="pl-sub">${esc(PU('cancel_body', { date: plDate(cur.periodEnd), name: P.name, x: plX(cur.plan) }))}</p>
     <button class="pl-go" data-act="plMine">${esc(PU('cancel_keep'))}</button><button class="pl-go ghost red" id="plCancelOk" data-act="plCancelOk">${esc(PU('cancel_ok'))}</button></div>`);
 }
 async function plPost(path, json = {}) {
   const j = await (await capi(path, { method: 'POST', json })).json();
-  if (j.ok && j.sub) { PL.info.sub = j.sub; HC.plan = j.sub.plan; if (j.quotaMax != null) { S.coach.used = j.quota; COACH_MAX = j.quotaMax; save(); } }
+  if (j.ok && j.sub) { PL.info.sub = j.sub; HC.plan = j.sub.plan; quSet(j); save(); }
   return j;
 }
 async function plSim(v) {

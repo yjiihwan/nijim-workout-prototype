@@ -8,8 +8,19 @@ const COACH_API = (() => {
 })();
 const TOK_KEY = 'nj_coach_tok_' + (COACH_API.includes('localhost') ? 'local' : 'stg');
 let HX = null, HX_ERR = null, HX_WAIT = null;
-var COACH_MAX = 5;   // 하루 무료 질문 수 — 하네스 limits.day_questions, 로그인 뒤엔 서버가 준 내 한도(quotaMax)
-var COACH_PHOTO_COST = 3;   // 사진 1장 = 질문 3번(하네스 limits.photo_counts_as)
+/* ===== 사용량(%) — 화면의 숫자·막대·막기는 모두 여기서만. 서버 lib/usage.js usePct 와 같은 식(test/usage.test.mjs 가 대조) =====
+   쓴 양 ÷ 그 사람의 오늘 한도. 소수 버림 · 조금이라도 썼으면 최소 1 · 다 쓰기 전엔 최대 99 · 다 쓰거나 넘으면 100 */
+function usePct(used, max) { return used >= max ? 100 : used > 0 ? Math.min(99, Math.max(1, Math.floor(used * 100 / max))) : 0; }
+const quDay = () => typeof kstDay === 'function' ? kstDay() : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+/* 서버가 준 {quota, quotaMax} 를 받는 곳은 여기 하나. 받은 날(한국)도 같이 적어 두어 0시가 지난 옛 값은 안 씀 */
+function quSet(j) { if (!j || j.quota == null || j.quotaMax == null) return; Object.assign(S.coach, { used: j.quota, max: j.quotaMax, qDay: quDay() }); }
+const quOn = () => !!S.coach && S.coach.max != null && S.coach.qDay === quDay();   // 오늘 서버에서 받은 값이 있음(없으면 무료 기준으로 짐작하지 않고 % 를 비워 둠)
+const quPct = () => quOn() ? usePct(S.coach.used, S.coach.max) : null;
+const quFull = () => quPct() === 100;
+const quNoPhoto = () => quOn() && S.coach.max - S.coach.used < COACH_PHOTO_COST;   // 남은 사용량이 사진 1장 몫보다 적음
+const quLabel = (k = 'used') => { const p = quPct(); return p == null || !HX ? '' : fillT(HX.plans.ui[k], { p }); };
+const quPill = (cls = 'cc-quota', on = 'out', off = '') => { const t = quLabel(), k = quFull() ? on : off; return `<span class="${cls}${k ? ' ' + k : ''}" id="coachLeft"${t ? '' : ' style="visibility:hidden"'}>${esc(t || ' ')}</span>`; };
+var COACH_PHOTO_COST = 3;   // 사진 1장 = 글 질문 3번 몫(하네스 limits.photo_counts_as)
 
 /* ===== 하네스 문장 꺼내기 ===== */
 function fillT(s, v) { return String(s).replace(/\{(\w+)(?:\|([^|}]+)\|([^}]+))?\}/g, (m, k, a, b) => { const x = v[k]; if (x == null) return ''; return a ? (a === '으로' ? `${x}${gjo(String(x), a, b)}` : jo(String(x), a, b)) : String(x); }); }
@@ -47,7 +58,7 @@ const CC_WAIT_MS = 60000;   // 답 기다리는 안전 상한 하나(짧은 시�
 function coachLoad() {
   if (HX) return Promise.resolve(HX);
   if (HX_WAIT) return HX_WAIT;
-  HX_WAIT = capi('/v1/harness/public').then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.why); HX = j; HX_ERR = null; COACH_MAX = j.limits.day_questions; COACH_PHOTO_COST = j.limits.photo_counts_as || 3; return HX; })
+  HX_WAIT = capi('/v1/harness/public').then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.why); HX = j; HX_ERR = null; COACH_PHOTO_COST = j.limits.photo_counts_as || 3; return HX; })
     .catch(e => { HX_ERR = String(e && e.message || e); HX_WAIT = null; throw e; });
   return HX_WAIT;
 }
@@ -261,7 +272,7 @@ function ask(q, kind) {
   const c = S.coach; q = String(q || '').trim().slice(0, 80); if (!q) return;
   const cl = kind ? { kind, where: whereOf(kind) } : classifyH(q); kind = cl.kind;
   const fixed = !!MEDF()[kind];
-  if (!fixed && c.used >= COACH_MAX) return toast(`오늘 질문 ${COACH_MAX}번을 다 썼어요`);
+  if (!fixed && quFull()) return toast(TU('fullToast'));
   c.msgs.push({ who: 'me', text: q });
   if (fixed) c.msgs.push({ who: 'bot', lines: MEDF()[kind], fixed: true, kind });
   else { c.used++; const a = cl.where === 'local' ? localAnswer(q, kind) : { lines: T('unknown') }; c.msgs.push({ who: 'bot', lines: a.lines, hint: a.hint || null, kind }); }

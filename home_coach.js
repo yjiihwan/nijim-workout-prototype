@@ -78,17 +78,18 @@ async function hcShrink(file) {
 function hcPhotoSheet() {
   sheet(`<div class="h2">사진 보내기</div><div class="hc-pv"><img src="${HC.photoUrl}" alt="고른 사진"></div>
     <div class="hc-field"><input id="hcPhotoQ" maxlength="80" autocomplete="off" placeholder="이 기구 어떻게 써? (안 써도 돼요)"></div>
-    <div class="hc-cost" id="hcPhotoCost"><b>${esc(TU('photoCost', { n: COACH_PHOTO_COST }))}</b><small>${esc(TU('photoLeft', { left: ccLeft(), after: Math.max(0, ccLeft() - COACH_PHOTO_COST) }))}</small></div>
+    <div class="hc-cost" id="hcPhotoCost"><b>${esc(TU('photoMore'))}</b>${quOn() ? `<small>${esc(TU('photoPct', { a: quPct(), b: usePct(S.coach.used + COACH_PHOTO_COST, S.coach.max) }))}</small>` : ''}</div>
     <div class="muted hc-note">사진은 대화 기록에 남고 나만 볼 수 있어요</div>
     <div class="grid2" style="margin-top:12px"><button class="btn ghost" data-act="hcPhotoCancel">다른 사진</button><button class="btn" data-act="hcPhotoSend" id="hcPhotoSend">보내기</button></div>`);
 }
+const hcNoPhoto = () => toast(TU(quFull() ? 'fullToast' : 'photoNoLeft'));   // 다 썼으면 «글로는 물을 수 있어요»가 틀린 말이 됨
 async function hcPhotoSend() {
   const b = HC.photoBlob, q = ($('hcPhotoQ') || {}).value || ''; if (!b) return;
-  if (ccLeft() < COACH_PHOTO_COST) { shClose(); return toast(TU('photoNoLeft')); }
+  if (quNoPhoto()) { shClose(); return hcNoPhoto(); }
   const btn = $('hcPhotoSend'); if (btn) { btn.disabled = true; btn.textContent = '올리는 중…'; }
   try {
     const r = await capi('/v1/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: b }), j = await r.json();
-    if (j.why === 'quota_photo') { S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); shClose(); render(); return toast(TU('photoNoLeft')); }
+    if (j.why === 'quota_photo') { quSet(j); save(); shClose(); render(); return hcNoPhoto(); }
     if (!j.ok) throw new Error(j.why);
     CC_PHOTO[j.id] = HC.photoUrl; if (HC.photoAr) CC_PAR[j.id] = HC.photoAr; HC.photoBlob = null; HC.photoUrl = ''; shClose();
     ccFlow(q, null, { photoId: j.id });
@@ -115,17 +116,24 @@ function hcPull() {
   return capi('/v1/chat').then(r => r.json()).then(j => {
     if (!j.ok || gen !== HC.gen) return; if (CCS.busy) return hcNext(new Date().toISOString());   // 답을 기다리는 중이면 잠시 뒤 다시
     const have = new Set(S.coach.msgs.map(m => m.id).filter(Boolean)), since = HC.seenAt || '', add = (j.msgs || []).filter(m => m.id && !have.has(m.id) && String(m.at) > since);   // 지난번에 받은 뒤로 새로 생긴 것만 뒤에 붙임
-    hcSeen(j.msgs); if (add.length) { S.coach.msgs.push(...add); S.coach.msgs = S.coach.msgs.slice(-200); } S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; HC.plan = j.plan || 'free'; save(); hcNext(j.repeatNext); if (typeof ccQuota === 'function') ccQuota();
+    hcSeen(j.msgs); if (add.length) { S.coach.msgs.push(...add); S.coach.msgs = S.coach.msgs.slice(-200); } quSet(j); HC.plan = j.plan || 'free'; save(); hcNext(j.repeatNext); if (typeof ccQuota === 'function') ccQuota();
+    if (!add.length && !quFull() && !($('coachQ') || {}).value && document.querySelector('#coachFull,#ccChips button[disabled]')) render();   // 다 쓴 화면에서 다시 채워졌으면 막아 둔 칩을 풂
     if (!add.length || !$('ccChat')) return;
     add.forEach(m => { const x = S.coach.msgs.findIndex(y => y.id === m.id), el = x < 0 ? null : ccAppend(ccBubble(S.coach.msgs[x], x)); if (el) { el.classList.add('cc-in'); hcHydrate(el); } }); ccToEnd(true);
   }).catch(() => {}).finally(() => { HC.pulling = false; });
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (HC.pullAt || 0) > 15000) hcPull(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; hcDayTurn(); if (Date.now() - (HC.pullAt || 0) > 15000) hcPull(); });
+/* 한국 0시: 어제 % 를 지우고 서버에서 새 값을 받음. 화면을 켜 둔 채 넘어가도, 재웠다가 다시 열어도 */
+function hcDayTurn() {
+  if (!S.coach || S.coach.max == null || quOn()) return; ccQuota(); hcPull(); setTimeout(hcPull, 60000);   // 1분 뒤 한 번 더: 휴대폰 시계가 서버보다 조금 빨라 어제 값을 받은 경우
+  if ($('plUsed') && typeof plMine === 'function') plMine();
+}
+(function hcMidnight() { setTimeout(() => { hcDayTurn(); hcMidnight(); }, 864e5 - (Date.now() + 9 * 3600e3) % 864e5 + 1500); })();
 function hcSyncOnce(force) {
   if ((HC.synced && !force) || !HX) return; HC.synced = true; const gen = HC.gen = (HC.gen || 0) + 1;
   capi('/v1/chat').then(r => r.json()).then(j => {
     if (!j.ok || gen !== HC.gen) return; if (CCS.busy) return;
-    hcMerge(j.msgs || []); hcSeen(j.msgs); S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; HC.settings = j.settings; HC.plan = j.plan || 'free'; save(); hcNext(j.repeatNext);
+    hcMerge(j.msgs || []); hcSeen(j.msgs); quSet(j); HC.settings = j.settings; HC.plan = j.plan || 'free'; save(); hcNext(j.repeatNext);
     if (typeof coachSyncRecords === 'function') coachSyncRecords();
     if ($('cc')) render();
     if (j.planNotice && typeof plNotice === 'function') plNotice(j.planNotice);   // 결제 실패·환불·기간 끝 → 코치 말풍선 1번
@@ -172,7 +180,7 @@ function hcHelloTrim() {
   ch._spFrom = { o: 1, s: 1, y: dy }; hcSpring(ch, { o: 1, s: 1, y: 0 }, { done: () => { ch.style.transform = ch.style.opacity = ''; ccCover(); } });
 }
 function hcNewGuest() { HC.gen = (HC.gen || 0) + 1; ['local', 'stg'].forEach(k => localStorage.removeItem('nj_coach_tok_' + k)); Object.keys(CC_PHOTO).forEach(k => delete CC_PHOTO[k]); HC.synced = false; REC_SENT = ''; }
-function hcSimQuota(n) { capi('/v1/sim-quota', { method: 'POST', json: { used: n } }).then(r => r.json()).then(j => { if (j.ok) { S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); render(); } }).catch(() => {}); }
+function hcSimQuota(n) { capi('/v1/sim-quota', { method: 'POST', json: { used: n } }).then(r => r.json()).then(j => { if (j.ok) { quSet(j); save(); render(); } }).catch(() => {}); }
 
 /* ===== 움직임: 스프링(apple-design — 감쇠 1.0·반응 0.3초, 도중에 다시 불러도 지금 값·속도에서 이어감). transform·opacity 만 바꿈 ===== */
 function hcSpring(el, to, { response = 0.3, done } = {}) {
@@ -289,7 +297,7 @@ function hcMoreSheet() {
   sheet(`<div class="h2">코치 메뉴</div><div class="hc-menu2">
     <div class="hc-set"><b>먼저 말 걸기</b><div class="hc-seg">${Object.entries(FREQ_L).map(([k, l]) => `<button class="${fq === k ? 'on' : ''}" data-act="hcFreq" data-v="${k}">${l}</button>`).join('')}</div>${fn ? `<small id="hcFreqNote">${esc(fn)}</small>` : ''}</div>
     <div class="hc-set"><b>말투</b><div class="hc-seg">${Object.entries(HX.ui.tone).map(([k, l]) => `<button class="${(s.tone || 'soft') === k ? 'on' : ''}" data-act="hcTone" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
-    ${HX.plans ? `<button data-act="hcPlan" id="hcMenuPlan"><b>${esc(HX.plans.ui.my_title)}</b><small>${esc(HX.plans.plans[HC.plan || 'free'].name)} · ${esc(fillT(HX.plans.ui.perDay, { n: COACH_MAX }))}</small><span>›</span></button>` : ''}
+    ${HX.plans ? `<button data-act="hcPlan" id="hcMenuPlan"><b>${esc(HX.plans.ui.my_title)}</b><small>${esc(HX.plans.plans[HC.plan || 'free'].name)} ${quLabel() ? ' · ' + esc(quLabel()) : ''}</small><span>›</span></button>` : ''}
     <button data-act="hcReport" id="hcMenuReport"><b>코치 신고하기</b><small>이상한 답 알려 주기</small><span>›</span></button>
   </div><button class="btn ghost" data-act="shClose" style="margin-top:10px">닫기</button>`);
 }
@@ -340,7 +348,7 @@ document.addEventListener('click', e => {
   const H = {
     ccBell: () => toast('실제 앱 알림 화면으로 가요(시험판)'),
     ccMore: () => hcMoreSheet(),
-    ccPhoto: () => { if (CCS.busy) return; if (ccLeft() < COACH_PHOTO_COST) return toast(TU('photoNoLeft')); const f = $('ccFile'); if (f) f.click(); },   // 사진 1장 = 질문 3번 — 남은 게 모자라면 고르기 전에 알림(글 질문은 그대로)
+    ccPhoto: () => { if (CCS.busy) return; if (quNoPhoto()) return hcNoPhoto(); const f = $('ccFile'); if (f) f.click(); },   // 사진 1장 = 질문 3번 — 남은 게 모자라면 고르기 전에 알림(글 질문은 그대로)
     hcPhotoCancel: () => { shClose(); const f = $('ccFile'); if (f) f.click(); },
     hcPhotoSend: () => hcPhotoSend(),
     hcMore: () => toast(`실제 앱의 ${v} 센터 화면으로 가요(시험판)`),
@@ -362,7 +370,7 @@ document.addEventListener('click', e => {
     hcLoc: () => { CC_LOC = CC_LOC ? null : DEMO_LOC; render(); },
     hcHelloRetry: () => { if (HC.hello !== 'fail') return; HC.hello = 'wait'; HC.helloOn = false; hcHelloSlot(); hcHello(HC.gen); },   // 누를 때만 1번
     hcNextDay: () => { HC.simDay++; window.CC_SIM_NOW = new Date(Date.now() + HC.simDay * 864e5).toISOString(); S.coach.helloDay = null; HC.synced = false; save(); render(); },
-    hcLeave: () => capi('/v1/account', { method: 'DELETE' }).then(() => { hcNewGuest(); S.coach.msgs = []; S.coach.used = 0; S.coach.helloDay = null; save(); toast('코치 자료를 모두 지웠어요(시연 탈퇴)'); render(); }),
+    hcLeave: () => capi('/v1/account', { method: 'DELETE' }).then(() => { hcNewGuest(); S.coach.msgs = []; S.coach.used = 0; S.coach.qDay = null; S.coach.helloDay = null; save(); toast('코치 자료를 모두 지웠어요(시연 탈퇴)'); render(); }),
   };
   if (!H[a]) return;
   e.stopImmediatePropagation(); e.preventDefault(); H[a]();

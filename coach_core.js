@@ -29,7 +29,7 @@ async function coachTok(force) {
   if (t) return t;
   const r = await fetch(COACH_API + '/v1/guest', { method: 'POST' }); const j = await r.json();
   if (!j.ok) throw new Error(j.why || 'guest');
-  localStorage.setItem(TOK_KEY, j.token); return j.token;
+  localStorage.setItem(TOK_KEY, j.token); if (typeof aiLoggedIn === 'function') aiLoggedIn(); return j.token;
 }
 async function capi(path, opt = {}) {
   // opt.wait: 답 기다리는 안전 상한(ms). 넘으면 요청을 끊고 «timeout» 오류 — 자동으로 다시 부르지 않음(손님이 «다시 물어보기»를 눌러야 1번)
@@ -42,6 +42,7 @@ async function capi(path, opt = {}) {
   } catch (e) { if (ctl && ctl.signal.aborted) { const t = new Error('timeout'); t.timeout = true; throw t; } throw e; }
   finally { clearTimeout(kill); }
 }
+if (typeof aiLoggedIn === 'function') aiLoggedIn();   // 첫 화면은 이 파일보다 먼저 그려져 토큰을 모름 → 이미 로그인한 사람은 여기서 오늘의 한마디를 받음
 const CC_WAIT_MS = 60000;   // 답 기다리는 안전 상한 하나(짧은 시간 제한 없음 — 그동안은 «답 준비 중» 표시)
 function coachLoad() {
   if (HX) return Promise.resolve(HX);

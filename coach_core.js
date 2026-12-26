@@ -13,7 +13,7 @@ let HX = null, HX_ERR = null, HX_WAIT = null;
 function usePct(used, max) { return used >= max ? 100 : used > 0 ? Math.min(99, Math.max(1, Math.floor(used * 100 / max))) : 0; }
 const quDay = () => typeof kstDay === 'function' ? kstDay() : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 /* 서버가 준 {quota, quotaMax} 를 받는 곳은 여기 하나. 받은 날(한국)도 같이 적어 두어 0시가 지난 옛 값은 안 씀 */
-function quSet(j) { if (!j || j.quota == null || j.quotaMax == null) return; Object.assign(S.coach, { used: j.quota, max: j.quotaMax, qDay: quDay() }); }
+function quSet(j) { if (!j || j.quota == null || j.quotaMax == null) return; Object.assign(S.coach, { used: j.quota, max: j.quotaMax, qDay: quDay() }); if (typeof ccQuota === 'function') ccQuota(); }
 const quOn = () => !!S.coach && S.coach.max != null && S.coach.qDay === quDay();   // 오늘 서버에서 받은 값이 있음(없으면 무료 기준으로 짐작하지 않고 % 를 비워 둠)
 const quPct = () => quOn() ? usePct(S.coach.used, S.coach.max) : null;
 const quFull = () => quPct() === 100;

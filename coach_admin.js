@@ -11,6 +11,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const okImg = p => typeof p === 'string' && /^assets\/[\w/.-]+\.(png|jpe?g|webp)$/.test(p);
 const A = { tok: sessionStorage.getItem('nj_coach_admin_tok') || '', tab: (location.hash.slice(1) || 'mood'), hx: null, alerts: null, reports: null, err: '', q: '', grp: '', sec: 'rules', members: null, mq: '', open: null, view: null, log: null, wipe: null, ferr: '' };
 const when = (iso, sec) => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', ...(sec ? { second: '2-digit' } : {}) }); };
+const FREQ_KO = { often: '자주', sometimes: '가끔', ask: '내가 물을 때만' };
 function toast(t) { const el = $('caToast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2200); }
 
 async function api(path, opt = {}) {
@@ -90,7 +91,7 @@ function viewHTML() {
   return `<div class="ca-card" id="caView"><div class="ca-row"><b>${esc(v.who)}</b><small>열람 기록 ${esc(v.logSeq)}번으로 남김 · ${esc(R[v.reason] || '')}</small><button class="ca-btn ghost sm" data-act="vClose">닫기</button></div>
     <div class="ca-q"><small>대화 ${v.msgs.length}개</small></div><div class="ca-ex tall" id="caMsgs">${msgs || '<p class="muted">대화가 없어요</p>'}</div>
     <div class="ca-q"><small>코치가 기억하는 것</small>${v.memo.items.length ? `<div class="ca-why">${v.memo.items.map(i => `<span>${esc(i.text)}</span>`).join('')}</div>` : '<p class="muted">없음</p>'}</div>
-    <div class="ca-q"><small>먼저 말 걸기 판단(${esc({ often: '자주', sometimes: '가끔', ask: '내가 물을 때만' }[v.memo.freq] || v.memo.freq)}): 다음 간격과 이유</small>${v.judges.length ? `<div class="ca-ex" id="caJudges">${v.judges.slice(0, 10).map(j => `<p><i>${esc(when(j.at))} · ${esc(j.stance)} · ${esc(j.gapHours)}시간${j.fail ? ' · 판단 실패' : ''}</i>${esc(j.why)}</p>`).join('')}</div>` : '<p class="muted">아직 판단 기록 없음</p>'}</div>
+    <div class="ca-q"><small>먼저 말 걸기 판단(${esc(FREQ_KO[v.memo.freq] || v.memo.freq)}): 다음 간격과 이유</small>${v.judges.length ? `<div class="ca-ex" id="caJudges">${v.judges.slice(0, 10).map(j => `<p><i>${esc(when(j.at))} · ${esc(j.stance)} · ${esc(j.gapHours)}시간${j.fail ? ' · 판단 실패' : ''}</i>${esc(j.why)}</p>`).join('')}</div>` : '<p class="muted">아직 판단 기록 없음</p>'}</div>
     <div class="ca-q"><small>하루 질문 한도</small><div class="ca-acts"><span class="ca-quota" id="caQuota">오늘 ${esc(v.quota.used)}번 씀 · 한도 ${esc(v.quota.max)}번${v.quota.custom ? '(따로 정함)' : '(기본)'}</span>
       <span class="ca-step"><button data-act="qStep" data-v="-1" aria-label="한도 1 줄이기">−</button><b id="caQv">${esc(A.qv != null ? A.qv : v.quota.max)}</b><button data-act="qStep" data-v="1" aria-label="한도 1 늘리기">+</button></span>
       <button class="ca-btn sub sm" data-act="qSave" id="caQSave">한도 저장</button>${v.quota.custom ? '<button class="ca-btn ghost sm" data-act="qReset">기본으로</button>' : ''}</div></div>
@@ -135,14 +136,14 @@ function harnessHTML() {
       + `<section class="ca-blk"><h3>말투 2단계</h3><ul>${Object.values(f.tone.modes).map(m => `<li><b>${esc(m.label)}</b><br>${esc((m.ban ? '안 쓰는 말: ' + m.ban.join(', ') : '') + (m.allow ? '되는 것: ' + m.allow.join(', ') : ''))}</li>`).join('')}<li><b>바닥 금지(스파르타에서도)</b><br>${esc(f.tone.floor.join(' · '))}</li></ul></section>`
       + `<section class="ca-blk"><h3>AI 지시문 (${Object.keys(H.prompts).length}개)</h3>${Object.entries(H.prompts).map(([k, v]) => `<details><summary>${esc(k)}</summary><pre>${esc(v)}</pre></details>`).join('')}</section>`,
     answers: () => {
-      const list = kb.filter(([k, v]) => (!A.grp || v.group === A.grp) && hit(k, v.name, v.answer, (v.examples || []).join(' '), (v.variants || []).map(x => x.name + ' ' + x.answer).join(' ')));
+      const list = kb.filter(([k, v]) => (!A.grp || v.group === A.grp) && hit(k, v.name, v.answer, (v.examples || []).join(' '), (v.variants || []).map(x => [x.name, x.answer, ...Object.values(x.by_freq || {})].join(' ')).join(' ')));
       const local = Object.entries(f.local_answers.fixed).concat(Object.entries(f.local_answers.talk)).filter(([k, v]) => !A.grp && hit(k, [].concat(v).join(' ')));
       return `<div class="ca-filter"><div class="ca-chips"><button class="${A.grp ? '' : 'on'}" data-act="grp" data-v="">전체 ${kb.length}</button>${groups.map(g => `<button class="${A.grp === g ? 'on' : ''}" data-act="grp" data-v="${esc(g)}">${esc(g)} ${kb.filter(([, v]) => v.group === g).length}</button>`).join('')}</div></div>
         <p class="ca-count" id="caAnsCount">답 갈래 ${list.length}개 보임 / 전체 ${C.answerKinds}개</p>
         ${list.map(([k, v]) => { const m = f.media_map[k]; const im = m && m.images ? m.images[0] : m && m.variants ? Object.values(m.variants)[0] : null;
           return `<article class="ca-ans"><div class="ca-row"><span class="ca-lv">${esc(v.group)}</span><b>${esc(v.name)}</b><code>${esc(k)}</code></div>
           <div class="ca-exq">${(v.examples || []).map(x => `<span>${esc(x)}</span>`).join('')}</div><p>${esc(v.answer)}</p>
-          ${(v.variants || []).length ? `<details class="ca-vars"><summary>물은 것에 따라 다른 답 ${v.variants.length}개</summary>${v.variants.map(x => `<p><b>${esc(x.name)}</b><br>${esc(x.answer.replace(/\{ex\|[^}]*\}/g, '이 운동은'))}</p>`).join('')}</details>` : ''}
+          ${(v.variants || []).length ? `<details class="ca-vars"><summary>물은 것에 따라 다른 답 ${v.variants.length}개</summary>${v.variants.map(x => `<p><b>${esc(x.name)}</b><br>${esc(x.answer.replace(/\{ex\|[^}]*\}/g, '이 운동은'))}</p>${x.by_freq ? Object.entries(x.by_freq).map(([fk, t]) => `<p><b>${esc(x.name)} · 먼저 말 걸기 '${esc(FREQ_KO[fk] || fk)}'</b><br>${esc(t)}</p>`).join('') : ''}`).join('')}</details>` : ''}
           ${im && okImg(im.path) ? `<figure><img src="${esc(im.path)}" alt="" loading="lazy"><figcaption>${esc(im.caption || '')}</figcaption></figure>` : m && m.type === 'ex_art' ? '<small class="muted">그 운동의 시작·끝 그림 + 요령 한 줄이 붙어요</small>' : ''}</article>`; }).join('')}
         ${local.length ? `<h3 class="ca-sub">안전 안내·잡담(정해 둔 답)</h3>${local.map(([k, v]) => `<article class="ca-ans"><div class="ca-row"><code>${esc(k)}</code></div><p>${esc([].concat(v).join(' '))}</p></article>`).join('')}` : ''}`;
     },

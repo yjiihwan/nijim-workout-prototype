@@ -103,11 +103,29 @@ function hcMerge(server) {
   const keep = new Map(S.coach.msgs.filter(m => m.id).map(m => [m.id, m]));
   S.coach.msgs = all.map(m => { const o = keep.get(m.id); return o ? { ...m, react: o.react, recDone: o.recDone, ...(m.reply || !o.reply ? {} : { reply: o.reply }) } : m; }).slice(-200);
 }
+/* 반복 부탁: 정한 시각에 서버가 대화에 넣은 말을 받아 옴 — 서버가 알려 준 다음 시각(repeatNext)과 앱으로 돌아온 순간에만 다시 받음 */
+function hcNext(at) {
+  clearTimeout(HC.nextTimer); if (!at) return;
+  const ms = Math.max(5000, Date.parse(at) - Date.now() + 25000);   // 서버는 20초마다 시각을 봄
+  if (ms < 6 * 3600e3) HC.nextTimer = setTimeout(() => { if (!document.hidden) hcPull(); }, ms);
+}
+const hcSeen = l => { HC.seenAt = (l || []).map(m => m.at || '').sort().pop() || HC.seenAt || ''; };
+function hcPull() {
+  if (!HX || !HC.synced || HC.pulling) return; const gen = HC.gen; HC.pulling = true; HC.pullAt = Date.now();
+  return capi('/v1/chat').then(r => r.json()).then(j => {
+    if (!j.ok || gen !== HC.gen) return; if (CCS.busy) return hcNext(new Date().toISOString());   // 답을 기다리는 중이면 잠시 뒤 다시
+    const have = new Set(S.coach.msgs.map(m => m.id).filter(Boolean)), since = HC.seenAt || '', add = (j.msgs || []).filter(m => m.id && !have.has(m.id) && String(m.at) > since);   // 지난번에 받은 뒤로 새로 생긴 것만 뒤에 붙임
+    hcSeen(j.msgs); if (add.length) { S.coach.msgs.push(...add); S.coach.msgs = S.coach.msgs.slice(-200); } S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; HC.plan = j.plan || 'free'; save(); hcNext(j.repeatNext); if (typeof ccQuota === 'function') ccQuota();
+    if (!add.length || !$('ccChat')) return;
+    add.forEach(m => { const x = S.coach.msgs.findIndex(y => y.id === m.id), el = x < 0 ? null : ccAppend(ccBubble(S.coach.msgs[x], x)); if (el) { el.classList.add('cc-in'); hcHydrate(el); } }); ccToEnd(true);
+  }).catch(() => {}).finally(() => { HC.pulling = false; });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (HC.pullAt || 0) > 15000) hcPull(); });
 function hcSyncOnce(force) {
   if ((HC.synced && !force) || !HX) return; HC.synced = true; const gen = HC.gen = (HC.gen || 0) + 1;
   capi('/v1/chat').then(r => r.json()).then(j => {
     if (!j.ok || gen !== HC.gen) return; if (CCS.busy) return;
-    hcMerge(j.msgs || []); S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; HC.settings = j.settings; HC.plan = j.plan || 'free'; save();
+    hcMerge(j.msgs || []); hcSeen(j.msgs); S.coach.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; HC.settings = j.settings; HC.plan = j.plan || 'free'; save(); hcNext(j.repeatNext);
     if (typeof coachSyncRecords === 'function') coachSyncRecords();
     if ($('cc')) render();
     if (j.planNotice && typeof plNotice === 'function') plNotice(j.planNotice);   // 결제 실패·환불·기간 끝 → 코치 말풍선 1번

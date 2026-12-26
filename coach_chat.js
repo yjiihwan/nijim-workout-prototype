@@ -216,7 +216,7 @@ function ccFlow(q, kind, opt = {}) {
     if (res.e) { const bot = { who: 'bot', err: true, ...(res.e.timeout ? { timeout: true } : {}), cid, q, kind: kind || null, photoId, ...(rp ? { reply: rp } : {}) }; c.msgs.push(bot); save(); ccSet('error'); ccPill(CC_LABEL.error, true); ccAppend(ccBubble(bot, c.msgs.length - 1)); return ccEnd(false); }
     const j = res.j;
     if (j.quotaFull) { c.msgs.splice(meI, 1); c.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; save(); CCS.busy = false; render(); if (!j.photo && typeof plFull === 'function') return plFull(); return toast(j.photo ? TU('photoNoLeft') : TU('fullToast', { max: COACH_MAX })); }   // 한도에 닿으면 코치 말풍선 1번(하루에) + «요금제 보기» — 그 뒤엔 짧은 알림만
-    Object.assign(meMsg, j.me, photoId ? { photoId } : {}); c.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax;
+    Object.assign(meMsg, j.me, photoId ? { photoId } : {}); c.used = j.quota; if (j.quotaMax != null) COACH_MAX = j.quotaMax; if (typeof hcNext === 'function') hcNext(j.repeatNext);
     const bot = j.bot;
     if (CCS.stopReq) { bot.lines = [TU('stopped')]; bot.stopped = true; bot.cards = []; bot.media = []; bot.chips = []; }
     c.msgs.push(bot); c.msgs = c.msgs.slice(-200); save(); ccQuota();
@@ -236,7 +236,7 @@ function ccQuota() {
    정본 표 = docs/COACH_REACT_EMOJI.md (실서비스에선 AI 가 답을 쓸 때 같은 목록에서 하나를 고름) */
 const RX = k => new RegExp(HX.words.parts.react[k]);   // 이모지 고르는 낱말 = 하네스 words.parts.react
 const CC_REACT = [
-  ['', b => !b || b.err || b.fixed || !!MEDF()[b.kind] || b.proactive || /^(find_|eat_near|eat_delivery|app_|ask_limit|events|subscribe|trial|day_pass|new_centers|pass_types|privacy|report_intent|memo_view|forget|tone_|freq_|mood_low|reply$)/.test(b.kind || '') || b.kind === 'unknown' || b.stopped || !(b.lines || []).length],   // 아픔·질환·식단·못 알아들음·멈춘 답 = 없음
+  ['', b => !b || b.err || b.fixed || !!MEDF()[b.kind] || b.proactive || /^(find_|eat_near|eat_delivery|app_|ask_limit|events|subscribe|trial|day_pass|new_centers|pass_types|privacy|report_intent|memo_view|forget|tone_|freq_|repeat_|mood_low|reply$)/.test(b.kind || '') || b.kind === 'unknown' || b.stopped || !(b.lines || []).length],   // 아픔·질환·식단·못 알아들음·멈춘 답 = 없음
   ['❤️', b => /^thanks/.test(b.kind)],
   ['👋', b => /^(greet|bye)/.test(b.kind)],
   ['😆', b => b.kind === 'joke'],

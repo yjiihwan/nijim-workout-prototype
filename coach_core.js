@@ -82,9 +82,16 @@ function classifyH(q, opt = {}) {
   return hit ? { kind: hit.answerKey, rule: hit.kind, where: hit.where, group: hit.group } : { kind: W.fallback.kind, rule: W.fallback.kind, where: W.fallback.where, group: W.fallback.group };
 }
 /* 이번 말의 갈래 — 서버 engine.routeOf 와 같은 규칙(코치가 바로 앞에서 물었으면 «응·아니»는 그 물음의 답 · «지금 내 위치로»는 바로 앞 근처 먹을 곳 질문의 이어 묻기) */
+/* 반복 부탁에서 코치가 되물은 말(말풍선의 pend)의 답인지 — 서버 repeat.pendHit 과 같은 규칙 */
+function ccPend(q, need) {
+  const p = HX.words.parts.repeat; q = String(q || '').trim(); if (!p || !need || !q || q.length > p.pend_max) return false;
+  if (!q.replace(new RegExp(p.pend_tokens, 'g'), '').replace(new RegExp(p.pend_ignore, 'g'), '')) return true;
+  return need === 'what' && !new RegExp(p.what_not).test(q) && new RegExp(p.what_ok).test(q);
+}
 function ccRoute(q, o = {}) {
   q = String(q || ''); const ms = (o.msgs || []).filter(m => !m.localOnly && !m.err), full = !!o.full;
   const last = o.reply ? ms.find(m => m.id === o.reply.id) || o.reply : [...ms].reverse().find(m => m.who === 'bot' && m.id);
+  if (last && last.pend && ccPend(q, last.pend) && classifyH(q).where !== 'fixed') return { kind: 'repeat_ans', rule: 'repeat_ans', where: 'server', group: '설정' };
   const asked = !full && !!last && (last.lines ? last.lines.join(' ') : String(last.text || '')).includes('?');
   const c = classifyH(q, { asked }), mp = HX.words.parts.eat && HX.words.parts.eat.myloc;
   if (c.kind !== 'eat_near' && mp && q.length <= 14 && new RegExp(mp).test(q)) {

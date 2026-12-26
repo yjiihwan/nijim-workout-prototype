@@ -175,3 +175,32 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 
 .ca-main{word-break:keep-all;overflow-wrap:break-word}
 .ca-vars{margin-top:10px}.ca-vars>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:6px 0}.ca-vars>summary::-webkit-details-marker{display:none}.ca-vars>summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--g5);border-bottom:2px solid var(--g5);transform:translateY(-2px) rotate(45deg)}.ca-vars[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+/* 사용량 계산 (12-26) — 보기 전용. 글자 크기는 이 화면에서 PC 22·17·16·14·12, 휴대폰 22·17·16·15·13 다섯 가지만 */
+.uc{--s:14px;font-size:16px;line-height:1.6}
+.uc .ca-head h1{line-height:1.3}.uc .ca-head p{font-size:16px;margin-bottom:12px}
+.uc p{margin:0 0 12px}.uc h2{margin:0 0 12px;font-size:17px;line-height:1.3}
+.uc .uc-sm{font-size:var(--s);line-height:1.55;color:#5E5E69}.uc .uc-miss{color:#C2253A}
+.uc-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:16px}.uc-top .ca-btn.sm{font-size:var(--s);height:40px}
+.uc .ca-blk{padding:20px}
+.uc-tr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;padding:12px;border-top:1px solid var(--g2)}
+.uc-tr.uc-th{border:0;border-radius:10px;background:var(--g1);font-size:var(--s);color:#5E5E69;padding:8px 12px}.uc-th+.uc-tr{border-top:0}
+.uc-tr em{font-style:normal;font-variant-numeric:tabular-nums}
+.uc-eq{background:var(--g1);border-radius:12px;padding:12px 16px}.uc-eq>span{display:inline-block}
+.uc .uc-ul{margin:0;padding-left:20px;font-size:16px;line-height:1.6}.uc-ul li+li{margin-top:4px}.uc-tb+.uc-ul,.uc-dl{margin-top:16px!important}
+.uc-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:12px}.uc-f>span:first-child{width:104px}.uc-f>i{font-style:normal}
+.uc-seg button{height:40px;padding:0 14px;font-size:var(--s);font-weight:400}.uc-seg button.on{font-weight:700}
+.uc-step button{width:40px;height:40px}.uc-step input{width:64px;height:40px;border:0;background:none;text-align:center;font:inherit;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;outline:none;border-radius:8px;-webkit-appearance:none;appearance:none}.uc-step input:focus{background:#fff}
+.uc-res{margin-top:16px}.uc-res p:last-child{margin:0}.uc .uc-out{margin-bottom:4px}.uc-out b{font-size:22px;line-height:1.3}
+.uc-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.uc .uc-gs{list-style:none;margin:0;padding:0;font-size:16px;line-height:1.6}.uc-gs li{padding:10px 0;border-top:1px solid var(--g2)}.uc-gs li:first-child{border:0;padding-top:0}.uc-gs li>b,.uc-gs li>.uc-sm{display:block}
+.uc .uc-d{margin-top:2px}.uc .uc-d>summary{font-size:var(--s);font-weight:400}.uc .uc-d p{margin:4px 0 0;font-size:var(--s);color:#5E5E69}
+.uc-dl{margin:0}.uc-dl>div{display:flex;justify-content:space-between;gap:12px;padding:12px;border-top:1px solid var(--g2)}.uc-dl dd{margin:0;font-weight:700;white-space:nowrap}
+.ca:has(.uc) .ca-out{font-size:14px}.ca:has(.uc) .ca-logo small{font-weight:400}
+@media (max-width:760px){
+  .uc{--s:13px}.ca:has(.uc) .ca-out{font-size:13px}
+  .uc .ca-blk{padding:16px}.uc-two{grid-template-columns:1fr;gap:0}
+  .uc-tr{grid-template-columns:1fr;gap:4px;padding:12px 0}.uc-tr.uc-th{display:none}
+  .uc-tr>span[data-l]{display:flex;justify-content:space-between;gap:12px}.uc-tr>span[data-l]::before{content:attr(data-l);color:#5E5E69}
+  .uc-f>span:first-child{width:100%}.uc-dl>div{padding:12px 0}
+  .uc-seg{width:100%}.uc-seg button{flex:1;padding:0 4px}
+}

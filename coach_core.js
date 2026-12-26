@@ -8,9 +8,7 @@ const COACH_API = (() => {
 })();
 const TOK_KEY = 'nj_coach_tok_' + (COACH_API.includes('localhost') ? 'local' : 'stg');
 let HX = null, HX_ERR = null, HX_WAIT = null;
-/* ===== 사용량(%) — 화면의 숫자·막대·막기는 모두 여기서만. 서버 lib/usage.js usePct 와 같은 식(test/usage.test.mjs 가 대조) =====
-   쓴 양 ÷ 그 사람의 오늘 한도. 소수 버림 · 조금이라도 썼으면 최소 1 · 다 쓰기 전엔 최대 99 · 다 쓰거나 넘으면 100 */
-function usePct(used, max) { return used >= max ? 100 : used > 0 ? Math.min(99, Math.max(1, Math.floor(used * 100 / max))) : 0; }
+/* ===== 사용량(%) — 화면의 숫자·막대·막기는 모두 여기서만. 계산식 usePct 는 use_pct.js(관리자 «사용량 계산»과 같은 파일) ===== */
 const quDay = () => typeof kstDay === 'function' ? kstDay() : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 /* 서버가 준 {quota, quotaMax} 를 받는 곳은 여기 하나. 받은 날(한국)도 같이 적어 두어 0시가 지난 옛 값은 안 씀 */
 function quSet(j) { if (!j || j.quota == null || j.quotaMax == null) return; Object.assign(S.coach, { used: j.quota, max: j.quotaMax, qDay: quDay() }); if (typeof ccQuota === 'function') ccQuota(); }

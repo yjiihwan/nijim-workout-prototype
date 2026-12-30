@@ -146,7 +146,8 @@ function pxMount(cv) {
   if (PX_RUN.has(cv)) return;
   const [t, c, e, kind, w] = cv.dataset.px.split('|'), ids = w ? w.split(',') : [], st = { t, c, e, kind, ids, timer: 0, tap: false }; PX_RUN.set(cv, st);
   const g = cv.getContext('2d'); st.g = g;
-  const need = pxNeed(t, c, e, kind, ids).map(pxImg), go = () => { if (!cv.isConnected) return pxDrop(cv); if (t === S.type && c === cutOf(S.level)) pxDarkPre(t, c); pxAlign(cv); pxStill(st); if (kind !== 'still' && !pxReduce()) pxPlay(cv, st); };
+  if (t === S.type && c === cutOf(S.level)) pxDarkPre(t, c);
+  const need = pxNeed(t, c, e, kind, ids).map(pxImg), go = () => { if (!cv.isConnected) return pxDrop(cv); pxAlign(cv); pxStill(st); if (kind !== 'still' && !pxReduce()) pxPlay(cv, st); };
   if (need.every(x => x.ok)) go(); else { if (need[0].ok) pxStill(st); Promise.all(need.map(x => x.p)).then(go); }
 }
 function pxDrop(cv) { const s = PX_RUN.get(cv); if (s) { clearTimeout(s.timer); PX_RUN.delete(cv); } }

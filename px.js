@@ -196,12 +196,15 @@ function pxEvoClip(t, ev) {
   if (!ev.big || pxReduce()) return null;
   const to = ev.to >= 99 ? 99 : Math.floor(ev.to / 10) * 10, key = to === 99 ? '98to99' : `${String(to - 1).padStart(2, '0')}to${to}`; if (to <= ev.from) return null;
   const E = PXD.evo, d = pxDpr(), cell = Math.max(1, Math.floor(Math.min(320, $('evoStage').clientHeight || 300) / E.size * d)) / d;
-  return { px: `3_evolution/evo_darkbg/${t}/${key}`, w: E.size * cell / 2, h: E.size * cell / 2, ms: E.n * E.ms, bg: '#16161C', key };
+  return { px: `3_evolution/evo_darkbg/${t}/${key}`, w: E.size * cell / 2, h: E.size * cell / 2, ms: E.n * E.ms, bg: '#16161C', key, prev: [t, PX_CUTS[PX_CUTS.indexOf(cutOf(to)) - 1]] };
 }
 function pxEvoCanvas(box) { let c = box.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); c.className = 'pxevo'; c.width = c.height = PXD.evo.size; box.appendChild(c); } return c; }
 async function pxEvoPlay(box, clip, alive) {
   const c = pxEvoCanvas(box), g = c.getContext('2d'), N = PXD.evo.size, im = pxImg(clip.px + '_frames.png'); g.clearRect(0, 0, N, N); pxImg(clip.px + '_last.png');
-  const img = await im.p; if (!img) throw new Error(clip.px); const t0 = performance.now(); let last = -1;
+  const [t, pc] = clip.prev, [, h, ax] = PXD.lv[t][pc], sh = t === 'shadow' ? 1 : 0; let ran = false;   // 장면 그림이 오기 전에도 무대가 비지 않게: 첫 장면과 같은 자리에 진화 전 모습
+  const pre = i => { if (i && !ran && alive()) { g.clearRect(0, 0, N, N); g.drawImage(i, 35 - ax + sh, 58 - h + sh); } }, still = pxImg(pxLvP(t, pc)), dk = pxImg(pxLvP(t, pc, true));
+  if (still.ok) pre(still.img); if (dk.ok) pre(dk.img); else dk.p.then(pre);
+  const img = await im.p; ran = true; if (!img) throw new Error(clip.px); const t0 = performance.now(); let last = -1;
   const f = () => { if (!alive()) return; const i = Math.min(PXD.evo.n - 1, Math.floor((performance.now() - t0) / PXD.evo.ms)); if (i !== last) { last = i; g.clearRect(0, 0, N, N); g.drawImage(img, i * N, 0, N, N, 0, 0, N, N); } if (i < PXD.evo.n - 1) requestAnimationFrame(f); };
   f();
 }

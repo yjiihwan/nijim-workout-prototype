@@ -2,7 +2,7 @@
 /* v2.75 — 캐릭터 픽셀 그림. 아래 한 줄을 false 로 바꾸면 옛 그림(assets/c · anim · eat · rig …)으로 그대로 돌아간다(옛 파일은 지우지 않음).
    그림 = assets/px/<정본 6폴더> (정본 그대로 복사, 고치지 않음) · 자리표 = assets/px/px_data.js
    규칙: 1칸 = 기기 픽셀 정수배(안 번짐) · 같은 캐릭터·같은 레벨은 표정·움직임이 달라도 칸 크기 같음 · 몸 가운데와 발바닥 줄에 맞춰 놓고, 넘치는 불꽃·아이템은 자르지 않음 · 장면 시간 = meta.json */
-const PIXEL_CHAR = true;
+const PIXEL_CHAR = false;
 
 const PX_ON = PIXEL_CHAR && !!window.PX_DATA;
 const PXD = window.PX_DATA || {};

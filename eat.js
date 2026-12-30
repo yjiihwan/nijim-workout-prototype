@@ -153,6 +153,7 @@ function eatMount() {
   if (c.width !== Math.round(W * dpr) || c.height !== Math.round(STAGE_H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(STAGE_H * dpr); c.style.width = W + 'px'; c.style.height = STAGE_H + 'px'; EAT.pillar = null; }
   eatWearMount(host, W);
   if (!EAT.cur) drawIdle();
+  else if (pxOn() && !EAT.cur.t0) pxEatFrame({ C: { px: 1, t: S.type, lv: EAT.cur.from }, t: ET.end, idle: true });   // 음식 그림을 받는 동안 빈 무대가 보이지 않게
 }
 /* ===== v2.12 아이템을 입었을 때(A안) — 먹는 무대도 «입은 채 한 덩어리»로 =====
    먹는 그림(팔 들기·쥐기)은 아이템 없이 그린 장면이라 그대로 틀면 아이템이 통째로 벗겨진다. 그래서 입고 있으면(charanim.js poseMode(…,'eat') = 'aplan')

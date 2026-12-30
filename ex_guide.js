@@ -101,7 +101,7 @@ function exThumb(e) {
 }
 /* v2.45 움직이는 마네킹 반복 영상(디자인봇 12-21, 720px·소리 없음). 있는 운동만 «시작 → 끝» 두 장 대신 영상 한 칸, 나머지는 그림 그대로.
    mp4(H.264, 기기 하드웨어로 풀어 처음 열 때 안 멈춤 — webm(VP9)은 첫 재생에 0.08~0.15초 멈춤 있어 예비로만) · 첫 프레임 그림(poster)을 먼저 깔아 로딩 중 빈칸 없음 · 칸 크기는 미리 1:1로 잡아 영상이 들어와도 안 밀림 · 동작 줄이기면 영상 없이 첫 프레임 그림만. */
-const EX_VID = new Set(['bench', 'squat', 'deadlift']);
+const EX_VID = new Set(['bench', 'squat', 'deadlift', 'glute_kb', 'cable_lateral']);
 const exRM = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function exVidHTML(id, e) {
   const p = `assets/ex/v/${id}`, poster = `${p}_poster.jpg?v=${VER}`;

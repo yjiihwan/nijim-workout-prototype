@@ -149,7 +149,7 @@ function eatMount() {
   const host = document.getElementById('eatStage');
   if (!host) { if (EAT.cur) eatAbort(); return; }
   const c = stageCanvas(); if (c.parentNode !== host) host.appendChild(c);
-  const dpr = Math.min(2, window.devicePixelRatio || 1), W = host.clientWidth || 340;
+  const dpr = pxOn() ? pxDpr() : Math.min(2, window.devicePixelRatio || 1), W = host.clientWidth || 340;
   if (c.width !== Math.round(W * dpr) || c.height !== Math.round(STAGE_H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(STAGE_H * dpr); c.style.width = W + 'px'; c.style.height = STAGE_H + 'px'; EAT.pillar = null; }
   eatWearMount(host, W);
   if (!EAT.cur) drawIdle();
@@ -158,7 +158,7 @@ function eatMount() {
    먹는 그림(팔 들기·쥐기)은 아이템 없이 그린 장면이라 그대로 틀면 아이템이 통째로 벗겨진다. 그래서 입고 있으면(charanim.js poseMode(…,'eat') = 'aplan')
    캐릭터는 첫 화면과 같은 착용 그림(DOM)으로 세워 두고, 음식이 입 앞으로 올라와 한 입씩 줄어든다 → 삼키면 몸 전체가 부푼다(아이템도 같이).
    빛기둥·오라·바닥 링은 뒤 canvas, 음식·반짝이·숫자는 앞 canvas(.eatcv2). 위치 자료가 생기면(B안, 'track') 원래 먹는 그림 + 아이템 얹기로 넘어간다 */
-const eatDressed = () => typeof poseMode === 'function' && !S.placeholder && poseMode(S.type, EAT.cur ? EAT.cur.from : S.level, 'eat') === 'aplan';
+const eatDressed = () => !pxOn() && typeof poseMode === 'function' && !S.placeholder && poseMode(S.type, EAT.cur ? EAT.cur.from : S.level, 'eat') === 'aplan';
 function eatWearMount(host, W) {
   if (EAT.wear) { if (typeof aplanStop === 'function') aplanStop(EAT.wear.el); EAT.wear = null; }
   host.querySelectorAll('.eatwear,.eatcv2').forEach(e => e.remove());
@@ -196,6 +196,7 @@ function eatWearFrame(F, G) {
 }
 async function drawIdle() {
   const t = S.type, lv = S.level, cut = cutOf(lv);
+  if (pxOn()) { try { const C = await pxEatLoad(t, lv, null); if (!EAT.cur && S.level === lv && S.type === t) pxEatFrame({ C, t: ET.end, idle: true }); } catch (e) { console.error(e); } return; }
   try { const C = await eatCell2(t, cut); if (EAT.cur || S.level !== lv || S.type !== t) return; frame({ C, t: ET.end, R: RARITY['일반'], idle: true }); } catch (e) { console.error(e); }
 }
 function geom(C) {
@@ -207,6 +208,7 @@ function geom(C) {
   return { dpr, Wc, disp, cx, px, py, d };
 }
 function frame(F) {
+  if (F.C.px) return pxEatFrame(F);
   const { C, t, R } = F, c = EAT.cv, G = geom(C); let g = c.getContext('2d'); const { dpr, Wc, disp, cx, px, py, d } = G;
   const w13 = d.sz[0] * disp, h13 = d.sz[1] * disp, S_ = d.S * disp, col = R.col;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Wc, STAGE_H);
@@ -317,7 +319,8 @@ async function eatNext() {
   EAT.cur = { id, f, R, from, fromXP, res, ev, label, sparks, t0: 0, skip: false, toLv: res ? res.level : from, toXP: res ? res.xp : fromXP };
   render();
   try {
-    if (!eatDressed() && (await eat2Data(S.type))[cut].food[f.fid]) { EAT.cur.C = await eatCell2(S.type, cut, f.fid); EAT.cur.food = { fid: f.fid }; }
+    if (pxOn()) { EAT.cur.C = await pxEatLoad(S.type, from, id); }
+    else if (!eatDressed() && (await eat2Data(S.type))[cut].food[f.fid]) { EAT.cur.C = await eatCell2(S.type, cut, f.fid); EAT.cur.food = { fid: f.fid }; }
     else { const [C, img] = await Promise.all([eatCell(S.type, cut), foodImg(f.fid)]); EAT.cur.C = C; EAT.cur.food = { fid: f.fid, img }; }
   } catch (e) { console.error(e); EAT.cur = null; return eatFinish(ev); }
   tone(520, 0, .08, 'triangle', .06); tone(660, .8, .08, 'triangle', .05); tone(780, 1.6, .08, 'triangle', .05);
@@ -361,7 +364,7 @@ function vEatTab() {
   const cat = S.eatCat || 'all', list = FOODS().filter(f => cat === 'all' || f.cat === cat), bm = boostMul();
   const card = f => { const n = S.inv[f.id] || 0, using = E && E.id === f.id, wait = EAT.q.filter(x => x === f.id).length, R = RARITY[f.rarity] || RARITY['일반'];
     return `<div class="fitem ${using ? 'using' : ''}" data-r="${R.key}">${using ? '<span class="ftag use">사용 중</span>' : wait ? `<span class="ftag">대기 ${wait}</span>` : n ? `<span class="ftag own">${n}개</span>` : ''}
-      <img src="assets/food/card/${f.fid}.png" alt=""><b>${esc(f.name)}</b><small>${esc(f.desc)}</small>${S.level >= 99 && xpOnlyFood(f) ? '<em class="fmax">Lv.99 효과 없음</em>' : `<em style="color:${R.col}">${f.rarity}${f.rule === 'recent7d_workout' ? ' · 최근 7일 운동' : ''}</em>`}
+      ${PX_ON ? pxFoodCard(f.id) : `<img src="assets/food/card/${f.fid}.png" alt="">`}<b>${esc(f.name)}</b><small>${esc(f.desc)}</small>${S.level >= 99 && xpOnlyFood(f) ? '<em class="fmax">Lv.99 효과 없음</em>' : `<em style="color:${R.col}">${f.rarity}${f.rule === 'recent7d_workout' ? ' · 최근 7일 운동' : ''}</em>`}
       <div class="fp">${f.price.toLocaleString()}P</div>
       ${n ? `<div class="fbtn"><button class="btn ghost" data-act="buyFood" data-id="${f.id}">구매</button><button class="btn" data-act="eatUse" data-id="${f.id}">사용</button></div>` : `<button class="btn" data-act="buyFood" data-id="${f.id}">구매</button>`}</div>`; };
   /* 먹는 중엔 같은 카드를 보던 자리 위 창(오버레이)으로 띄움 — 목록 자리엔 같은 높이 빈칸이 남아 스크롤이 안 튐 */

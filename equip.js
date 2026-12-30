@@ -290,6 +290,7 @@ const wearTall = () => { const s = wearSlots(); return !!s.head || !!s.bg; };
 /* ===== 상점·내 아이템 칸 아이콘(64×64) ===== */
 function gearIcon(id) {
   const g = GEAR_BY[id]; if (!g) return '';
+  if (PX_ON && PXD.shop.includes(id)) return pxIcon(id);
   if (g.img) return `<img src="assets/item_${g.img}.png" alt="">`;
   const neck = fn => `<g transform="translate(32 12)">${fn}</g>`, sil = `<path d="M32 16c9 0 13 6 13 12c6 4 8 12 6 22H13c-2-10 0-18 6-22c0-6 4-12 13-12z" fill="#6B7280"/>`;
   const art = {

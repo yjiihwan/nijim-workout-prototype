@@ -101,12 +101,14 @@ function sigClipHTML(t, lv) {
 }
 /* 첫 화면 무대 조립에 쓰는 값: 무대 클래스 · 클립 자리 · 깜빡임 덮개 여부 */
 function stagePose(t, lv) {
+  if (pxOn()) return { mode: 'px', cls: '', clip: '', blink: false };   // v2.75 픽셀: 움직임은 px.js 재생기
   const mode = S.placeholder ? 'clip' : poseMode(t, lv, 'sig');
   return { mode, cls: mode === 'aplan' ? 'aplan' : '', clip: mode === 'aplan' ? '' : sigClipHTML(t, lv), blink: mode === 'aplan' };
 }
 /* 무대를 탭했을 때 */
 function posePlayHome() {
   const wrap = $('stageWrap'); if (!wrap) return;
+  if (pxOn()) return pxTapHome();
   const mode = S.placeholder ? 'clip' : poseMode(S.type, S.level, 'sig');
   if (mode === 'track' && WEAR_TRACK_PLAYERS.sig(wrap, wearTrack(S.type, cutOf(S.level), 'sig'), { t: S.type, lv: S.level })) return;
   if (mode === 'clip') return sigPlayHome();
@@ -125,6 +127,7 @@ function auraFit(wrap) {
 /* render() 뒤 — 홈 무대 예약 (v1.87: 내 캐릭터 화면의 «시그니처 포즈»·«알통 자랑» 칸은 없앰 — 홈 무대 포즈는 그대로) */
 function animMount() {
   aplanStop();
+  if (pxOn()) return clearTimeout(SIG.timer);
   const wrap = $('stageWrap'); if (!wrap) { clearTimeout(SIG.timer); return; }
   auraFit(wrap);
   if (wrap.classList.contains('aplan')) { clearTimeout(SIG.timer); SIG.playing = false; aplanStart(wrap); return; }
@@ -133,6 +136,7 @@ function animMount() {
 
 /* ===== 5단계 진화 클립(다크 GIF 160×128·128×128 → 2배) — 큰 경계에 디자인 클립이 있으면 그걸 쓴다 ===== */
 function evoClipFor(t, ev) {
+  if (pxOn()) return pxEvoClip(t, ev);
   if (!window.ANIM || !ANIM.evo[t] || !ev.big) return null;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;   // 동작 줄이기: 기존 천천히 교차 연출
   const to = ev.to >= 99 ? 99 : Math.floor(ev.to / 10) * 10, key = to === 99 ? '98to99' : `${String(to - 1).padStart(2, '0')}to${to}`;

@@ -108,6 +108,11 @@ const SLOT_GLYPH = {   // 빈 칸에 흐리게 그리는 자리 모양(24×24)
   leg: '<path d="M4 17V9h5l2 4 8.5 2c.9.3 1.5 1 1.5 2v0H4z"/>',
   bg: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m4.5 17 5-5.5 3.5 3.5 2-2 4.5 4"/><circle cx="16" cy="9" r="1.4"/>',
 };
+/* v2.75 픽셀: 이 레벨에 입은 그림이 아직 없는 아이템 안내 */
+function pxHidNote(t) {
+  const n = pxHidden(t, S.level).map(id => GEAR_BY[id].name); if (!n.length) return '';
+  return `<div class="minote">지금 레벨에는 ${n.join('·')}${gjo(n[n.length - 1], '을', '를')} 입은 그림이 아직 없어요 · 효과는 그대로 받아요</div>`;
+}
 function myItemsHTML(t) {
   ensureGear();
   const own = GEAR.filter(g => S.owned[g.id]), g0 = wearGeo(t, cutOf(S.level)), sl = wearSlots(), fx = miFx();
@@ -125,7 +130,7 @@ function myItemsHTML(t) {
   <div class="eqbar" id="eqBar">${GEAR_SLOTS.map(slot).join('')}</div>
   <div class="mihd bagh"><b>가방 <span class="micnt">${own.length}</span></b><span class="tierkey">${[1, 2, 3].map(n => `<i class="tk t${n}"></i>${GEAR_TIER[n]}`).join('')}</span></div>
   ${own.length ? `<div class="bag" id="bagGrid">${own.map(cell).join('')}</div><div class="bagnote">눌러서 착용 · 다시 누르면 벗기 · 자리마다 1개(같은 자리는 바꿔 껴요)</div>` : '<div class="miempty" id="bagEmpty">가방이 비어 있어요 · 아래 상점에서 구해 보세요</div>'}
-  ${hid.length ? `<div class="minote">지금 단계는 팔다리가 없어서 ${hid.join('·')}${gjo(hid[hid.length - 1], '이', '가')} 그림에 안 보여요 · Lv.10부터 보여요(효과는 그대로 받아요)</div>` : ''}</div>`;
+  ${pxOn() ? pxHidNote(t) : hid.length ? `<div class="minote">지금 단계는 팔다리가 없어서 ${hid.join('·')}${gjo(hid[hid.length - 1], '이', '가')} 그림에 안 보여요 · Lv.10부터 보여요(효과는 그대로 받아요)</div>` : ''}</div>`;
 }
 /* 운동기록 첫 화면 알약: 3개까지는 이름, 넘으면 한 줄로 */
 function gearPills() {

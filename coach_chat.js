@@ -16,7 +16,7 @@ const CC_XFADE = 0.12;
 const CC_T = { thinkMin: 0.6, think: 0.9, write: 1.0, stream: 34, done: 1.0, react: 0.32, spark: 0.6 };   // 기기 안 답이라 «생각» 0.9초·••• 1.0초를 보여 준 뒤 초당 34자로 흘림
 const CC_LABEL = { think: '생각 중', type: '답 쓰는 중', answer: '답하는 중', error: '연결이 끊겼어요' };
 const ccReduce = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-const ccSprite = () => S.type === 'mungchi' && cutOf(S.level) === '10' && !S.placeholder;   // 착용 아이템은 상태 그림에 안 그려짐(스프라이트에 아이템 없음)
+const ccSprite = () => !PX_ON && S.type === 'mungchi' && cutOf(S.level) === '10' && !S.placeholder;   // 착용 아이템은 상태 그림에 안 그려짐(스프라이트에 아이템 없음)
 const CCS = { demo: false, st: 'idle', t0: 0, prev: null, busy: false, failNext: false, pill: '', raf: 0, timers: [], stream: null, decoded: false };
 const ccNow = () => performance.now() / 1000;
 const ccNear = () => { const p = quPct(); return p >= 80 && p < 100; };   // 얼마 안 남음 = 80% 이상 씀

@@ -131,6 +131,7 @@ function pfPerson(key) {
    view: 'mine' = 내가 보는 나 · 'other' = 남이 보는 화면(내 피드를 남 눈으로 볼 때 포함) — 💰 금액대·나만 보는 사진은 'mine'에서만 */
 function pfAv(p, box = 80) {
   if (S.placeholder) return `<span class="pfav" style="width:${box}px;height:${box}px">${charAvatar(p.t, p.lv, box - 12)}</span>`;
+  if (pxOn()) return pxProfile(p, box);
   const c = cutOf(p.lv), [w, h] = CHARS[p.t].dims[c], me = !!p.me, tall = me && wearTall();
   const k = Math.min(box * (tall ? 0.94 : 1.18) / h, box * (tall ? 0.8 : 0.86) / w), dw = Math.round(w * k), dh = Math.round(h * k);   // 얼굴·상반신이 원을 채우게 키우고 다리 쪽은 원 밖으로
   const img = `<img src="assets/c/${p.t}/lv${c}.png?v=${VER}" style="width:${dw}px;height:${dh}px" alt="">`;

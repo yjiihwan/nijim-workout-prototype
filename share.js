@@ -53,11 +53,12 @@ function trimmed(img) {   // cards.py ex_art: 투명 여백 잘라 contain
 }
 const iw = i => i.naturalWidth || i.width, ih = i => i.naturalHeight || i.height;
 function contain(img, bx, by, bw, bh, align = 'bottom', upscale = false) {
+  if (img.px) { const [w, h] = pxCardFit(img, bw, bh); return [bx + (bw - w) / 2, align === 'bottom' ? by + bh - h : by + (bh - h) / 2, w, h]; }   // v2.75 픽셀 캐릭터
   let k = Math.min(bw / iw(img), bh / ih(img)); if (!upscale) k = Math.min(k, 1);
   const w = iw(img) * k, h = ih(img) * k;
   return [bx + (bw - w) / 2, align === 'bottom' ? by + bh - h : by + (bh - h) / 2, w, h];
 }
-const DRAW = (o, img, b) => o.push(c => { c.imageSmoothingQuality = 'high'; c.drawImage(img, b[0], b[1], b[2], b[3]); });
+const DRAW = (o, img, b) => o.push(c => { if (img.px) return pxCardDraw(c, img, ...b); c.imageSmoothingQuality = 'high'; c.drawImage(img, b[0], b[1], b[2], b[3]); });
 const svgIcon = (inner, color, sw) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="none" stroke="${color}" color="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`);
 const cutKey = lv => lv >= 99 ? '99' : ['01', '10', '20', '30', '40', '50', '60', '70', '80', '90'][Math.min(9, Math.floor(lv / 10))];
 const charSrc = (t, lv) => `assets/share/char/${t}/lv${cutKey(lv)}.webp?v=${VER}`;
@@ -353,8 +354,8 @@ function buildSelfie(c, d, A, size) {
   hline(c, M, W - M, y, '#FFFFFF', 1.5, 0.28);
   // 바닥줄: 로고(왼) · 레벨+작은 캐릭터(오)
   const lgw = drawLogo(c, A.logoW, M, foot - L.logo_h, L.logo_h);
-  const ch = trimmed(A.char), [cw, chh] = fitBox(ch, L.char_h * 1.2, L.char_h);
-  c.imageSmoothingQuality = 'high'; c.drawImage(ch, W - M - cw, foot - chh + 2, cw, chh);
+  const ch = A.char.px ? A.char : trimmed(A.char), [cw, chh] = ch.px ? pxCardFit(ch, L.char_h * 1.2, L.char_h, 2) : fitBox(ch, L.char_h * 1.2, L.char_h);
+  if (ch.px) pxCardDraw(c, ch, W - M - cw, foot - chh + 2, cw, chh); else { c.imageSmoothingQuality = 'high'; c.drawImage(ch, W - M - cw, foot - chh + 2, cw, chh); }
   const lvT = `Lv.${d.lv} ${CHN(d.t)}`, lvW = TX(c, W - M - cw - 14, foot - 4, lvT, 700, L.lab + 2, '#FFFFFF', 0.95, 'rs');
   chk.push(['foot', M + lgw + 16, W - M - cw - 14 - lvW]);
   const blk = [0, blockTop, W, foot + 8];
@@ -419,6 +420,7 @@ function listpanel(c, x, y, w, rows, more, L, A, chk) {
 function floorChar(c, img, cx, foot, w, h) {
   const fl = Math.min(w * 0.92, 420);
   c.fillStyle = CO.tint2; c.beginPath(); c.ellipse(cx, foot, fl / 2, 20, 0, 0, Math.PI * 2); c.fill();
+  if (img.px) return pxCardDraw(c, img, cx - w / 2, foot - h + 2, w, h);
   c.imageSmoothingQuality = 'high'; c.drawImage(img, cx - w / 2, foot - h + 2, w, h);
 }
 /* 정사각 A안 목록 한 줄(render148 row·more_row) */
@@ -447,7 +449,7 @@ function buildChar(c, d, A, size) {
   c.canvas.width = W; c.canvas.height = H; c.fillStyle = CO.tint; c.fillRect(0, 0, W, H);
   const ch = A.charHd || trimmed(A.char), sub0 = `${d.nick} · Lv.${d.lv} ${CHN(d.t)}`;
   const tb = (CH_SIZE[sq ? 'square' : 'story'][d.t] || {})[cutKey(d.lv)];
-  const [cw, chh] = tb || fitBox(ch, sq ? 452 : 952, sq ? 600 : 826, true);
+  const [cw, chh] = ch.px ? pxCardFit(ch, ...tb) : tb || fitBox(ch, sq ? 452 : 952, sq ? 600 : 826, true);
   c.imageSmoothingQuality = 'high';
   let info;
   if (!sq) {
@@ -535,8 +537,8 @@ const fontsReady = () => FONTS_OK || (FONTS_OK = document.fonts ? Promise.all([5
 async function assets(d, photo) {
   await fontsReady();
   const icons = d.kind === 'badge' ? { [d.badge.icon]: AI[d.badge.icon] } : d.kind === 'levelup' ? { up: ICO.up } : {};
-  const [logo, logoB, ch, dumbbell, ph] = await Promise.all([loadImg(`assets/share/logo_white.svg?v=${VER}`), loadImg(`assets/share/logo_black.svg?v=${VER}`), loadImg(charSrc(d.t, d.lv)), loadImg(svgIcon(ICO.dumbbell, '#B9B9C2', 2.0)), photo ? loadImg(photo) : null]);
-  const charHd = d.kind === 'workout' ? await loadImg(charHdSrc(d.t, d.lv)).catch(() => null) : null;
+  const [logo, logoB, ch, dumbbell, ph] = await Promise.all([loadImg(`assets/share/logo_white.svg?v=${VER}`), loadImg(`assets/share/logo_black.svg?v=${VER}`), PX_ON ? pxCardImg(d.t, d.lv, !!photo) : loadImg(charSrc(d.t, d.lv)), loadImg(svgIcon(ICO.dumbbell, '#B9B9C2', 2.0)), photo ? loadImg(photo) : null]);
+  const charHd = PX_ON ? (d.kind === 'workout' ? ch : null) : d.kind === 'workout' ? await loadImg(charHdSrc(d.t, d.lv)).catch(() => null) : null;
   const ids = [...new Set(d.items.map(i => i.ex))], exImgs = await Promise.all(ids.map(id => EX[id] && !EX[id].custom ? loadImg(exSrc(id)) : null));
   const icon = {}; for (const [k, v] of Object.entries(icons)) if (v) icon[k] = await loadImg(svgIcon(v, '#FFFFFF', 2.4));
   const ex = {}; ids.forEach((id, i) => { ex[id] = trimmed(exImgs[i]); });

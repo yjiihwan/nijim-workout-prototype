@@ -1821,3 +1821,25 @@ body.wk.sess .endbar .btn{font-size:16px;font-weight:600}
 .rec b,.demo .row span{word-break:keep-all;overflow-wrap:break-word}
 
 .cc-note,.cc-full,.medbox,#sheet,.notice{word-break:keep-all;overflow-wrap:break-word}
+
+/* ===== v2.75 캐릭터 픽셀 그림(px.js) — html.pxon 일 때만 ===== */
+.cimg .pxc{position:absolute;display:block;max-width:none;max-height:none;image-rendering:pixelated;pointer-events:none;z-index:1}
+.pxico,.pxcard,.pxevo,.pxon .evo-old,.pxon .evo-new{image-rendering:pixelated}
+.pxevo{display:block;width:100%;height:100%}.pxon .evo-clip img{display:none}
+:root{--pxi:32px}
+@media (min-resolution:1.9dppx){:root{--pxi:48px}}
+@media (min-resolution:2.9dppx){:root{--pxi:42.6667px}}
+.pxon .item img.pxico,.pxon .gitem>img.pxico{width:64px;height:64px;max-width:none}
+.pxon .gnico img.pxico,.pxon .bibox img.pxico{width:var(--pxi);height:var(--pxi);max-width:none}
+.pxon .eqbox img.pxico,.pxon .mi img.pxico{width:32px;height:32px;max-width:none}
+.pxon .fitem img.pxcard{width:80px;height:80px;max-width:none}
+.pxon .rank .av,.pxon .mini .mbox,.pxon .fdav{overflow:visible}
+.pxon .pfav.pxpf{align-items:center}
+.pxon .msg .cbox{width:auto;min-width:30px}
+.pxon .cimg{will-change:auto}
+/* 크기를 늘였다 줄이는 효과는 칸이 뭉개져서 위아래 움직임·밝기만 */
+.pxon .grow,.pxon .pop{animation:pxRise .5s ease-out}
+@keyframes pxRise{0%{opacity:0}100%{opacity:1}}
+.pxon .mechar.hop{animation:pxHop .42s steps(1)}
+@keyframes pxHop{0%,100%{transform:none}20%{transform:translateY(-4px)}40%{transform:translateY(-8px)}65%{transform:translateY(-4px)}85%{transform:none}}
+.pxon .evo .glow{filter:none}.pxon .evo .evo-parts{display:none}   /* 뿌연 빛·둥근 알갱이는 픽셀 그림과 안 맞아 끔 */

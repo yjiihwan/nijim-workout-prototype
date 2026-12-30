@@ -2,7 +2,7 @@
 /* v1.12 — v1.11(C안 1/4 고객 앱 기록 흐름 전부) + 결정 33: 아이템 경험치는 한도 없음(운동 경험치만 하루 600·주 1,800).
    경험치·레벨·표정·랭킹 계산은 engine.js 한 곳(CFG·sessionXP·capGain·applyXP·judgeIntensity·exprFor·forecastWeek). 이 파일은 화면만 */
 const KEY = 'nijim_workout_proto_v111';
-const VER = 'v2.73';
+const VER = 'v2.75';
 /* 확정 12종(결정 22~25) — design v13 정본 · 레벨 띠 11컷 · 표정 5종. 12종 모두 처음부터 선택 가능(결정 25) */
 const CH = {
   mungchi:   { name: '뭉치', josa: '가', intro: '느긋하고 솔직한 땀방울 슬라임' },
@@ -232,6 +232,7 @@ function ringHTML(c, lv, boxH) {
   return tr > 1 ? `<div class="ring t${tr}" style="width:${Math.max(c.w*1.05, boxH*0.6)}px;height:${boxH*0.13}px"></div>` : '';
 }
 function charHTML(t, lv, boxH, withRing = true, expr = null, same = false, boxW = boxH, opts = {}) {
+  if (pxOn()) return pxCharHTML(t, lv, boxH, withRing, expr, same, boxW, opts);
   const c = charImg(t, lv, boxH, same, boxW), gold = withRing && lv >= 99 && !S.placeholder ? c.w * 1.1 * 0.12 : 0;   // 골드 링 아래 반쪽만큼 자리를 비워 아래 글자와 안 겹치게
   const r1 = n => Math.round(n * 10) / 10;
   const inner = (opts.rig && !S.placeholder && rigLayers(t, c.cut, c.s)) || `<img src="${c.src}" style="width:${c.w}px;height:${c.h}px" alt="">`;   // opts.rig: 4단계 부품 레이어(팔 ±5°)
@@ -239,12 +240,14 @@ function charHTML(t, lv, boxH, withRing = true, expr = null, same = false, boxW 
 }
 /* 작은 칸(홈 축소 카드·코치·랭킹): 같은 배율 규칙으로 Lv.99 가 box 높이에 맞게 → 레벨이 낮으면 작게 보인다 */
 function charFit(t, lv, box, expr = null) {
+  if (pxOn()) return pxCharFit(t, lv, box, expr);
   if (S.placeholder) return `<img src="${placeholderSrc(lv)}" style="max-width:${box}px;max-height:${box}px" alt="">`;
   const k = scaleOf(t, lv, box, false, box, 1), [w, h] = CHARS[t].dims[cutOf(lv)], dw = Math.round(w*k), dh = Math.round(h*k);
   return `<span class="cimg" style="width:${dw}px;height:${dh}px"><img src="assets/c/${t}/lv${cutOf(lv)}.png?v=${VER}" style="width:${dw}px;height:${dh}px" alt="">${wearUnder(t, lv, false, k)}${faceLayer(t, lv, expr)}${wearLayer(t, lv, false, k)}</span>`;
 }
 /* 랭킹 아바타(40px 아이콘): v1.8처럼 컷마다 칸에 꽉 맞추고, 밤톨·뚝비·영차만 다른 화면과 같은 비율로 줄인다 */
 function charAvatar(t, lv, box, me = false) {
+  if (pxOn()) return pxAvatar(t, lv, box, me);
   const c = cutOf(lv), [w, h] = CHARS[t].dims[c], k = box / Math.max(w, h) * (me && wearTall() ? 0.8 : 1);   // 모자·배경을 쓰면 칸 위로 잘리지 않게 조금 줄인다
   const img = `<img src="assets/c/${t}/lv${c}.png?v=${VER}" style="width:${Math.round(w*k)}px;height:${Math.round(h*k)}px" alt="">`;
   return me ? `<span class="cimg" style="width:${Math.round(w*k)}px;height:${Math.round(h*k)}px">${img}${wearUnder(t, lv, false, k)}${wearLayer(t, lv, false, k)}</span>` : img;   // v1.68: 내 줄에만 착용 그림(친구 장착 정보는 없음)
@@ -490,7 +493,7 @@ function vWorkout() {
   };
   const ex = exprNow(), sp = stagePose(t, lv);   // v2.12: 아이템을 입었으면 포즈 클립 대신 A안 움직임(charanim.js poseMode)
   return `${seg}<div class="sec" style="padding-top:8px">${pend}
-  <div class="card hcard" id="stageCard"><div class="stage"><div class="cwrap stagewrap ${ex} ${sp.cls}" data-act="pose" id="stageWrap">${charHTML(t, lv, 128, true, ex, false, 160, { rig: true, wear: true, blink: sp.blink })}${sp.clip}</div>
+  <div class="card hcard" id="stageCard"><div class="stage"><div class="cwrap stagewrap ${ex} ${sp.cls}" data-act="pose" id="stageWrap">${charHTML(t, lv, 128, true, ex, false, 160, { rig: true, wear: true, blink: sp.blink, pose: true })}${sp.clip}</div>
     <div class="hinfo"><span class="name">${esc(CH[t].name)}</span>${xpBlock(lv, toNext)}</div></div>
     <div class="scoach" id="coachBox"><div class="say" id="coachSay"><span>${esc(coachLine())}</span></div></div>
     <div class="hacts"><button class="hact" data-act="sub" data-v="me" id="goMe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="ctxt">내 캐릭터 보기</span></button><button class="hact" data-act="coach" id="coachBtn" aria-label="${esc(askTitle())}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span class="ctxt">${chNm().length <= 4 ? esc(askTitle()) : '물어보기'}</span></button></div>
@@ -959,7 +962,7 @@ function vSettings() {
 }
 
 /* ===== 상점 · 부스터·물약 계산기 ===== */
-const itemImg = i => i.img ? `<img src="assets/item_${i.img}.png" alt="">` : i.gear ? gearIcon(i.id) : FLASK;
+const itemImg = i => PX_ON && PXD.shop.includes(i.id) ? pxIcon(i.id) : i.img ? `<img src="assets/item_${i.img}.png" alt="">` : i.gear ? gearIcon(i.id) : FLASK;
 function vShop() {
   if (S.sTab === 'food') return `${subHead('아이템 상점')}<div class="sec"><div style="display:flex;justify-content:flex-end;margin-bottom:8px"><b>${S.points.toLocaleString()}P</b></div>
   <div class="seg"><button data-act="stab" data-v="effect">효과</button><button data-act="stab" data-v="look">장착 아이템</button><button class="on" data-act="stab" data-v="food" id="stabFood">먹고 마시는</button></div>${vEatTab()}</div>`;
@@ -1493,7 +1496,7 @@ const sfxReveal = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .0
 
 /* ===== 진화 연출 플레이어 ===== */
 let P = null;
-function setImg(el, t, lv, boxH) { const c = charImg(t, lv, boxH); el.src = c.src; el.style.width = c.w + 'px'; el.style.height = c.h + 'px'; return c; }
+function setImg(el, t, lv, boxH) { if (pxOn()) return pxSetImg(el, t, lv, boxH); const c = charImg(t, lv, boxH); el.src = c.src; el.style.width = c.w + 'px'; el.style.height = c.h + 'px'; return c; }
 function burst(color) {
   const box = $('evoParts'); box.innerHTML = '';
   for (let i = 0; i < 22; i++) { const a = Math.PI * 2 * i / 22, r = 110 + Math.random() * 70;
@@ -1522,7 +1525,7 @@ function play(ev, { onDone } = {}) {
   P.finish = () => {   // 결과 상태(건너뛰기도 여기로)
     timers.forEach(clearTimeout); timers.length = 0;
     old.style.opacity = 0; lvNum.textContent = `Lv.${ev.to}`;
-    if (P.clip) { $('evoClipImg').src = P.clip.last; nw.style.opacity = 0; }   // v1.34 디자인 클립: 끝 프레임(링·빛 포함) 그대로 둔다
+    if (P.clip) { if (P.clip.px) pxEvoLast($('evoClip'), P.clip); else $('evoClipImg').src = P.clip.last; nw.style.opacity = 0; }   // v1.34 디자인 클립: 끝 프레임(링·빛 포함) 그대로 둔다
     else { nw.className = 'evo-new' + (evolved ? '' : ' glow'); nw.style.opacity = 1; ringStyle(nc); ring.classList.add('show'); }
     $('evoTitle').textContent = ev.to === 99 ? `${name}${CH[t].josa} 최고 레벨에 도달했다!` : evolved ? `${name}${CH[t].josa} 진화했다!` : '레벨 업!';
     $('evoSub').textContent = ev.to === 99 ? '최고 레벨 달성 · 골드 아우라' : TIER_NAME[tr];
@@ -1547,7 +1550,7 @@ function play(ev, { onDone } = {}) {
     const box = $('evoClip'), img = $('evoClipImg'); box.style.cssText = `display:block;width:${clip.w * 2}px;height:${clip.h * 2}px;background:${clip.bg}`; img.removeAttribute('src');
     $('evoTitle').textContent = evolved ? `어? ${name}의 몸이…!` : ev.to === 99 ? `${name}에게서 빛이…!` : '레벨 업!';
     sfxRise();
-    clipPlay(img, clip.src).then(() => { if (P !== me || me.done) return; rollTo(ev.from, ev.to, Math.max(600, clip.ms - 900)); at(clip.ms, () => { if (P === me && !me.done) { sfxReveal(); me.finish(); } }); })
+    (clip.px ? pxEvoPlay(box, clip, () => P === me && !me.done && me.phase === 'run') : clipPlay(img, clip.src)).then(() => { if (P !== me || me.done) return; rollTo(ev.from, ev.to, Math.max(600, clip.ms - 900)); at(clip.ms, () => { if (P === me && !me.done) { sfxReveal(); me.finish(); } }); })
       .catch(e => { console.error(e); if (P !== me || me.done) return; me.clip = null; box.style.display = 'none'; me.finish(); });
     return;
   }

@@ -140,11 +140,13 @@ function pxAlign(cv) {   // 칸 가장자리를 기기 픽셀에 딱 맞춤
   cv.style.translate = ''; const r = cv.getBoundingClientRect(); if (!r.width) return; const k = r.width / cv.offsetWidth || 1, f = v => (Math.round(v * d) / d - v) / k, x = f(r.left + window.scrollX), y = f(r.top + window.scrollY);
   if (Math.abs(x) > .01 || Math.abs(y) > .01) cv.style.translate = `${pxN(x)}px ${pxN(y)}px`;
 }
+/* 레벨업 창(어두운 바탕)에 쓸 내 캐릭터 그림: 앞·지금·다음 단계를 미리 받아 둔다 */
+function pxDarkPre(t, c) { const k = PX_CUTS.indexOf(c); [k - 1, k, k + 1].forEach(i => { if (PX_CUTS[i]) pxImg(pxLvP(t, PX_CUTS[i], true)); }); }
 function pxMount(cv) {
   if (PX_RUN.has(cv)) return;
   const [t, c, e, kind, w] = cv.dataset.px.split('|'), ids = w ? w.split(',') : [], st = { t, c, e, kind, ids, timer: 0, tap: false }; PX_RUN.set(cv, st);
   const g = cv.getContext('2d'); st.g = g;
-  const need = pxNeed(t, c, e, kind, ids).map(pxImg), go = () => { if (!cv.isConnected) return pxDrop(cv); pxAlign(cv); pxStill(st); if (kind !== 'still' && !pxReduce()) pxPlay(cv, st); };
+  const need = pxNeed(t, c, e, kind, ids).map(pxImg), go = () => { if (!cv.isConnected) return pxDrop(cv); if (t === S.type && c === cutOf(S.level)) pxDarkPre(t, c); pxAlign(cv); pxStill(st); if (kind !== 'still' && !pxReduce()) pxPlay(cv, st); };
   if (need.every(x => x.ok)) go(); else { if (need[0].ok) pxStill(st); Promise.all(need.map(x => x.p)).then(go); }
 }
 function pxDrop(cv) { const s = PX_RUN.get(cv); if (s) { clearTimeout(s.timer); PX_RUN.delete(cv); } }
@@ -202,8 +204,8 @@ function pxEvoCanvas(box) { let c = box.querySelector('canvas'); if (!c) { c = d
 async function pxEvoPlay(box, clip, alive) {
   const c = pxEvoCanvas(box), g = c.getContext('2d'), N = PXD.evo.size, im = pxImg(clip.px + '_frames.png'); g.clearRect(0, 0, N, N); pxImg(clip.px + '_last.png');
   const [t, pc] = clip.prev, [, h, ax] = PXD.lv[t][pc], sh = t === 'shadow' ? 1 : 0; let ran = false;   // 장면 그림이 오기 전에도 무대가 비지 않게: 첫 장면과 같은 자리에 진화 전 모습
-  const pre = i => { if (i && !ran && alive()) { g.clearRect(0, 0, N, N); g.drawImage(i, 35 - ax + sh, 58 - h + sh); } }, still = pxImg(pxLvP(t, pc)), dk = pxImg(pxLvP(t, pc, true));
-  if (still.ok) pre(still.img); if (dk.ok) pre(dk.img); else dk.p.then(pre);
+  const pre = i => { if (i && !ran && alive()) { g.clearRect(0, 0, N, N); g.drawImage(i, 35 - ax + sh, 58 - h + sh); } }, dk = pxImg(pxLvP(t, pc, true));   // 어두운 바탕용 그림만(밝은 바탕용을 먼저 보이면 테두리 색이 바뀌어 보인다). pxDarkPre 가 미리 받아 둠
+  if (dk.ok) pre(dk.img); else dk.p.then(pre);
   const img = await im.p; ran = true; if (!img) throw new Error(clip.px); const t0 = performance.now(); let last = -1;
   const f = () => { if (!alive()) return; const i = Math.min(PXD.evo.n - 1, Math.floor((performance.now() - t0) / PXD.evo.ms)); if (i !== last) { last = i; g.clearRect(0, 0, N, N); g.drawImage(img, i * N, 0, N, N, 0, 0, N, N); } if (i < PXD.evo.n - 1) requestAnimationFrame(f); };
   f();

@@ -1651,6 +1651,7 @@ body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padd
 .pl-go.ghost{background:#F4F4F6;color:var(--ink);margin-top:8px}
 .pl-go.ghost.red,.pl-link.red{color:#D93A48}
 .pl-fine{font-size:12px;line-height:1.5;color:#8A8A95;margin:8px 2px 0;text-align:center}.pl-fine span{white-space:nowrap}
+.pl-sep{word-spacing:7px;background:radial-gradient(circle at center,currentColor .55px,transparent 1.05px) center/100% 100% no-repeat}
 .pl-links{display:flex;justify-content:center;gap:4px;margin-top:2px}
 .pl-links button{border:0;background:none;font:inherit;font-size:12px;color:#6B6B76;text-decoration:underline;text-underline-offset:2px;padding:6px 6px}
 .pl-wait{display:flex;flex-direction:column;align-items:center;gap:14px;padding:44px 20px 40px}

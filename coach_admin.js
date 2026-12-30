@@ -143,7 +143,7 @@ function harnessHTML() {
         ${list.map(([k, v]) => { const m = f.media_map[k]; const im = m && m.images ? m.images[0] : m && m.variants ? Object.values(m.variants)[0] : null;
           return `<article class="ca-ans"><div class="ca-row"><span class="ca-lv">${esc(v.group)}</span><b>${esc(v.name)}</b><code>${esc(k)}</code></div>
           <div class="ca-exq">${(v.examples || []).map(x => `<span>${esc(x)}</span>`).join('')}</div><p>${esc(v.answer)}</p>
-          ${(v.variants || []).length ? `<details class="ca-vars"><summary>물은 것에 따라 다른 답 ${v.variants.length}개</summary>${v.variants.map(x => `<p><b>${esc(x.name)}</b><br>${esc(x.answer.replace(/\{ex\|[^}]*\}/g, '이 운동은'))}</p>${x.by_freq ? Object.entries(x.by_freq).map(([fk, t]) => `<p><b>${esc(x.name)} · 먼저 말 걸기 '${esc(FREQ_KO[fk] || fk)}'</b><br>${esc(t)}</p>`).join('') : ''}`).join('')}</details>` : ''}
+          ${(v.variants || []).length ? `<details class="ca-vars"><summary>물은 것에 따라 다른 답 ${v.variants.reduce((n, x) => n + 1 + Object.keys(x.by_freq || {}).length, 0)}개</summary>${v.variants.map(x => `<p><b>${esc(x.name)}</b><br>${esc(x.answer.replace(/\{ex\|[^}]*\}/g, '이 운동은'))}</p>${x.by_freq ? Object.entries(x.by_freq).map(([fk, t]) => `<p><b>${esc(x.name)} · 먼저 말 걸기 '${esc(FREQ_KO[fk] || fk)}'</b><br>${esc(t)}</p>`).join('') : ''}`).join('')}</details>` : ''}
           ${im && okImg(im.path) ? `<figure><img src="${esc(im.path)}" alt="" loading="lazy"><figcaption>${esc(im.caption || '')}</figcaption></figure>` : m && m.type === 'ex_art' ? '<small class="muted">그 운동의 시작·끝 그림 + 요령 한 줄이 붙어요</small>' : ''}</article>`; }).join('')}
         ${local.length ? `<h3 class="ca-sub">안전 안내·잡담(정해 둔 답)</h3>${local.map(([k, v]) => `<article class="ca-ans"><div class="ca-row"><code>${esc(k)}</code></div><p>${esc([].concat(v).join(' '))}</p></article>`).join('')}` : ''}`;
     },
@@ -161,12 +161,19 @@ function harnessHTML() {
     <div class="ca-body" id="caBody">${sec[A.sec]()}</div>`;
 }
 
+/* 휴대폰 메뉴 줄: 밀어 둔 자리는 그대로 두고, 켜진 메뉴가 화면 밖일 때만 가운데로 */
+function sideAt(x) {
+  const s = document.querySelector('.ca-side'), on = s && s.querySelector('a.on'); if (!on || s.scrollWidth <= s.clientWidth) return;
+  s.scrollLeft = x || 0; const a = on.getBoundingClientRect(), b = s.getBoundingClientRect();
+  if (a.left < b.left || a.right > b.right) s.scrollLeft += a.left - b.left - (s.clientWidth - a.width) / 2;
+}
 function draw() {
+  const side0 = document.querySelector('.ca-side'), sideX = side0 ? side0.scrollLeft : 0;
   if (!A.tok) { $('app').innerHTML = loginHTML(); return; }
   const T = [['mood', '마음 건강 알림'], ['report', '코치 신고함'], ['chat', '대화 열람'], ['log', '열람 기록'], ['harness', '코치 하네스'], ['usage', '사용량 계산'], ['ai', '코치 AI 설정']];
   $('app').innerHTML = `<div class="ca"><aside class="ca-side"><b class="ca-logo">니짐내짐<small>코치 관리 · 시험판</small></b>${T.map(([k, l]) => `<a href="#${k}" class="${A.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${l}</a>`).join('')}<button class="ca-out" data-act="logout">나가기</button></aside>
     <main class="ca-main">${A.err ? `<div class="ca-empty err" id="caErr">${esc(A.err)}</div>` : A.tab === 'mood' ? moodHTML() : A.tab === 'report' ? reportHTML() : A.tab === 'chat' ? chatHTML() : A.tab === 'log' ? logHTML() : A.tab === 'usage' ? ucHTML() : A.tab === 'ai' ? aiHTML() : harnessHTML()}</main></div>`;
-  if (A.tab === 'usage') ucAfter();
+  sideAt(sideX);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, v = b.dataset.v;

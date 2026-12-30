@@ -68,7 +68,6 @@ function ucHTML() {
       <ul class="uc-ul"><li>한 사람 하루 AI 호출은 오늘 한도의 ${ucv(V.aiTimes, '배')}이고, 아무리 작아도 ${ucv(V.aiMin, '번')}이에요. 따로 준 한도도 같은 식이에요.</li><li>질문 하나에 AI를 두세 번 부르기도 해서 한도보다 넉넉하게 둬요.</li><li>상한에 걸리면 준비된 답이 나가고 사용량은 안 깎여요.</li></ul>
       <dl class="uc-dl"><div><dt>서비스 전체 하루 AI 호출</dt><dd>${ucv(V.aiAll, '번')}</dd></div><div><dt>한 사람이 하루에 올리는 사진</dt><dd>${ucv(V.photoDay, '장')}</dd></div><div><dt>정해 둔 말로 보내는 반복 부탁</dt><dd>${ucv(V.sayMax, '개')}</dd></div></dl></section></div>`;
 }
-function ucAfter() { const s = document.querySelector('.ca-side'), on = s && s.querySelector('a.on'); if (on && s.scrollWidth > s.clientWidth) s.scrollLeft = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; }   // 휴대폰에서 켜진 메뉴가 보이게
 const ucClamp = n => Math.max(0, Math.min(isN(UC.v.customMax) ? UC.v.customMax : Infinity, Math.floor(n) || 0));
 function ucClick(a, v) {
   if (!/^uc/.test(a)) return false;

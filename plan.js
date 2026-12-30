@@ -71,11 +71,13 @@ function plCta(cur) {
   return { label: PU('change', { name: P.name }), dis: false, note: won != null ? PU('upgradeNote', { name: P.name, x: plX(k), days, won: plWon(won) }) : '' };
 }
 function plOtherSrc(cur) { return cur.plan !== 'free' && ((PAY_CHANNEL === 'web' && cur.source !== 'toss') || (PAY_CHANNEL === 'app' && cur.source === 'toss')); }
+/* 가운뎃점으로 이은 안내 줄. 점은 줄바꿈 자리에서 저절로 사라지는 빈칸 위에 그려서, 줄이 바뀌면 줄 끝·줄 앞에 점이 남지 않는다 */
+const plFine = parts => `<p class="pl-fine">${parts.join(' · ').split(' · ').map(x => x.length < 20 ? `<span>${esc(x)}</span>` : esc(x)).join('<i class="pl-sep"> </i>')}</p>`;
 function plPlansHTML() {
   const cur = PL.info.sub, U = HX.plans.ui, other = plOtherSrc(cur), cta = plCta(cur);
   const foot = PAY_CHANNEL === 'app'
-    ? `<p class="pl-fine">${esc(PU('storeNote', { store: plStoreName() }))} · ${esc(PU('auto'))}</p><div class="pl-links"><button data-act="plRestore">${esc(PU('restore'))}</button><button data-act="plDoc" data-v="terms">${esc(PU('terms'))}</button><button data-act="plDoc" data-v="privacy">${esc(PU('privacy'))}</button></div>`
-    : `<p class="pl-fine">${esc(PU('auto'))} · <span>${esc(PU('payBy_toss'))}</span></p><div class="pl-links"><button data-act="plDoc" data-v="terms">${esc(PU('terms'))}</button><button data-act="plDoc" data-v="privacy">${esc(PU('privacy'))}</button></div>`;
+    ? `${plFine([PU('storeNote', { store: plStoreName() }), PU('auto')])}<div class="pl-links"><button data-act="plRestore">${esc(PU('restore'))}</button><button data-act="plDoc" data-v="terms">${esc(PU('terms'))}</button><button data-act="plDoc" data-v="privacy">${esc(PU('privacy'))}</button></div>`
+    : `${plFine([PU('auto'), PU('payBy_toss')])}<div class="pl-links"><button data-act="plDoc" data-v="terms">${esc(PU('terms'))}</button><button data-act="plDoc" data-v="privacy">${esc(PU('privacy'))}</button></div>`;
   return `<div class="pl-head"><h2 class="pl-h">${esc(U.title)}</h2><p class="pl-sub">${esc(U.sub)}</p><button class="pl-x" data-act="plClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="pl-body"><div class="pl-cards" role="radiogroup">${HX.plans.order.map(k => plCard(k, cur, PL.pick)).join('')}</div>
     <ul class="pl-rules">${U.rules.map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(PAY_CHANNEL === 'app' ? U.refund_store : U.refund_toss)}</li></ul>${cur.plan === 'free' ? `<p class="pl-free">${esc(PU('freeNote'))}</p>` : ''}</div>

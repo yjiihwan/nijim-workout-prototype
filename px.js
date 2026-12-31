@@ -56,15 +56,24 @@ function pxExt(t, c, kind, ids = []) {
 }
 /* 한 칸 = 기기 픽셀 몇 개. mono: Lv.99 칸 크기를 기준으로 낮은 레벨일수록 조금씩만 크게(최대 1.75배) → 낮은 레벨도 잘 보이면서 자라는 게 보인다 */
 const pxFit = (e, bw, bh, d) => Math.floor(Math.min(bw / (2 * Math.max(e[0], e[1]) + 1), bh / e[2]) * d + 1e-6);
+/* 일반 PC 모니터(1배~1.9배 화면): 한 칸을 잘게 나눌 수 없어 레벨마다 칸을 줄이면 Lv.50 이 Lv.1 보다 작아진다 → 첫 화면·내 캐릭터는 모든 레벨을 같은 칸으로 그려 몸이 자란 만큼 그대로 커 보이게 한다. 휴대폰은 해당 없음 */
+const pxPC = () => pxDpr() < 1.95 && window.innerWidth >= 600;
+const pxTall = lv => pxOn() && pxPC() && PX_CUTS.indexOf(cutOf(lv)) >= 9;   // 첫 화면에서 자리를 넓혀 주는 레벨(90·99)
 function pxCell(t, lv, bw, bh, { kind = 'still', ids = [], mono = true, spill = false } = {}) {   // 반환 css px
   const d = pxDpr(), cut = cutOf(lv);
+  if (kind === 'eat' && pxPC()) return Math.max(1, pxFit(pxExt(t, '50', 'eat'), bw, 211, d)) / d;   // PC 먹는 무대도 모든 레벨 같은 칸(가장 큰 Lv.50 장면 기준)
   const one = (c, w = []) => { const e = pxExt(t, c, kind, w); let n = pxFit(e, bw, bh, d);
     if (spill && n < d && e[0] + e[1] + 1 <= bw * 1.5 && e[2] <= bh * 1.3) n = Math.floor(d);   // 작은 칸의 높은 레벨: 잘게 줄이지 않고 칸 밖으로 조금 나오게
+    if (spill && n < 2 && bw >= 90 && pxPC()) n = Math.max(n, pxFit(e, bw * 1.15, bh * 1.15, d));
     return Math.max(1, n); };
   let n = one(cut, ids);
   if (mono) {
     const k = PX_CUTS.indexOf(cut), top = one(kind === 'eat' ? '50' : '99');   // 먹는 무대는 음식·빛 효과가 가장 큰 Lv.50 장면이 기준
     for (let i = 0; i <= k; i++) n = Math.min(n, Math.max(1, Math.round(top * (1 + .75 * (kind === 'eat' ? Math.max(0, 1 - i / 5) : 1 - i / 10)))), one(PX_CUTS[i]));
+  }
+  if (bw >= 60 && PX_CUTS.indexOf(cut) < 5 && pxPC()) {   // PC: 낮은 레벨이 Lv.50 보다 커 보이지 않게
+    const m = pxCell(t, 50, bw, bh, { kind, mono, spill }) * d, [w, h] = PXD.lv[t][cut], [W, H] = PXD.lv[t]['50'];
+    if (m > 1) while (n > 1 && (w * n > W * m * .92 || h * n > H * m * .92)) n--;
   }
   return n / d;
 }
@@ -79,7 +88,9 @@ function pxBody(t, lv, cell, { expr = null, ids = [], kind = 'still', full = fal
 }
 function pxCharHTML(t, lv, boxH, withRing, expr, same, boxW, opts) {
   const ids = opts.wear ? pxWorn(t, lv) : [], kind = opts.rig ? (opts.pose ? 'home' : 'swing') : 'still';
-  const cell = same ? Math.min(...Object.keys(PXD.lv).map(k => pxCell(k, lv, boxH, boxH * .96, { mono: false })))
+  const pc = opts.rig && !same && pxPC(), one = pc ? Math.floor((opts.pose ? 3 : 4) * pxDpr()) / pxDpr() : 0;
+  if (pc) boxH = Math.max(boxH + (opts.pose ? (pxTall(lv) ? 24 : 0) : PX_CUTS.indexOf(cutOf(lv)) >= 8 ? 20 : 0), Math.ceil(pxExt(t, cutOf(lv), 'still', ids)[2] * one) + 2);   // 배경처럼 큰 아이템을 입으면 자리를 그만큼 높인다
+  const cell = pc ? one : same ? Math.min(...Object.keys(PXD.lv).map(k => pxCell(k, lv, boxH, boxH * .96, { mono: false })))
     : opts.pose ? pxCell(t, lv, Math.min(boxW, 150), boxH * .96, { kind: 'home', ids }) : pxCell(t, lv, boxW, boxH * .96, { kind: opts.rig ? 'home' : 'still', ids });
   const w = PXD.lv[t][cutOf(lv)][0] * cell, d = pxDpr(), gold = withRing && lv >= 99 ? w * 1.1 * 0.12 : 0, db = Math.round(boxH * (1 - .964) * d) / d;
   return `<div class="cbox" style="height:${boxH}px${gold ? `;margin-bottom:${Math.round(gold)}px` : ''}">${withRing ? ringHTML({ w }, lv, boxH) : ''}<span style="display:block;position:relative;bottom:${pxN(db)}px">${pxBody(t, lv, cell, { expr, ids, kind })}</span></div>`;
@@ -95,6 +106,12 @@ function pxProfile(p, box) {   // 원형 80px
   return `<span class="pfav pxpf" style="width:${box}px;height:${box}px">${pxBody(p.t, p.lv, cell, { ids, full: true })}</span>`;
 }
 const pxIcon = id => `<img class="gicon pxico" src="${pxFile(`4_shop/grid/${id}.png`)}" width="32" height="32" alt="">`;
+/* 상점 상품 그림: 화면을 다시 그릴 때마다 새 <img> 를 만들면 풀리는 동안 0.1~0.2초 빈다 → 이미 그려진 그림을 그대로 옮겨 붙인다 */
+const PX_SHOP = new Map();
+function pxShopKeep(root) {
+  const used = new Set();
+  root.querySelectorAll('.fitem img, .item img.pxico, .gitem img.pxico').forEach(n => { const k = n.className + n.getAttribute('src'), o = PX_SHOP.get(k); if (used.has(k)) return; used.add(k); if (o && o !== n && o.complete && o.naturalWidth) n.replaceWith(o); else PX_SHOP.set(k, n); });
+}
 const pxFoodCard = id => `<img class="pxcard" src="${pxFile(`4_shop/card/${id}.png`)}" width="40" height="40" alt="">`;
 
 /* ===== 그리기 ===== */
@@ -227,7 +244,7 @@ async function pxEatLoad(t, lv, id) {
 }
 let PX_BUF = null;
 function pxEatFrame(F) {
-  const { C, t } = F, cv = EAT.cv, g = cv.getContext('2d'), d = cv.width / parseFloat(cv.style.width), Wc = cv.width / d, cut = cutOf(C.lv), n = Math.round(pxCell(C.t, C.lv, Wc, 207, { kind: 'eat' }) * d), cx = Math.round(cv.width / 2), by = Math.round((BASE_Y + 2) * d);
+  const { C, t } = F, cv = EAT.cv, g = cv.getContext('2d'), d = cv.width / parseFloat(cv.style.width), Wc = cv.width / d, cut = cutOf(C.lv), n = Math.round(pxCell(C.t, C.lv, Wc, 207, { kind: 'eat' }) * d), cx = Math.round(cv.width / 2), by = Math.max(Math.round((BASE_Y + 2) * d), pxPC() ? pxExt(C.t, '50', 'eat')[2] * n : 0);   // PC 섀도: 빛 효과 윗줄이 안 잘리게 2px 내림
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
   const sh = C.t === 'shadow' ? 1 : 0; let topRow = PXD.lv[C.t][cut][1];
   if (C.key && !F.idle) {

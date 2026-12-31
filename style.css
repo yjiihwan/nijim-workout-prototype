@@ -1838,6 +1838,7 @@ body.wk.sess .endbar .btn{font-size:16px;font-weight:600}
 .pxon .msg .cbox{width:auto;min-width:30px}
 .pxon .cimg{will-change:auto}
 /* 크기를 늘였다 줄이는 효과는 칸이 뭉개져서 위아래 움직임·밝기만 */
+.hcard .stage.pxtall{grid-template-columns:190px 1fr}.hcard .stage.pxtall .cwrap{width:190px}   /* 1배 화면 PC 에서만: 다 자란 몸이 글자 칸을 안 덮게 */
 .pxon .grow,.pxon .pop{animation:pxRise .5s ease-out}
 @keyframes pxRise{0%{opacity:0}100%{opacity:1}}
 .pxon .mechar.hop{animation:pxHop .42s steps(1)}

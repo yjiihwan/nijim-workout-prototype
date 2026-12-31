@@ -2,7 +2,7 @@
 /* v1.12 — v1.11(C안 1/4 고객 앱 기록 흐름 전부) + 결정 33: 아이템 경험치는 한도 없음(운동 경험치만 하루 600·주 1,800).
    경험치·레벨·표정·랭킹 계산은 engine.js 한 곳(CFG·sessionXP·capGain·applyXP·judgeIntensity·exprFor·forecastWeek). 이 파일은 화면만 */
 const KEY = 'nijim_workout_proto_v111';
-const VER = 'v2.80';
+const VER = 'v2.81';
 /* 확정 12종(결정 22~25) — design v13 정본 · 레벨 띠 11컷 · 표정 5종. 12종 모두 처음부터 선택 가능(결정 25) */
 const CH = {
   mungchi:   { name: '뭉치', josa: '가', intro: '느긋하고 솔직한 땀방울 슬라임' },
@@ -493,7 +493,7 @@ function vWorkout() {
   };
   const ex = exprNow(), sp = stagePose(t, lv);   // v2.12: 아이템을 입었으면 포즈 클립 대신 A안 움직임(charanim.js poseMode)
   return `${seg}<div class="sec" style="padding-top:8px">${pend}
-  <div class="card hcard" id="stageCard"><div class="stage"><div class="cwrap stagewrap ${ex} ${sp.cls}" data-act="pose" id="stageWrap">${charHTML(t, lv, 128, true, ex, false, 160, { rig: true, wear: true, blink: sp.blink, pose: true })}${sp.clip}</div>
+  <div class="card hcard" id="stageCard"><div class="stage${pxTall(lv) ? ' pxtall' : ''}"><div class="cwrap stagewrap ${ex} ${sp.cls}" data-act="pose" id="stageWrap">${charHTML(t, lv, 128, true, ex, false, 160, { rig: true, wear: true, blink: sp.blink, pose: true })}${sp.clip}</div>
     <div class="hinfo"><span class="name">${esc(CH[t].name)}</span>${xpBlock(lv, toNext)}</div></div>
     <div class="scoach" id="coachBox"><div class="say" id="coachSay"><span>${esc(coachLine())}</span></div></div>
     <div class="hacts"><button class="hact" data-act="sub" data-v="me" id="goMe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="ctxt">내 캐릭터 보기</span></button><button class="hact" data-act="coach" id="coachBtn" aria-label="${esc(askTitle())}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span class="ctxt">${chNm().length <= 4 ? esc(askTitle()) : '물어보기'}</span></button></div>
@@ -1105,6 +1105,7 @@ function render() {
   const nPhoto = S.records.filter(r => r.photo).length;
   $('view').innerHTML = (SAVE_OK ? '' : `<div class="notice savefail" id="saveFail"><span>지금은 기록 저장이 안 돼요. ${nPhoto ? '오운완 사진을 몇 장 지워 주세요.' : '휴대폰 저장 공간을 비워 주세요.'}</span>${nPhoto && S.sub !== 'settings' ? '<button class="btn sm" data-act="goPhotos">사진 정리</button>' : ''}</div>`)
     + (FLASH ? `<div class="notice flashn ${FLASH.cls}" id="flashNote"><span>${FLASH.cls === 'ok' ? '✓ ' : ''}${esc(FLASH.msg)}</span></div>` : '') + html;
+  pxShopKeep($('view'));
   if (FLASH) FLASH.fresh = false;
   document.body.classList.toggle('wk', S.tab === 'workout');
   /* v1.75: 운동기록 첫 화면에서 한 번이라도 들어간 화면은 하단 메뉴바를 숨기고 아래 끝까지 쓴다 — 나가는 길은 위 뒤로가기 */

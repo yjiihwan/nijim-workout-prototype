@@ -56,24 +56,21 @@ function pxExt(t, c, kind, ids = []) {
 }
 /* 한 칸 = 기기 픽셀 몇 개. mono: Lv.99 칸 크기를 기준으로 낮은 레벨일수록 조금씩만 크게(최대 1.75배) → 낮은 레벨도 잘 보이면서 자라는 게 보인다 */
 const pxFit = (e, bw, bh, d) => Math.floor(Math.min(bw / (2 * Math.max(e[0], e[1]) + 1), bh / e[2]) * d + 1e-6);
-/* 일반 PC 모니터(1배~1.9배 화면): 한 칸을 잘게 나눌 수 없어 레벨마다 칸을 줄이면 Lv.50 이 Lv.1 보다 작아진다 → 첫 화면·내 캐릭터는 모든 레벨을 같은 칸으로 그려 몸이 자란 만큼 그대로 커 보이게 한다. 휴대폰은 해당 없음 */
+/* 일반 PC 모니터(1배~1.9배 화면): 한 칸을 잘게 나눌 수 없어 레벨마다 칸을 줄이면 Lv.50 이 Lv.1 보다 작아진다 → 모든 레벨을 같은 칸으로 그려 몸이 자란 만큼 그대로 커 보이게 한다. 휴대폰은 해당 없음 */
 const pxPC = () => pxDpr() < 1.95 && window.innerWidth >= 600;
 const pxTall = lv => pxOn() && pxPC() && PX_CUTS.indexOf(cutOf(lv)) >= 9;   // 첫 화면에서 자리를 넓혀 주는 레벨(90·99)
+/* PC 의 나머지 자리: 자리마다 한 칸 크기 하나를 12종·모든 레벨에 똑같이 쓴다(아이템을 입어도 같음) → 레벨이 올라 작아지는 곳이 없다. 목록·머리글 42칸까지 1점, 카드 2점, 큰 카드(150·170) 3점. 몸이 커서 모자란 자리는 style.css 의 .pxw 가 넓힌다 */
+const pxUni = box => Math.floor((box <= 42 ? 1 : box < 150 ? 2 : 3) * pxDpr()) / pxDpr();
 function pxCell(t, lv, bw, bh, { kind = 'still', ids = [], mono = true, spill = false } = {}) {   // 반환 css px
   const d = pxDpr(), cut = cutOf(lv);
   if (kind === 'eat' && pxPC()) return Math.max(1, pxFit(pxExt(t, '50', 'eat'), bw, 211, d)) / d;   // PC 먹는 무대도 모든 레벨 같은 칸(가장 큰 Lv.50 장면 기준)
   const one = (c, w = []) => { const e = pxExt(t, c, kind, w); let n = pxFit(e, bw, bh, d);
     if (spill && n < d && e[0] + e[1] + 1 <= bw * 1.5 && e[2] <= bh * 1.3) n = Math.floor(d);   // 작은 칸의 높은 레벨: 잘게 줄이지 않고 칸 밖으로 조금 나오게
-    if (spill && n < 2 && bw >= 90 && pxPC()) n = Math.max(n, pxFit(e, bw * 1.15, bh * 1.15, d));
     return Math.max(1, n); };
   let n = one(cut, ids);
   if (mono) {
     const k = PX_CUTS.indexOf(cut), top = one(kind === 'eat' ? '50' : '99');   // 먹는 무대는 음식·빛 효과가 가장 큰 Lv.50 장면이 기준
     for (let i = 0; i <= k; i++) n = Math.min(n, Math.max(1, Math.round(top * (1 + .75 * (kind === 'eat' ? Math.max(0, 1 - i / 5) : 1 - i / 10)))), one(PX_CUTS[i]));
-  }
-  if (bw >= 60 && PX_CUTS.indexOf(cut) < 5 && pxPC()) {   // PC: 낮은 레벨이 Lv.50 보다 커 보이지 않게
-    const m = pxCell(t, 50, bw, bh, { kind, mono, spill }) * d, [w, h] = PXD.lv[t][cut], [W, H] = PXD.lv[t]['50'];
-    if (m > 1) while (n > 1 && (w * n > W * m * .92 || h * n > H * m * .92)) n--;
   }
   return n / d;
 }
@@ -81,28 +78,32 @@ const pxN = n => +n.toFixed(4);
 
 /* ===== HTML — 그림 자리는 canvas 하나(1칸 = 1px), 아래 재생기가 그린다 ===== */
 const PX_L = 40, PX_T = 61, PX_W = 81, PX_H = 72;   // 넉넉한 판: 가운데 40 · 발바닥 줄 61
-function pxBody(t, lv, cell, { expr = null, ids = [], kind = 'still', full = false } = {}) {
+function pxBody(t, lv, cell, { expr = null, ids = [], kind = 'still', full = false, pc = false } = {}) {
   const c = cutOf(lv), [w, h, a] = PXD.lv[t][c]; let W = w, H = h, ax = a;
   if (full && ids.length) { const e = pxExt(t, c, 'still', ids), m = Math.max(e[0], e[1]); W = 2 * m + 1; H = e[2]; ax = m; }
-  return `<span class="cimg pxi" style="width:${pxN(W * cell)}px;height:${pxN(H * cell)}px"><canvas class="pxc" width="${PX_W}" height="${PX_H}" data-px="${[t, c, expr || '', kind, ids.join(',')].join('|')}" data-cell="${pxN(cell)}" style="left:${pxN((ax - PX_L) * cell)}px;bottom:${pxN(-(PX_H - 1 - PX_T) * cell)}px;width:${pxN(PX_W * cell)}px;height:${pxN(PX_H * cell)}px" aria-hidden="true"></canvas></span>`;
+  return `<span class="cimg pxi${pc ? ' pxw' : ''}" style="width:${pxN(W * cell)}px;height:${pxN(H * cell)}px"><canvas class="pxc" width="${PX_W}" height="${PX_H}" data-px="${[t, c, expr || '', kind, ids.join(',')].join('|')}" data-cell="${pxN(cell)}" style="left:${pxN((ax - PX_L) * cell)}px;bottom:${pxN(-(PX_H - 1 - PX_T) * cell)}px;width:${pxN(PX_W * cell)}px;height:${pxN(PX_H * cell)}px" aria-hidden="true"></canvas></span>`;
 }
 function pxCharHTML(t, lv, boxH, withRing, expr, same, boxW, opts) {
   const ids = opts.wear ? pxWorn(t, lv) : [], kind = opts.rig ? (opts.pose ? 'home' : 'swing') : 'still';
   const pc = opts.rig && !same && pxPC(), one = pc ? Math.floor((opts.pose ? 3 : 4) * pxDpr()) / pxDpr() : 0;
   if (pc) boxH = Math.max(boxH + (opts.pose ? (pxTall(lv) ? 24 : 0) : PX_CUTS.indexOf(cutOf(lv)) >= 8 ? 20 : 0), Math.ceil(pxExt(t, cutOf(lv), 'still', ids)[2] * one) + 2);   // 배경처럼 큰 아이템을 입으면 자리를 그만큼 높인다
-  const cell = pc ? one : same ? Math.min(...Object.keys(PXD.lv).map(k => pxCell(k, lv, boxH, boxH * .96, { mono: false })))
+  const uni = !opts.rig && !same && pxPC() ? pxUni(boxH) : 0;
+  if (uni) boxH = Math.max(boxH, Math.ceil((pxExt(t, cutOf(lv), 'still', ids)[2] * uni + 2) / .964));
+  const cell = pc ? one : uni ? uni : same ? pxPC() ? Math.floor(2.7 * pxDpr()) / pxDpr() : Math.min(...Object.keys(PXD.lv).map(k => pxCell(k, lv, boxH, boxH * .96, { mono: false })))
     : opts.pose ? pxCell(t, lv, Math.min(boxW, 150), boxH * .96, { kind: 'home', ids }) : pxCell(t, lv, boxW, boxH * .96, { kind: opts.rig ? 'home' : 'still', ids });
   const w = PXD.lv[t][cutOf(lv)][0] * cell, d = pxDpr(), gold = withRing && lv >= 99 ? w * 1.1 * 0.12 : 0, db = Math.round(boxH * (1 - .964) * d) / d;
   return `<div class="cbox" style="height:${boxH}px${gold ? `;margin-bottom:${Math.round(gold)}px` : ''}">${withRing ? ringHTML({ w }, lv, boxH) : ''}<span style="display:block;position:relative;bottom:${pxN(db)}px">${pxBody(t, lv, cell, { expr, ids, kind })}</span></div>`;
 }
 function pxCharFit(t, lv, box, expr) {
-  const ids = pxWorn(t, lv); return pxBody(t, lv, pxCell(t, lv, box, box, { ids, spill: box > 32 }), { expr, ids, full: true });
+  const ids = pxWorn(t, lv), pc = pxPC(); return pxBody(t, lv, pc ? pxUni(box) : pxCell(t, lv, box, box, { ids, spill: box > 32 }), { expr, ids, full: true, pc: pc && box > 42 });
 }
 function pxAvatar(t, lv, box, me) {
-  const ids = me ? pxWorn(t, lv) : []; return pxBody(t, lv, pxCell(t, lv, box, box, { ids, mono: false, spill: true }), { ids, full: true });
+  const ids = me ? pxWorn(t, lv) : []; return pxBody(t, lv, pxPC() ? pxUni(box) : pxCell(t, lv, box, box, { ids, mono: false, spill: true }), { ids, full: true });
 }
-function pxProfile(p, box) {   // 원형 80px
-  const ids = p.me ? pxWorn(p.t, p.lv) : [], cell = pxCell(p.t, p.lv, box * .9, box * .86, { ids, mono: false });
+function pxProfile(p, box) {   // 원형 80px. PC 에서 몸이 원보다 커지는 레벨은 원을 그만큼 키운다
+  const ids = p.me ? pxWorn(p.t, p.lv) : [], pc = pxPC(), cell = pc ? pxUni(box) : pxCell(p.t, p.lv, box * .9, box * .86, { ids, mono: false });
+  if (pc) { const e = pxExt(p.t, cutOf(p.lv), 'still', ids), W = ids.length ? 2 * Math.max(e[0], e[1]) + 1 : e[0] + e[1] + 1;
+    box = Math.max(box, Math.ceil(W * cell / .88), Math.ceil(e[2] * cell / .8), ids.some(i => /^(bg|aura)_|^(cape|yogamat|gymbag|dumbbell)$/.test(i)) ? Math.ceil(2 * cell * Math.hypot(W / 2, e[2] / 2 - 1)) + 2 : 0); }   // 배경처럼 네모난 아이템은 모서리까지 원 안에
   return `<span class="pfav pxpf" style="width:${box}px;height:${box}px">${pxBody(p.t, p.lv, cell, { ids, full: true })}</span>`;
 }
 const pxIcon = id => `<img class="gicon pxico" src="${pxFile(`4_shop/grid/${id}.png`)}" width="32" height="32" alt="">`;
@@ -153,7 +154,7 @@ const pxNeed = (t, c, e, kind, ids) => {
 const PX_RUN = new Map();   // canvas → 상태
 function pxAlign(cv) {   // 칸 가장자리를 기기 픽셀에 딱 맞춤
   const d = pxDpr(), home = cv.closest('.ccw.home');
-  if (home) { const k = .375, [t, c, , , w] = cv.dataset.px.split('|'), c0 = +cv.dataset.cell, c1 = pxCell(t, +c, 42, 42, { ids: w ? w.split(',') : [], mono: false, spill: true }) / k; if (Math.abs(c1 - c0) > 1e-3) { const r = c1 / c0; [cv, cv.parentNode].forEach(e => ['left', 'bottom', 'width', 'height'].forEach(p => { if (e.style[p]) e.style[p] = pxN(parseFloat(e.style[p]) * r) + 'px'; })); cv.dataset.cell = c1; } }
+  if (home) { const k = .375, [t, c, , , w] = cv.dataset.px.split('|'), c0 = +cv.dataset.cell, c1 = (pxPC() ? pxUni(42) : pxCell(t, +c, 42, 42, { ids: w ? w.split(',') : [], mono: false, spill: true })) / k; if (Math.abs(c1 - c0) > 1e-3) { const r = c1 / c0; [cv, cv.parentNode].forEach(e => ['left', 'bottom', 'width', 'height'].forEach(p => { if (e.style[p]) e.style[p] = pxN(parseFloat(e.style[p]) * r) + 'px'; })); cv.dataset.cell = c1; } }
   cv.style.translate = ''; const r = cv.getBoundingClientRect(); if (!r.width) return; const k = r.width / cv.offsetWidth || 1, f = v => (Math.round(v * d) / d - v) / k, x = f(r.left + window.scrollX), y = f(r.top + window.scrollY);
   if (Math.abs(x) > .01 || Math.abs(y) > .01) cv.style.translate = `${pxN(x)}px ${pxN(y)}px`;
 }

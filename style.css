@@ -1839,6 +1839,13 @@ body.wk.sess .endbar .btn{font-size:16px;font-weight:600}
 .pxon .cimg{will-change:auto}
 /* 크기를 늘였다 줄이는 효과는 칸이 뭉개져서 위아래 움직임·밝기만 */
 .hcard .stage.pxtall{grid-template-columns:190px 1fr}.hcard .stage.pxtall .cwrap{width:190px}   /* 1배 화면 PC 에서만: 다 자란 몸이 글자 칸을 안 덮게 */
+/* 1배 화면 PC 에서만(.pxw): 한 칸 크기가 정해져 있어 몸이 큰 레벨은 자리가 그만큼 넓어진다. 낮은 레벨 자리는 그대로 */
+.prburst .cwrap:has(.pxw){width:auto;min-width:64px;height:auto;min-height:64px}
+.coach:has(>.cbox>.pxw){grid-template-columns:auto 1fr}.coach .cbox:has(>.pxw){min-width:52px;height:auto;min-height:56px}
+.coachhead:has(>.cbox>.pxw){grid-template-columns:auto 1fr auto}.coachhead .cbox:has(>.pxw){min-width:44px;height:auto;min-height:46px}
+.fdempty .fdemc:has(>.pxw){height:auto;min-height:100px}
+.zero-card .cbox:has(>.pxw){height:auto!important;min-height:110px}
+.inv-char:has(>.pxw){height:auto;min-height:160px}
 .pxon .grow,.pxon .pop{animation:pxRise .5s ease-out}
 @keyframes pxRise{0%{opacity:0}100%{opacity:1}}
 .pxon .mechar.hop{animation:pxHop .42s steps(1)}

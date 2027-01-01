@@ -78,10 +78,10 @@ const pxN = n => +n.toFixed(4);
 
 /* ===== HTML — 그림 자리는 canvas 하나(1칸 = 1px), 아래 재생기가 그린다 ===== */
 const PX_L = 40, PX_T = 61, PX_W = 81, PX_H = 72;   // 넉넉한 판: 가운데 40 · 발바닥 줄 61
-function pxBody(t, lv, cell, { expr = null, ids = [], kind = 'still', full = false, pc = false } = {}) {
-  const c = cutOf(lv), [w, h, a] = PXD.lv[t][c]; let W = w, H = h, ax = a;
-  if (full && ids.length) { const e = pxExt(t, c, 'still', ids), m = Math.max(e[0], e[1]); W = 2 * m + 1; H = e[2]; ax = m; }
-  return `<span class="cimg pxi${pc ? ' pxw' : ''}" style="width:${pxN(W * cell)}px;height:${pxN(H * cell)}px"><canvas class="pxc" width="${PX_W}" height="${PX_H}" data-px="${[t, c, expr || '', kind, ids.join(',')].join('|')}" data-cell="${pxN(cell)}" style="left:${pxN((ax - PX_L) * cell)}px;bottom:${pxN(-(PX_H - 1 - PX_T) * cell)}px;width:${pxN(PX_W * cell)}px;height:${pxN(PX_H * cell)}px" aria-hidden="true"></canvas></span>`;
+const pxBox = (t, c, ids) => { if (!ids.length) return PXD.lv[t][c]; const e = pxExt(t, c, 'still', ids), m = Math.max(e[0], e[1]); return [2 * m + 1, e[2], m]; };   // 그림 자리 [폭, 높이, 몸 가운데] 칸
+function pxBody(t, lv, cell, { expr = null, ids = [], kind = 'still', full = false, pc = false, at = null } = {}) {
+  const c = cutOf(lv), [W, H, ax] = pxBox(t, c, full ? ids : []);
+  return `<span class="cimg pxi${pc ? ' pxw' : ''}" style="${at ? `position:absolute;left:${pxN(at[0])}px;top:${pxN(at[1])}px;` : ''}width:${pxN(W * cell)}px;height:${pxN(H * cell)}px"><canvas class="pxc" width="${PX_W}" height="${PX_H}" data-px="${[t, c, expr || '', kind, ids.join(',')].join('|')}" data-cell="${pxN(cell)}"${at ? ` data-at="${pxN(at[0] + (ax - PX_L) * cell)},${pxN(at[1] + (H - PX_T - 1) * cell)}"` : ''} style="left:${pxN((ax - PX_L) * cell)}px;bottom:${pxN(-(PX_H - 1 - PX_T) * cell)}px;width:${pxN(PX_W * cell)}px;height:${pxN(PX_H * cell)}px" aria-hidden="true"></canvas></span>`;
 }
 function pxCharHTML(t, lv, boxH, withRing, expr, same, boxW, opts) {
   const ids = opts.wear ? pxWorn(t, lv) : [], kind = opts.rig ? (opts.pose ? 'home' : 'swing') : 'still';
@@ -100,10 +100,22 @@ function pxCharFit(t, lv, box, expr) {
 function pxAvatar(t, lv, box, me) {
   const ids = me ? pxWorn(t, lv) : []; return pxBody(t, lv, pxPC() ? pxUni(box) : pxCell(t, lv, box, box, { ids, mono: false, spill: true }), { ids, full: true });
 }
+/* PC 프로필 원: 지름과 그림의 왼쪽·위 자리를 모두 기기 점 정수로 직접 정한다(가운데 맞춤에 맡기면 홀짝이 다를 때 반 점 밀려 잘리거나 어긋난다).
+   지름 = 실제 그림 점(px_hull.js)이 가장자리에서 2점 떨어지는 가장 작은 크기, 80px 이상. 앞 레벨의 원보다 작아지지 않는다 */
+function pxCircle(t, c, ids, n, min) {   // 반환 [지름, 왼쪽, 위] 기기 점
+  const [W, H, ax] = pxBox(t, c, ids), at = ((window.PX_HULL || {}).at || {})[t], pts = [];
+  ['', ...ids].forEach(id => { const P = at && at[c] && PX_HULL.pt[at[c][id]] || [-ax, 0, W - ax, 0, -ax, H, W - ax, H]; for (let i = 0; i < P.length; i += 2) pts.push([(ax + P[i]) * n, (H - P[i + 1]) * n]); });
+  for (let D = min; ; D++) { const x = Math.floor((D - W * n) / 2), y = Math.floor((D - H * n) / 2); if (pts.every(q => Math.hypot(x + q[0] - D / 2, y + q[1] - D / 2) <= D / 2 - 2)) return [D, x, y]; }
+}
 function pxProfile(p, box) {   // 원형 80px. PC 에서 몸이 원보다 커지는 레벨은 원을 그만큼 키운다
-  const ids = p.me ? pxWorn(p.t, p.lv) : [], pc = pxPC(), cell = pc ? pxUni(box) : pxCell(p.t, p.lv, box * .9, box * .86, { ids, mono: false });
-  if (pc) { const e = pxExt(p.t, cutOf(p.lv), 'still', ids), W = ids.length ? 2 * Math.max(e[0], e[1]) + 1 : e[0] + e[1] + 1;
-    box = Math.max(box, Math.ceil(W * cell / .88), Math.ceil(e[2] * cell / .8), ids.some(i => /^(bg|aura)_|^(cape|yogamat|gymbag|dumbbell)$/.test(i)) ? Math.ceil(2 * cell * Math.hypot(W / 2, e[2] / 2 - 1)) + 2 : 0); }   // 배경처럼 네모난 아이템은 모서리까지 원 안에
+  const ids = p.me ? pxWorn(p.t, p.lv) : [];
+  if (pxPC()) {
+    const d = pxDpr(), cell = pxUni(box), n = Math.round(cell * d), k = PX_CUTS.indexOf(cutOf(p.lv)); let R = [Math.round(box * d)];
+    for (let i = 0; i <= k; i++) { const c = PX_CUTS[i]; R = pxCircle(p.t, c, ids.filter(id => pxHasWear(p.t, c, id)), n, R[0]); }
+    const D = pxN(R[0] / d);
+    return `<span class="pfav pxpf pxpc" style="width:${D}px;height:${D}px">${pxBody(p.t, p.lv, cell, { ids, full: true, at: [R[1] / d, R[2] / d] })}</span>`;
+  }
+  const cell = pxCell(p.t, p.lv, box * .9, box * .86, { ids, mono: false });
   return `<span class="pfav pxpf" style="width:${box}px;height:${box}px">${pxBody(p.t, p.lv, cell, { ids, full: true })}</span>`;
 }
 const pxIcon = id => `<img class="gicon pxico" src="${pxFile(`4_shop/grid/${id}.png`)}" width="32" height="32" alt="">`;
@@ -155,8 +167,17 @@ const PX_RUN = new Map();   // canvas → 상태
 function pxAlign(cv) {   // 칸 가장자리를 기기 픽셀에 딱 맞춤
   const d = pxDpr(), home = cv.closest('.ccw.home');
   if (home) { const k = .375, [t, c, , , w] = cv.dataset.px.split('|'), c0 = +cv.dataset.cell, c1 = (pxPC() ? pxUni(42) : pxCell(t, +c, 42, 42, { ids: w ? w.split(',') : [], mono: false, spill: true })) / k; if (Math.abs(c1 - c0) > 1e-3) { const r = c1 / c0; [cv, cv.parentNode].forEach(e => ['left', 'bottom', 'width', 'height'].forEach(p => { if (e.style[p]) e.style[p] = pxN(parseFloat(e.style[p]) * r) + 'px'; })); cv.dataset.cell = c1; } }
+  if (cv.closest('.pxpc')) return pxPut(cv, d);
   cv.style.translate = ''; const r = cv.getBoundingClientRect(); if (!r.width) return; const k = r.width / cv.offsetWidth || 1, f = v => (Math.round(v * d) / d - v) / k, x = f(r.left + window.scrollX), y = f(r.top + window.scrollY);
   if (Math.abs(x) > .01 || Math.abs(y) > .01) cv.style.translate = `${pxN(x)}px ${pxN(y)}px`;
+}
+/* PC 프로필: 판의 왼쪽·위를 기기 점 정수로 직접 놓는다. 브라우저가 자리와 폭을 반올림해도 안 바뀌게, 판은 css px 로도 기기 점으로도 정수인 자리·크기(g 의 배수)에 두고 남는 만큼만 transform 으로 옮긴다 */
+function pxPut(cv, d) {
+  const pf = cv.closest('.pxpc').getBoundingClientRect(), sp = cv.parentNode.getBoundingClientRect(), cell = +cv.dataset.cell, at = cv.dataset.at.split(',').map(Number); if (!pf.width) return;
+  let g = 1; while (g < 20 && Math.abs(g * d - Math.round(g * d)) > 1e-6) g++;
+  const f = (circle, box, off, scroll) => { const to = Math.round((circle + scroll) * d) + Math.round(off * d), base = Math.round(to / d / g) * g; return [base - box - scroll, (to - base * d) / d]; };
+  const [l, x] = f(pf.left, sp.left, at[0], window.scrollX), [t, y] = f(pf.top, sp.top, at[1], window.scrollY);
+  Object.assign(cv.style, { left: l + 'px', top: t + 'px', bottom: 'auto', width: PX_W * g + 'px', height: PX_H * g + 'px', transformOrigin: '0 0', transform: `translate(${x}px,${y}px) scale(${Math.round(cell * d) / d / g})` });
 }
 /* 레벨업 창(어두운 바탕)에 쓸 내 캐릭터 그림: 앞·지금·다음 단계를 미리 받아 둔다 */
 function pxDarkPre(t, c) { const k = PX_CUTS.indexOf(c); [k - 1, k, k + 1].forEach(i => { if (PX_CUTS[i]) pxImg(pxLvP(t, PX_CUTS[i], true)); }); }

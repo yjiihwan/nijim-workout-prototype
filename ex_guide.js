@@ -1,5 +1,5 @@
 'use strict';
-/* v1.28 운동 예시 그림(니짐 그림체 자체 제작 87종, 출처 표기 불필요) + 요령 한 줄. 그림은 assets/ex/t(목록 126px, 그림 252px — v2.51)·z(확대, 시작 _a·끝 _b 두 장).
+/* 운동 예시 그림(v2.85 마네킹 89종 + 옛 그림 2종, 그중 앱 목록은 87종, 자체 제작이라 출처 표기 불필요) + 요령 한 줄. 그림은 assets/ex/t(목록 126px, 그림 252px — v2.51)·z(확대, 시작 _a·끝 _b 두 장).
    그림 없음(회색 아이콘)은 직접 추가한 운동만. 요령은 «어디 운동 + 몸 쓰는 느낌» 한 줄, 쉬운 말만. */
 const EX_TIP = {
   treadmill: '걷거나 뛰는 기계, 손잡이에 기대지 말고 팔을 자연스럽게 흔들어요',
@@ -93,18 +93,31 @@ const EX_TIP = {
 const EX_IMG = new Set(Object.keys(EX_TIP));
 /* 목록 썸네일: 그림 있으면 그림, 없으면(직접 추가) 회색 기본 아이콘. 누르면 확대(data-act=exImg) — 행 전체 누르기(추가)와 분리 */
 const EX_ICON = '<svg viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg>';
-const exPre = new Set();   /* 영상 있는 운동이 목록에 보이면 첫 프레임 그림을 한 번 미리 받아 둠(설명 화면 열 때 바로 보이게) */
-function exThumb(e) {
-  if (!e.custom && EX_VID.has(e.id) && !exPre.has(e.id)) { exPre.add(e.id); const im = new Image(); im.src = `assets/ex/v/${e.id}_poster.jpg?v=${VER}`; }
-  const img = !e.custom && EX_IMG.has(e.id);
-  return `<span class="exth${img ? '' : ' none'}" role="button" aria-label="${esc(e.name)} 그림 크게 보기" data-act="exImg" data-v="${e.id}">${img ? `<img src="assets/ex/t/${e.id}.png?v=${VER}" alt="" loading="lazy" width="126" height="126">` : EX_ICON}</span>`;
+/* 영상 있는 운동의 첫 장면 그림은 «화면에 실제로 보이는 줄»만 미리 받아 둔다(설명 화면 열 때 바로 보이게).
+   목록을 열 때 한꺼번에 받지 않도록 보이는지 지켜보고, 빠르게 넘기는 중인 줄은 건너뜀. 영상 파일은 누를 때만 받음. */
+const exPre = new Set(), exPoster = id => `assets/ex/v/${id}_poster.jpg?v=${VER}`;
+let exIO = null, exWatchSoon = false;
+function exWatch() {
+  exWatchSoon = false;
+  if (typeof IntersectionObserver !== 'function') return;
+  exIO = exIO || new IntersectionObserver(list => list.forEach(({ target: el, isIntersecting: on }) => {
+    clearTimeout(el._exT); if (!on) return;
+    el._exT = setTimeout(() => { exIO.unobserve(el); const id = el.dataset.v; if (!el.isConnected || exPre.has(id)) return; exPre.add(id); new Image().src = exPoster(id); }, 150);
+  }));
+  document.querySelectorAll('.exth[data-vid]').forEach(el => { if (!exPre.has(el.dataset.v) && !el._exOn) { el._exOn = 1; exIO.observe(el); } });
 }
-/* v2.45 움직이는 마네킹 반복 영상(디자인봇 12-21, 720px·소리 없음). 있는 운동만 «시작 → 끝» 두 장 대신 영상 한 칸, 나머지는 그림 그대로.
+function exThumb(e) {
+  const vid = !e.custom && EX_VID.has(e.id);
+  if (vid && !exWatchSoon) { exWatchSoon = true; requestAnimationFrame(exWatch); }
+  const img = !e.custom && EX_IMG.has(e.id);
+  return `<span class="exth${img ? '' : ' none'}" role="button" aria-label="${esc(e.name)} 그림 크게 보기" data-act="exImg" data-v="${e.id}"${vid ? ' data-vid' : ''}>${img ? `<img src="assets/ex/t/${e.id}.png?v=${VER}" alt="" loading="lazy" width="126" height="126">` : EX_ICON}</span>`;
+}
+/* v2.45 움직이는 마네킹 반복 영상(디자인봇, 720px·소리 없음, v2.85부터 레터럴 레이즈 머신·플레이트 로우를 뺀 목록 85개). 있는 운동만 «시작 → 끝» 두 장 대신 영상 한 칸, 나머지는 그림 그대로.
    mp4(H.264, 기기 하드웨어로 풀어 처음 열 때 안 멈춤 — webm(VP9)은 첫 재생에 0.08~0.15초 멈춤 있어 예비로만) · 첫 프레임 그림(poster)을 먼저 깔아 로딩 중 빈칸 없음 · 칸 크기는 미리 1:1로 잡아 영상이 들어와도 안 밀림 · 동작 줄이기면 영상 없이 첫 프레임 그림만. */
-const EX_VID = new Set(['bench', 'squat', 'deadlift', 'glute_kb', 'cable_lateral']);
+const EX_VID = new Set(Object.keys(EX_TIP).filter(id => !['lateral_m', 'plate_row'].includes(id)));   /* 뺀 둘은 마네킹 그림·영상이 아직 합격 전이라 옛 그림 그대로 */
 const exRM = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function exVidHTML(id, e) {
-  const p = `assets/ex/v/${id}`, poster = `${p}_poster.jpg?v=${VER}`;
+  const p = `assets/ex/v/${id}`, poster = exPoster(id);
   if (exRM()) return `<figure class="exvid"><img src="${poster}" alt="${esc(e.name)} 자세" width="720" height="720"><figcaption>시작 자세</figcaption></figure>`;
   return `<figure class="exvid"><video autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto" poster="${poster}" width="720" height="720" aria-label="${esc(e.name)} 동작 반복 영상" style="background-image:url('${poster}')"><source src="${p}.mp4?v=${VER}" type="video/mp4"><source src="${p}.webm?v=${VER}" type="video/webm"></video><figcaption>동작 반복</figcaption></figure>`;
 }

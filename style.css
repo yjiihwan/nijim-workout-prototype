@@ -1080,6 +1080,13 @@ body.deep.hasbar .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 body.deep:has(#cSaveBar) .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 body.deep .rkme{bottom:calc(12px + env(safe-area-inset-bottom))}
 body.deep .csavebar{margin-bottom:calc(-24px - env(safe-area-inset-bottom));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+/* v2.94 캐릭터 고르기 화면: 메뉴바 없음. 시작 버튼은 제자리에 있다가, 화면이 짧아 안 들어올 때만 아래에 붙는다(끝까지 내리면 제자리라 설명을 안 가림) */
+body.choosing .tabbar{display:none}
+body.choosing .app{padding-bottom:env(safe-area-inset-bottom)}
+body.choosing #chooseBtn{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5}
+body.choosing #chooseBtn::before{content:"";position:absolute;z-index:-1;left:-16px;right:-16px;top:-12px;bottom:calc(-14px - env(safe-area-inset-bottom));background:linear-gradient(rgba(244,244,246,0),var(--g1) 12px)}
+body.choosing #chooseBtn~.muted{position:relative;z-index:6}   /* 시연용 안내 글이 버튼 밑 배경에 안 덮이게 */
+body.choosing #chooseBtn::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:var(--rose)}
 
 /* ===== v1.76 오운완 피드(feed.js) — 둘러보기·내 피드·게시물 상세·다른 사람 피드 ===== */
 .fd{padding-top:6px}

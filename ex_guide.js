@@ -1,5 +1,5 @@
 'use strict';
-/* 운동 예시 그림(v2.85 마네킹 89종 + 옛 그림 2종, 모두 앱 목록 91종, 자체 제작이라 출처 표기 불필요) + 요령 한 줄. 그림은 assets/ex/t(목록 126px, 그림 252px — v2.51)·z(확대, 시작 _a·끝 _b 두 장).
+/* 운동 예시 그림(v2.90부터 91종 모두 마네킹, 자체 제작이라 출처 표기 불필요) + 요령 한 줄. 그림은 assets/ex/t(목록 126px, 그림 252px — v2.51)·z(확대, 시작 _a·끝 _b 두 장).
    그림 없음(회색 아이콘)은 직접 추가한 운동만. 요령은 «어디 운동 + 몸 쓰는 느낌» 한 줄, 쉬운 말만. */
 const EX_TIP = {
   treadmill: '걷거나 뛰는 기계, 손잡이에 기대지 말고 팔을 자연스럽게 흔들어요',
@@ -116,9 +116,9 @@ function exThumb(e) {
   const img = !e.custom && EX_IMG.has(e.id);
   return `<span class="exth${img ? '' : ' none'}" role="button" aria-label="${esc(e.name)} 그림 크게 보기" data-act="exImg" data-v="${e.id}"${vid ? ' data-vid' : ''}>${img ? `<img src="assets/ex/t/${e.id}.png?v=${VER}" alt="" loading="lazy" width="126" height="126">` : EX_ICON}</span>`;
 }
-/* v2.45 움직이는 마네킹 반복 영상(디자인봇, 720px·소리 없음, v2.85부터 레터럴 레이즈 머신·플레이트 로우를 뺀 목록 89개). 있는 운동만 «시작 → 끝» 두 장 대신 영상 한 칸, 나머지는 그림 그대로.
+/* v2.45 움직이는 마네킹 반복 영상(디자인봇, 720px·소리 없음, v2.90부터 목록 91종 모두). 있는 운동만 «시작 → 끝» 두 장 대신 영상 한 칸, 나머지는 그림 그대로.
    mp4(H.264, 기기 하드웨어로 풀어 처음 열 때 안 멈춤 — webm(VP9)은 첫 재생에 0.08~0.15초 멈춤 있어 예비로만) · 첫 프레임 그림(poster)을 먼저 깔아 로딩 중 빈칸 없음 · 칸 크기는 미리 1:1로 잡아 영상이 들어와도 안 밀림 · 동작 줄이기면 영상 없이 첫 프레임 그림만. */
-const EX_VID = new Set(Object.keys(EX_TIP).filter(id => !['lateral_m', 'plate_row'].includes(id)));   /* 뺀 둘은 마네킹 그림·영상이 아직 합격 전이라 옛 그림 그대로 */
+const EX_VID = new Set(Object.keys(EX_TIP));
 const exRM = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function exVidHTML(id, e) {
   const p = `assets/ex/v/${id}`, poster = exPoster(id);

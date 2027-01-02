@@ -86,7 +86,8 @@ function fdPosts() {
 }
 const fdCheered = p => !p.mine && !!S.fdCheer[p.id];
 const fdCheerN = p => p.base + (fdCheered(p) ? 1 : 0);
-const fdAvatar = (u, box = 40) => `<span class="fdav" style="width:${box}px;height:${box}px">${u.me ? charAvatar(u.t, u.lv, box - 8, true) : charAvatar(u.t, u.lv, box - 8)}</span>`;
+const fdWide = (u, box) => { if (!pxOn()) return ''; const w = pxBox(u.t, cutOf(u.lv), u.me ? pxWorn(u.t, u.lv) : [])[0] * pxAvCell(u.t, u.lv, box - 8, u.me); return w > box + 18 ? `;margin-right:${Math.ceil((w - box) / 2 - 5)}px` : ''; };   // 이름과의 사이(9px)를 넘는 큰 그림만 이름을 그만큼 옆으로(4px 남김)
+const fdAvatar = (u, box = 40) => `<span class="fdav" style="width:${box}px;height:${box}px${fdWide(u, box)}">${u.me ? charAvatar(u.t, u.lv, box - 8, true) : charAvatar(u.t, u.lv, box - 8)}</span>`;
 const fdSum = p => `<div class="fdsum">${p.parts.length ? `<span class="fdchip"><i>부위</i>${p.parts.slice(0, 3).join('·')}${p.parts.length > 3 ? ` 외 ${p.parts.length - 3}` : ''}</span>` : ''}<span class="fdchip"><i>운동</i>${p.dur}분</span><span class="fdchip xp"><i>경험치</i>+${fmt(p.xp)}</span></div>`;
 function fdCheerRow(p) {
   const n = fdCheerN(p);

@@ -120,7 +120,7 @@ const EQUIP = [
   ['kettlebell', '케틀벨', '프리웨이트'], ['ezbar', 'EZ바', '프리웨이트'], ['pullup_bar', '철봉(풀업 바)', '프리웨이트'], ['dip_bar', '딥스 바', '프리웨이트'],
 ];
 const EQ_NAME = Object.fromEntries(EQUIP.map(e => [e[0], e[1]]));
-/* 운동 사전(레슨 뺀 87종) ↔ 필요한 기구. 배열 = 모두 있어야 함 · 'a|b' = 둘 중 하나 · [] = 기구 없이 가능 · 'out' = 센터 밖 운동 */
+/* 운동 사전(레슨 뺀 91종) ↔ 필요한 기구. 배열 = 모두 있어야 함 · 'a|b' = 둘 중 하나 · [] = 기구 없이 가능 · 'out' = 센터 밖 운동 */
 const EX_EQUIP = {
   treadmill: ['treadmill'], bike_up: ['bike_up'], bike_rec: ['bike_rec'], spin: ['spin'], elliptical: ['elliptical'], rower: ['rower'], stepmill: ['stepmill'], assault: ['assault'], skierg: ['skierg'],
   chest_press: ['m_chest_press'], pec_deck: ['m_pec_deck'], m_shoulder: ['m_shoulder'], lat_pulldown: ['m_lat_pulldown'], seated_row: ['m_seated_row'], leg_press: ['m_leg_press'], leg_ext: ['m_leg_ext'], leg_curl: ['m_leg_curl'],
@@ -129,8 +129,8 @@ const EX_EQUIP = {
   seated_calf: ['m_seated_calf'], bicep_m: ['m_bicep'], cable_curl: ['cable'], tricep_m: ['m_tricep'], torso_rot: ['m_torso'], smith_squat: ['smith'], cable_cross: ['cable'], tricep_pd: ['cable'], face_pull: ['cable'],
   bench: ['barbell', 'bench_press'], squat: ['barbell', 'rack'], deadlift: ['barbell'], ohp: ['barbell'], barbell_row: ['barbell'], hip_thrust: ['barbell', 'bench'], db_press: ['dumbbell', 'bench'], incline_db: ['dumbbell', 'bench'],
   db_row: ['dumbbell'], db_shoulder: ['dumbbell'], db_lunge: ['dumbbell'], db_curl: ['dumbbell'], lateral: ['dumbbell'], kb_swing: ['kettlebell'], rdl: ['barbell'], incline_bench: ['barbell', 'bench', 'rack'], db_fly: ['dumbbell', 'bench'],
-  barbell_curl: ['barbell|ezbar'], hammer_curl: ['dumbbell'], skull: ['ezbar|barbell', 'bench'], oh_ext: ['dumbbell'], front_raise: ['dumbbell'], rear_raise: ['dumbbell'], shrug: ['dumbbell|barbell'], goblet: ['dumbbell|kettlebell'], bulgarian: ['dumbbell', 'bench'],
-  pushup: [], pullup: ['pullup_bar'], dips: ['dip_bar|m_assist'], plank: [], air_squat: [], lunge: [], burpee: [], crunch: [], leg_raise: [], jump_rope: [], band: [], stretch: [], glute_bridge: [], russian_twist: [], mountain: [],
+  barbell_curl: ['barbell|ezbar'], hammer_curl: ['dumbbell'], skull: ['ezbar|barbell', 'bench'], oh_ext: ['dumbbell'], db_kickback: ['dumbbell'], front_raise: ['dumbbell'], rear_raise: ['dumbbell'], shrug: ['dumbbell|barbell'], goblet: ['dumbbell|kettlebell'], bulgarian: ['dumbbell', 'bench'],
+  pushup: [], pullup: ['pullup_bar'], dips: ['dip_bar|m_assist'], plank: [], air_squat: [], lunge: [], burpee: [], crunch: [], leg_raise: [], jump_rope: [], band: [], stretch: [], glute_bridge: [], russian_twist: [], mountain: [], side_plank: [], bird_dog: [], dead_bug: [],
   walk: 'out', run: 'out', cycle: 'out',
 };
 /* v1.52: 센터가 가진 기구는 center_machines.js(엔짐 «기구 찾기»와 같은 모양 — 기구 목록 MACHINES + 센터별 machine_ids·machine_counts)에서 읽는다.

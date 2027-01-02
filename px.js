@@ -97,26 +97,32 @@ function pxCharHTML(t, lv, boxH, withRing, expr, same, boxW, opts) {
 function pxCharFit(t, lv, box, expr) {
   const ids = pxWorn(t, lv), pc = pxPC(); return pxBody(t, lv, pc ? pxUni(box) : pxCell(t, lv, box, box, { ids, spill: box > 32 }), { expr, ids, full: true, pc: pc && box > 42 });
 }
+const pxAvCell = (t, lv, box, me) => pxPC() ? pxUni(box) : pxCell(t, lv, box, box, { ids: me ? pxWorn(t, lv) : [], mono: false, spill: true });
 function pxAvatar(t, lv, box, me) {
-  const ids = me ? pxWorn(t, lv) : []; return pxBody(t, lv, pxPC() ? pxUni(box) : pxCell(t, lv, box, box, { ids, mono: false, spill: true }), { ids, full: true });
+  return pxBody(t, lv, pxAvCell(t, lv, box, me), { ids: me ? pxWorn(t, lv) : [], full: true });
 }
-/* PC 프로필 원: 지름과 그림의 왼쪽·위 자리를 모두 기기 점 정수로 직접 정한다(가운데 맞춤에 맡기면 홀짝이 다를 때 반 점 밀려 잘리거나 어긋난다).
+/* 프로필 원: 지름과 그림의 왼쪽·위 자리를 모두 기기 점 정수로 직접 정한다(가운데 맞춤에 맡기면 홀짝이 다를 때 반 점 밀려 잘리거나 어긋난다).
    지름 = 실제 그림 점(px_hull.js)이 가장자리에서 2점 떨어지는 가장 작은 크기, 80px 이상. 앞 레벨의 원보다 작아지지 않는다 */
-function pxCircle(t, c, ids, n, min) {   // 반환 [지름, 왼쪽, 위] 기기 점
+function pxCircle(t, c, ids, n, min, max = 1e9) {   // 반환 [지름, 왼쪽, 위] 기기 점 · max 를 넘으면 null
   const [W, H, ax] = pxBox(t, c, ids), at = ((window.PX_HULL || {}).at || {})[t], pts = [];
   ['', ...ids].forEach(id => { const P = at && at[c] && PX_HULL.pt[at[c][id]] || [-ax, 0, W - ax, 0, -ax, H, W - ax, H]; for (let i = 0; i < P.length; i += 2) pts.push([(ax + P[i]) * n, (H - P[i + 1]) * n]); });
-  for (let D = min; ; D++) { const x = Math.floor((D - W * n) / 2), y = Math.floor((D - H * n) / 2); if (pts.every(q => Math.hypot(x + q[0] - D / 2, y + q[1] - D / 2) <= D / 2 - 2)) return [D, x, y]; }
+  for (let D = min; D <= max; D++) { const x = Math.floor((D - W * n) / 2), y = Math.floor((D - H * n) / 2); if (pts.every(q => Math.hypot(x + q[0] - D / 2, y + q[1] - D / 2) <= D / 2 - 2)) return [D, x, y]; }
+  return null;
 }
-function pxProfile(p, box) {   // 원형 80px. PC 에서 몸이 원보다 커지는 레벨은 원을 그만큼 키운다
-  const ids = p.me ? pxWorn(p.t, p.lv) : [];
-  if (pxPC()) {
-    const d = pxDpr(), cell = pxUni(box), n = Math.round(cell * d), k = PX_CUTS.indexOf(cutOf(p.lv)); let R = [Math.round(box * d)];
-    for (let i = 0; i <= k; i++) { const c = PX_CUTS[i]; R = pxCircle(p.t, c, ids.filter(id => pxHasWear(p.t, c, id)), n, R[0]); }
-    const D = pxN(R[0] / d);
-    return `<span class="pfav pxpf pxpc" style="width:${D}px;height:${D}px">${pxBody(p.t, p.lv, cell, { ids, full: true, at: [R[1] / d, R[2] / d] })}</span>`;
-  }
-  const cell = pxCell(p.t, p.lv, box * .9, box * .86, { ids, mono: false });
-  return `<span class="pfav pxpf" style="width:${box}px;height:${box}px">${pxBody(p.t, p.lv, cell, { ids, full: true })}</span>`;
+/* 프로필 한 칸 크기: 12종·모든 레벨이 같은 칸(레벨이 올라도 안 작아짐). 넓은 화면은 2px, 휴대폰은 가장 큰 그림까지 원이 144px(좁은 휴대폰은 옆 숫자 세 칸 자리를 뺀 만큼, 360이면 130px) 안에 드는 가장 큰 칸 → 배경을 입으면 한 단계 작은 칸 */
+const PX_MAXD = new Map();
+function pxProfN(ids, box) {   // 기기 점
+  const d = pxDpr(), top = Math.round(pxUni(box) * d), W = window.innerWidth; if (W >= 600) return top;
+  const lim = Math.floor(Math.max(box, Math.min(144, W - 230)) * d), key = [d, lim, ids].join('|'); if (PX_MAXD.has(key)) return PX_MAXD.get(key);
+  const fits = n => Object.keys(PXD.lv).every(t => PX_CUTS.every(c => pxCircle(t, c, ids.filter(id => pxHasWear(t, c, id)), n, PXD.lv[t][c][0] * n, lim)));
+  let n = top; while (n > 1 && !fits(n)) n--;
+  PX_MAXD.set(key, n); return n;
+}
+function pxProfile(p, box) {   // 원형 80px. 몸이 원보다 커지는 레벨은 원을 그만큼 키운다
+  const ids = !p.me ? [] : pxPC() ? pxWorn(p.t, p.lv) : PX_ORDER.filter(id => wearOn().includes(id)), d = pxDpr(), n = pxProfN(ids, box), k = PX_CUTS.indexOf(cutOf(p.lv)); let R = [Math.round(box * d)];
+  for (let i = 0; i <= k; i++) { const c = PX_CUTS[i]; R = pxCircle(p.t, c, ids.filter(id => pxHasWear(p.t, c, id)), n, R[0]); }
+  const D = pxN(R[0] / d);
+  return `<span class="pfav pxpf pxpc" style="width:${D}px;height:${D}px">${pxBody(p.t, p.lv, n / d, { ids: p.me ? pxWorn(p.t, p.lv) : [], full: true, at: [R[1] / d, R[2] / d] })}</span>`;
 }
 const pxIcon = id => `<img class="gicon pxico" src="${pxFile(`4_shop/grid/${id}.png`)}" width="32" height="32" alt="">`;
 /* 상점 상품 그림: 화면을 다시 그릴 때마다 새 <img> 를 만들면 풀리는 동안 0.1~0.2초 빈다 → 이미 그려진 그림을 그대로 옮겨 붙인다 */
@@ -166,12 +172,14 @@ const pxNeed = (t, c, e, kind, ids) => {
 const PX_RUN = new Map();   // canvas → 상태
 function pxAlign(cv) {   // 칸 가장자리를 기기 픽셀에 딱 맞춤
   const d = pxDpr(), home = cv.closest('.ccw.home');
-  if (home) { const k = .375, [t, c, , , w] = cv.dataset.px.split('|'), c0 = +cv.dataset.cell, c1 = (pxPC() ? pxUni(42) : pxCell(t, +c, 42, 42, { ids: w ? w.split(',') : [], mono: false, spill: true })) / k; if (Math.abs(c1 - c0) > 1e-3) { const r = c1 / c0; [cv, cv.parentNode].forEach(e => ['left', 'bottom', 'width', 'height'].forEach(p => { if (e.style[p]) e.style[p] = pxN(parseFloat(e.style[p]) * r) + 'px'; })); cv.dataset.cell = c1; } }
+  if (home) { const k = .375, [t, c, , , w] = cv.dataset.px.split('|'), c0 = +cv.dataset.cell, c1 = (pxPC() ? pxUni(42) : pxCell(t, +c, 42, 42, { ids: w ? w.split(',') : [], mono: false, spill: true })) / k; if (Math.abs(c1 - c0) > 1e-3) { const r = c1 / c0; [cv, cv.parentNode].forEach(e => ['left', 'bottom', 'width', 'height'].forEach(p => { if (e.style[p]) e.style[p] = pxN(parseFloat(e.style[p]) * r) + 'px'; })); cv.dataset.cell = c1; }
+    const e = pxBox(t, c, w ? w.split(',') : []), q = v => Math.max(0, Math.round(v * d)) / d / k, sp = cv.parentNode.style, y = q(e[1] * c1 * k - 52.6), x = q(e[0] * c1 * k / 2 - 28);   // 48px 얼굴 자리보다 큰 그림(배경 입은 Lv.99)은 화면 위로 잘리지 않게 내리고, 이름에 닿지 않게 왼쪽으로
+    sp.translate = x || y ? `${pxN(-x)}px ${pxN(y)}px` : ''; }
   if (cv.closest('.pxpc')) return pxPut(cv, d);
   cv.style.translate = ''; const r = cv.getBoundingClientRect(); if (!r.width) return; const k = r.width / cv.offsetWidth || 1, f = v => (Math.round(v * d) / d - v) / k, x = f(r.left + window.scrollX), y = f(r.top + window.scrollY);
   if (Math.abs(x) > .01 || Math.abs(y) > .01) cv.style.translate = `${pxN(x)}px ${pxN(y)}px`;
 }
-/* PC 프로필: 판의 왼쪽·위를 기기 점 정수로 직접 놓는다. 브라우저가 자리와 폭을 반올림해도 안 바뀌게, 판은 css px 로도 기기 점으로도 정수인 자리·크기(g 의 배수)에 두고 남는 만큼만 transform 으로 옮긴다 */
+/* 프로필: 판의 왼쪽·위를 기기 점 정수로 직접 놓는다. 브라우저가 자리와 폭을 반올림해도 안 바뀌게, 판은 css px 로도 기기 점으로도 정수인 자리·크기(g 의 배수)에 두고 남는 만큼만 transform 으로 옮긴다 */
 function pxPut(cv, d) {
   const pf = cv.closest('.pxpc').getBoundingClientRect(), sp = cv.parentNode.getBoundingClientRect(), cell = +cv.dataset.cell, at = cv.dataset.at.split(',').map(Number); if (!pf.width) return;
   let g = 1; while (g < 20 && Math.abs(g * d - Math.round(g * d)) > 1e-6) g++;

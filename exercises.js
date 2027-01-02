@@ -75,6 +75,7 @@ const EX_DICT = [
   { id: 'hammer_curl', name: '해머 컬', cat: 'free', part: '팔', sub: [], mode: 'wr', xpk: 'weight', w: 8, step: 2, bw: 0.6, al: '해머컬 이두 전완' },
   { id: 'skull', name: '스컬크러셔', cat: 'free', part: '팔', sub: [], mode: 'wr', xpk: 'weight', w: 15, step: 2.5, bw: 0.8, al: '라잉 트라이셉스 익스텐션 삼두 덤벨삼두' },
   { id: 'oh_ext', name: '오버헤드 트라이셉스 익스텐션', cat: 'free', part: '팔', sub: [], mode: 'wr', xpk: 'weight', w: 10, step: 2, bw: 0.6, al: '오버헤드익스텐션 덤벨삼두 삼두 트라이셉스' },
+  { id: 'db_kickback', name: '덤벨 킥백', cat: 'free', part: '팔', sub: [], mode: 'wr', xpk: 'weight', w: 5, step: 1, bw: 0.4, al: '덤벨킥백 트라이셉스킥백 삼두킥백 삼두 트라이셉스' },
   { id: 'front_raise', name: '프론트 레이즈', cat: 'free', part: '어깨', sub: [], mode: 'wr', xpk: 'weight', w: 5, step: 1, bw: 0.4, al: '전면 프론트' },
   { id: 'rear_raise', name: '벤트오버 레터럴레이즈', cat: 'free', part: '어깨', sub: ['등'], mode: 'wr', xpk: 'weight', w: 4, step: 1, bw: 0.4, al: '리어델트 후면 뒷어깨 벤트오버' },
   { id: 'shrug', name: '슈러그', cat: 'free', part: '어깨', sub: ['등'], mode: 'wr', xpk: 'weight', w: 20, step: 2, bw: 2, al: '승모 덤벨슈러그 바벨슈러그' },
@@ -96,6 +97,9 @@ const EX_DICT = [
   { id: 'glute_bridge', name: '글루트 브릿지', cat: 'body', part: '하체', sub: ['코어'], mode: 'r', xpk: 'body', al: '브릿지 힙브릿지 엉덩이', home: 1 },
   { id: 'russian_twist', name: '러시안 트위스트', cat: 'body', part: '코어', sub: [], mode: 'r', xpk: 'body', al: '옆구리 복근 트위스트', home: 1 },
   { id: 'mountain', name: '마운틴 클라이머', cat: 'body', part: '전신', sub: ['코어'], mode: 'r', xpk: 'body', al: '마운틴클라이머 등산', home: 1 },
+  { id: 'side_plank', name: '사이드 플랭크', cat: 'body', part: '코어', sub: [], mode: 't', xpk: 'body', al: '사이드플랭크 옆구리 복근', home: 1 },
+  { id: 'bird_dog', name: '버드독', cat: 'body', part: '코어', sub: ['하체'], mode: 'r', xpk: 'body', al: '버드도그 허리', home: 1 },
+  { id: 'dead_bug', name: '데드버그', cat: 'body', part: '코어', sub: [], mode: 'r', xpk: 'body', al: '데드벅 복근', home: 1 },
   // 수업(레슨) 3 — 선생님 진행 확정 시 자동 생성(직접 고르지 않음)
   { id: 'lesson_pt', name: 'PT 수업', cat: 'lesson', part: '전신', sub: [], mode: 'lesson', xpk: 'lesson' },
   { id: 'lesson_pilates', name: '필라테스 수업', cat: 'lesson', part: '코어', sub: [], mode: 'lesson', xpk: 'lesson' },

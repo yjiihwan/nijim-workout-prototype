@@ -78,10 +78,19 @@ const pxN = n => +n.toFixed(4);
 
 /* ===== HTML — 그림 자리는 canvas 하나(1칸 = 1px), 아래 재생기가 그린다 ===== */
 const PX_L = 40, PX_T = 61, PX_W = 81, PX_H = 72;   // 넉넉한 판: 가운데 40 · 발바닥 줄 61
+/* v2.93 판 폭 = 그 캐릭터가 실제로 쓰는 만큼(몸·표정·움직임·입은 것 중 가장 넓은 쪽의 양옆 같은 칸). 81칸을 다 쓰면 투명한 판이 화면 옆으로 나가 휴대폰 화면이 옆으로 밀린다 */
+function pxHalf(t, c, kind, ids, cell = 1) {   // 몸 가운데에서 판 끝까지 칸 수
+  const L = [pxExt(t, c, 'still', ids)], add = ([w, , a]) => L.push([a, w - 1 - a]);
+  Object.values(PXD.ex[t][c] || {}).forEach(([w, a]) => add([w, 0, a]));
+  if (kind !== 'still') { if (PXD.swing[t][c]) add(PXD.swing[t][c]); if (kind === 'home') add(PXD.pose[t][c]); }
+  const min = Math.min(PX_L, Math.ceil(Math.max(...L.map(e => Math.max(e[0], e[1])))) + 1);   // +1 = 그림이 판 가장자리에 닿으면 끝줄이 흐려져 한 칸 띄운다
+  for (let h = min; h <= Math.min(PX_L, min + 3); h++) { const x = (PX_L - h) * cell; if (Math.abs(x - Math.round(x)) < 1e-6) return h; }   // 줄인 폭이 css px 정수여야 81칸 판과 점 하나까지 똑같이 그려진다
+  return min;
+}
 const pxBox = (t, c, ids) => { if (!ids.length) return PXD.lv[t][c]; const e = pxExt(t, c, 'still', ids), m = Math.max(e[0], e[1]); return [2 * m + 1, e[2], m]; };   // 그림 자리 [폭, 높이, 몸 가운데] 칸
 function pxBody(t, lv, cell, { expr = null, ids = [], kind = 'still', full = false, pc = false, at = null } = {}) {
-  const c = cutOf(lv), [W, H, ax] = pxBox(t, c, full ? ids : []);
-  return `<span class="cimg pxi${pc ? ' pxw' : ''}" style="${at ? `position:absolute;left:${pxN(at[0])}px;top:${pxN(at[1])}px;` : ''}width:${pxN(W * cell)}px;height:${pxN(H * cell)}px"><canvas class="pxc" width="${PX_W}" height="${PX_H}" data-px="${[t, c, expr || '', kind, ids.join(',')].join('|')}" data-cell="${pxN(cell)}"${at ? ` data-at="${pxN(at[0] + (ax - PX_L) * cell)},${pxN(at[1] + (H - PX_T - 1) * cell)}"` : ''} style="left:${pxN((ax - PX_L) * cell)}px;bottom:${pxN(-(PX_H - 1 - PX_T) * cell)}px;width:${pxN(PX_W * cell)}px;height:${pxN(PX_H * cell)}px" aria-hidden="true"></canvas></span>`;
+  const c = cutOf(lv), [W, H, ax] = pxBox(t, c, full ? ids : []), half = pxHalf(t, c, kind, ids, cell), cw = 2 * half + 1;
+  return `<span class="cimg pxi${pc ? ' pxw' : ''}" style="${at ? `position:absolute;left:${pxN(at[0])}px;top:${pxN(at[1])}px;` : ''}width:${pxN(W * cell)}px;height:${pxN(H * cell)}px"><canvas class="pxc" width="${cw}" height="${PX_H}" data-px="${[t, c, expr || '', kind, ids.join(',')].join('|')}" data-cell="${pxN(cell)}"${at ? ` data-at="${pxN(at[0] + (ax - half) * cell)},${pxN(at[1] + (H - PX_T - 1) * cell)}"` : ''} style="left:${pxN((ax - half) * cell)}px;bottom:${pxN(-(PX_H - 1 - PX_T) * cell)}px;width:${pxN(cw * cell)}px;height:${pxN(PX_H * cell)}px" aria-hidden="true"></canvas></span>`;
 }
 function pxCharHTML(t, lv, boxH, withRing, expr, same, boxW, opts) {
   const ids = opts.wear ? pxWorn(t, lv) : [], kind = opts.rig ? (opts.pose ? 'home' : 'swing') : 'still';
@@ -185,14 +194,14 @@ function pxPut(cv, d) {
   let g = 1; while (g < 20 && Math.abs(g * d - Math.round(g * d)) > 1e-6) g++;
   const f = (circle, box, off, scroll) => { const to = Math.round((circle + scroll) * d) + Math.round(off * d), base = Math.round(to / d / g) * g; return [base - box - scroll, (to - base * d) / d]; };
   const [l, x] = f(pf.left, sp.left, at[0], window.scrollX), [t, y] = f(pf.top, sp.top, at[1], window.scrollY);
-  Object.assign(cv.style, { left: l + 'px', top: t + 'px', bottom: 'auto', width: PX_W * g + 'px', height: PX_H * g + 'px', transformOrigin: '0 0', transform: `translate(${x}px,${y}px) scale(${Math.round(cell * d) / d / g})` });
+  Object.assign(cv.style, { left: l + 'px', top: t + 'px', bottom: 'auto', width: cv.width * g + 'px', height: PX_H * g + 'px', transformOrigin: '0 0', transform: `translate(${x}px,${y}px) scale(${Math.round(cell * d) / d / g})` });
 }
 /* 레벨업 창(어두운 바탕)에 쓸 내 캐릭터 그림: 앞·지금·다음 단계를 미리 받아 둔다 */
 function pxDarkPre(t, c) { const k = PX_CUTS.indexOf(c); [k - 1, k, k + 1].forEach(i => { if (PX_CUTS[i]) pxImg(pxLvP(t, PX_CUTS[i], true)); }); }
 function pxMount(cv) {
   if (PX_RUN.has(cv)) return;
   const [t, c, e, kind, w] = cv.dataset.px.split('|'), ids = w ? w.split(',') : [], st = { t, c, e, kind, ids, timer: 0, tap: false }; PX_RUN.set(cv, st);
-  const g = cv.getContext('2d'); st.g = g;
+  const g = cv.getContext('2d'); st.g = g; g.setTransform(1, 0, 0, 1, (cv.width - PX_W) / 2, 0);   // 그리는 자리는 81칸 기준 그대로, 판만 좁다
   if (t === S.type && c === cutOf(S.level)) pxDarkPre(t, c);
   const need = pxNeed(t, c, e, kind, ids).map(pxImg), go = () => { if (!cv.isConnected) return pxDrop(cv); pxAlign(cv); pxStill(st); if (kind !== 'still' && !pxReduce()) pxPlay(cv, st); };
   if (need.every(x => x.ok)) go(); else { if (need[0].ok) pxStill(st); Promise.all(need.map(x => x.p)).then(go); }

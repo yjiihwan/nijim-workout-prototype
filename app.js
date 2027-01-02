@@ -2,7 +2,7 @@
 /* v1.12 — v1.11(C안 1/4 고객 앱 기록 흐름 전부) + 결정 33: 아이템 경험치는 한도 없음(운동 경험치만 하루 600·주 1,800).
    경험치·레벨·표정·랭킹 계산은 engine.js 한 곳(CFG·sessionXP·capGain·applyXP·judgeIntensity·exprFor·forecastWeek). 이 파일은 화면만 */
 const KEY = 'nijim_workout_proto_v111';
-const VER = 'v2.92';
+const VER = 'v2.93';
 /* 확정 12종(결정 22~25) — design v13 정본 · 레벨 띠 11컷 · 표정 5종. 12종 모두 처음부터 선택 가능(결정 25) */
 const CH = {
   mungchi:   { name: '뭉치', josa: '가', intro: '느긋하고 솔직한 땀방울 슬라임' },
@@ -107,7 +107,7 @@ const seedHist = () => {
   return H;
 };
 
-const fresh = () => ({ type:'mungchi', chosen:false, onboarded:false, perm:{ noti:false }, notiAsk:null, msNote:null,
+const fresh = () => ({ type:'mungchi', chosen:false, onboarded:false, perm:{ noti:false }, notiAsk:null, msNote:null, gearHold:false,
   noti:{ entry:true, nudge:true, report:true }, hideTips:false, bodyweight:null,
   level:18, xp:need(18) - 120, exLv:18, exXp:need(18) - 120, points:2450,
   events:[], pending:null, placeholder:false, demo:'none', quitDemo:false,
@@ -141,6 +141,7 @@ function sanitize() {
   /* v2.91: 없앤 처음 설정 화면(알림·사진 안내)에 멈춰 있던 저장본 → 첫 화면으로. 기록을 이미 남긴 사람은 가입일을 그대로 두고 아무것도 새로 묻지 않는다 */
   if (/^onb/.test(S.sub || '')) S.sub = null;
   if (!['due', 'ready', 'asked'].includes(S.notiAsk)) S.notiAsk = null;
+  S.gearHold = S.gearHold === true;
   if (!['due', 'done'].includes(S.msNote)) S.msNote = null;
   if (S.chosen && !S.onboarded) { if (S.session || (Array.isArray(S.records) && S.records.some(r => r && r.id > 1e12))) S.onboarded = true; else obFinish(); setTimeout(save, 0); }
   S.inv = { ...F.inv, ...S.inv }; S.perm = { ...F.perm, ...S.perm }; S.noti = { ...F.noti, ...S.noti };
@@ -440,7 +441,7 @@ const FLASK = '<svg viewBox="0 0 64 64" class="itemsvg"><path d="M25 8h14M27 8v1
 /* ===== C2 온보딩 — 캐릭터 선택 한 화면(v2.91, 형 01-02: 아직 안 써 본 기능을 미리 설명하지 않는다 → 처음 쓸 때 한 번만 묻는다) =====
    S.notiAsk: null(안 물음 — 이 판 전부터 쓰던 회원) → due(방금 시작) → ready(첫 운동 저장) → asked(물어봄)
    S.msNote : null → due(방금 시작) → done(첫 운동을 시작함) */
-function obFinish() { S.onboarded = true; S.joinAt = Date.now(); S.notiAsk = S.perm.noti ? null : 'due'; S.msNote = 'due'; }
+function obFinish() { S.onboarded = true; S.joinAt = Date.now(); S.notiAsk = S.perm.noti ? null : 'due'; S.msNote = 'due'; S.gearHold = true; }
 function vChoose() {
   const pick = S.pick || S.type;
   return `<div class="sec"><div class="h2">같이 운동할 짝꿍을 골라 주세요</div><div class="muted" style="margin-bottom:12px" id="chooseSub"><b style="color:var(--ink)">내가 운동한 만큼 짝꿍도 같이 커요.</b><br>능력치는 모두 같고 생김새·말투만 달라요.</div>
@@ -1264,6 +1265,7 @@ function endSession(auto = false, defer = null) {
   const out = onDay(sessDay(s), () => endSession0(s, auto));
   if (!out) return;
   if (S.notiAsk === 'due') S.notiAsk = 'ready';
+  S.gearHold = false;
   if (!save()) { S = JSON.parse(snap); shClose(); render(); return saveFailSheet(); }   // QA 치3: 저장이 안 됐으면 «저장 완료»·레벨업 연출 없이 운동 화면으로 되돌린다
   S.savedNote = `기록을 저장했어요 · ${out.held ? `${fmt(out.held)} XP는 24시간 뒤에 들어와요` : `+${out.got.toLocaleString()} XP`}`;
   if (defer) return defer(() => afterGain(out.res, {}));
@@ -1466,7 +1468,7 @@ const notiHere = () => S.notiAsk === 'ready' && S.chosen && S.onboarded && S.tab
 function notiDue() {
   if (NOTI_T || !notiHere()) return;
   NOTI_T = setTimeout(() => { NOTI_T = null; if (!notiHere()) return;
-    if (P || S.pending || slOpen() || (S.gearNotes || []).length) return notiDue();
+    if (P || S.pending || slOpen() || gearNotesNow().length) { gearNoteDue(); return notiDue(); }   // 축하 창이 먼저, 닫힌 뒤에 묻는다
     S.notiAsk = 'asked'; S.noti.entry = false; save(); notiSheet(); }, 700);
 }
 const notiSheet = () => sheet(`<div class="h2" id="notiAskT" style="word-break:keep-all">다음에 센터에 오면 ${esc(chJo('이', '가'))} 알려 줄까요?</div>

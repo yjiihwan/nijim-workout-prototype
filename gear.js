@@ -67,8 +67,11 @@ function charmUse() {   // 운동 못 간 주가 생겼을 때 서버가 부를 
 }
 
 /* ----- 알림(실제 앱에서는 푸시) — 끝나기 3일 전 1번 · 사라진 날 1번 · 달성 보상 ----- */
+/* v2.93 막 시작한 회원(S.gearHold)의 달성 축하는 첫 운동을 저장하고 결과를 본 뒤에 띄운다(보상은 바로 지급). 기간 안내(soon·end)는 미루지 않는다 */
+const gearNotesNow = () => (S.gearNotes || []).filter(n => !(S.gearHold && n.t === 'ach'));
+const gearNoteHere = () => gearNotesNow().length && S.chosen && S.onboarded && !$('sheet').classList.contains('on') && !/^#admin/.test(location.hash) && !['result', 'selfie'].includes(S.sub) && !S.session;
 function gearNoteSheet() {
-  ensureGear(); const ns = S.gearNotes.splice(0); if (!ns.length) return; save();
+  ensureGear(); const ns = gearNotesNow(); if (!ns.length) return; S.gearNotes = S.gearNotes.filter(n => !ns.includes(n)); save();
   const row = n => { const g = GEAR_BY[n.id]; if (!g) return '';
     const [h, sub] = n.t === 'end' ? [`${g.name} 유효기간이 끝났어요`, '내 아이템에서 빠졌어요. 다시 쓰려면 상점에서 새로 사 주세요.']
       : n.t === 'soon' ? [`${g.name} 유효기간이 ${n.left}일 남았어요`, `${gearDate(gearAddDays(n.until, -1))}까지 쓸 수 있어요. 더 쓰려면 상점에서 기간을 늘려 주세요.`]
@@ -77,7 +80,7 @@ function gearNoteSheet() {
   const shop = ns.some(n => n.t !== 'ach');
   sheet(`<div id="gearNote">${ns.map(row).join('')}</div><div class="grid2" style="margin-top:14px">${shop ? '<button class="btn ghost" data-act="gearShop" id="gearNoteShop">상점 가기</button>' : '<button class="btn ghost" data-act="myItems" id="gearNoteMine">내 아이템 보기</button>'}<button class="btn" data-act="shClose" id="gearNoteOk">확인</button></div><div class="muted demoonly" style="margin-top:8px">실제 앱에서는 푸시 알림으로도 가요</div>`);
 }
-const gearNoteDue = () => { try { if (S.gearNotes && S.gearNotes.length && S.chosen && S.onboarded && !$('sheet').classList.contains('on') && !/^#admin/.test(location.hash) && !['result', 'selfie'].includes(S.sub) && !S.session) setTimeout(() => { if (!$('sheet').classList.contains('on')) gearNoteSheet(); }, 450); } catch (e) { console.error('[gearNote]', e); } };
+const gearNoteDue = () => { try { if (gearNoteHere()) setTimeout(() => { if (gearNoteHere() && !P) gearNoteSheet(); }, 450); } catch (e) { console.error('[gearNote]', e); } };
 
 /* ===== 화면: 상점 «장착 아이템» 칸 · 내 캐릭터 «내 아이템» 칸 ===== */
 const gearLeftText = id => { const n = gearLeft(id); return n == null ? '' : n <= GEAR_CFG.warnDays ? `<em class="gsoon">${n}일 남음</em>` : `${n}일 남음`; };

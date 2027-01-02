@@ -4,9 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>니짐내짐 운동기록 · 캐릭터 성장 프로토타입</title>
+<meta name="description" content="오늘 한 운동을 적으면 내 캐릭터도 같이 커요. 운동한 날과 무게 기록을 한곳에서 볼 수 있어요.">
+<!-- 공유 미리보기·탭 아이콘(v2.93). og 주소는 전체 주소여야 카톡이 읽는다 → 주소가 바뀌면 https://yjiihwan.github.io/nijim-workout-prototype/ 를 새 주소로 -->
+<meta property="og:title" content="니짐내짐 운동기록">
+<meta property="og:description" content="오늘 한 운동을 적으면 내 캐릭터도 같이 커요. 운동한 날과 무게 기록을 한곳에서 볼 수 있어요.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="니짐내짐">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://yjiihwan.github.io/nijim-workout-prototype/">
+<meta property="og:image" content="https://yjiihwan.github.io/nijim-workout-prototype/assets/share/og_1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="니짐내짐">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="니짐내짐 운동기록">
+<meta name="twitter:description" content="오늘 한 운동을 적으면 내 캐릭터도 같이 커요. 운동한 날과 무게 기록을 한곳에서 볼 수 있어요.">
+<meta name="twitter:image" content="https://yjiihwan.github.io/nijim-workout-prototype/assets/share/og_1200x630.png">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="assets/icons/favicon-16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+<link rel="manifest" href="site.webmanifest">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="style.css?v=2.92">
-<link rel="stylesheet" href="admin.css?v=2.92">
+<link rel="stylesheet" href="style.css?v=2.93">
+<link rel="stylesheet" href="admin.css?v=2.93">
 </head>
 <body>
 <div class="app" id="app">
@@ -47,44 +69,44 @@
   <div class="evo-hint" id="evoHint">화면을 탭하면 건너뛰어요</div>
 </div>
 
-<script src="assets/chars.js?v=2.92"></script>
-<script src="assets/px/px_data.js?v=2.92"></script>
-<script src="assets/px/px_hull.js?v=2.92"></script>
-<script src="px.js?v=2.92"></script>
-<script src="assets/anim/anim.js?v=2.92"></script>
-<script src="assets/anim/wear_track.js?v=2.92"></script>
-<script src="exercises.js?v=2.92"></script>
-<script src="ex_guide.js?v=2.92"></script>
-<script src="engine.js?v=2.92"></script>
-<script src="config_store.js?v=2.92"></script>
-<script src="admin_shop82.js?v=2.92"></script>
-<script src="assets/food/points.js?v=2.92"></script>
-<script src="eat.js?v=2.92"></script>
-<script src="charanim.js?v=2.92"></script>
-<script src="qr.js?v=2.92"></script>
-<script src="center_machines.js?v=2.92"></script>
-<script src="gymreq.js?v=2.92"></script>
-<script src="item_config.js?v=2.92"></script>
-<script src="equip.js?v=2.92"></script>
-<script src="gear.js?v=2.92"></script>
-<script src="coach_ai.js?v=2.92"></script>
-<script src="motion.js?v=2.92"></script>
-<script src="scroll_lock.js?v=2.92"></script>
-<script src="app.js?v=2.92"></script>
-<script src="coach_config.js?v=2.92"></script>
-<script src="use_pct.js?v=2.92"></script>
-<script src="coach_core.js?v=2.92"></script>
-<script src="coach_chat.js?v=2.92"></script>
-<script src="screens2.js?v=2.92"></script>
-<script src="badges.js?v=2.92"></script>
-<script src="coach_info.js?v=2.92"></script>
-<script src="home_coach.js?v=2.92"></script>
-<script src="hc_search.js?v=2.92"></script>
-<script src="plan.js?v=2.92"></script>
-<script src="center_rank.js?v=2.92"></script>
-<script src="ranking.js?v=2.92"></script>
-<script src="share.js?v=2.92"></script>
-<script src="feed.js?v=2.92"></script>
-<script src="admin.js?v=2.92"></script>
+<script src="assets/chars.js?v=2.93"></script>
+<script src="assets/px/px_data.js?v=2.93"></script>
+<script src="assets/px/px_hull.js?v=2.93"></script>
+<script src="px.js?v=2.93"></script>
+<script src="assets/anim/anim.js?v=2.93"></script>
+<script src="assets/anim/wear_track.js?v=2.93"></script>
+<script src="exercises.js?v=2.93"></script>
+<script src="ex_guide.js?v=2.93"></script>
+<script src="engine.js?v=2.93"></script>
+<script src="config_store.js?v=2.93"></script>
+<script src="admin_shop82.js?v=2.93"></script>
+<script src="assets/food/points.js?v=2.93"></script>
+<script src="eat.js?v=2.93"></script>
+<script src="charanim.js?v=2.93"></script>
+<script src="qr.js?v=2.93"></script>
+<script src="center_machines.js?v=2.93"></script>
+<script src="gymreq.js?v=2.93"></script>
+<script src="item_config.js?v=2.93"></script>
+<script src="equip.js?v=2.93"></script>
+<script src="gear.js?v=2.93"></script>
+<script src="coach_ai.js?v=2.93"></script>
+<script src="motion.js?v=2.93"></script>
+<script src="scroll_lock.js?v=2.93"></script>
+<script src="app.js?v=2.93"></script>
+<script src="coach_config.js?v=2.93"></script>
+<script src="use_pct.js?v=2.93"></script>
+<script src="coach_core.js?v=2.93"></script>
+<script src="coach_chat.js?v=2.93"></script>
+<script src="screens2.js?v=2.93"></script>
+<script src="badges.js?v=2.93"></script>
+<script src="coach_info.js?v=2.93"></script>
+<script src="home_coach.js?v=2.93"></script>
+<script src="hc_search.js?v=2.93"></script>
+<script src="plan.js?v=2.93"></script>
+<script src="center_rank.js?v=2.93"></script>
+<script src="ranking.js?v=2.93"></script>
+<script src="share.js?v=2.93"></script>
+<script src="feed.js?v=2.93"></script>
+<script src="admin.js?v=2.93"></script>
 </body>
 </html>

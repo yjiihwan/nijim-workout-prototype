@@ -169,7 +169,7 @@ function ensureGym() {
   /* v1.85(형 11-16): «주로 운동하는 곳»을 미리 저장하는 기능을 없앴다 — 설문·직접 고른 옛 값(헬스장·집·야외)은 한 번 비우고 아래에서 멤버십·기록으로 다시 잡는다. 운동 기록은 그대로 둔다 */
   if (!S.gymV185) { S.gymV185 = 1;
     if (g.kind === 'home' || g.by === 'survey' || g.by === 'pick') Object.assign(g, { kind: null, id: null, name: '', area: '', by: 'auto', setAt: null, moved: null });
-    g.pickAt = null; if (S.sub === 'gym' || S.sub === 'onbGym') S.sub = S.onboarded ? null : 'onbPerm'; }
+    g.pickAt = null; if (S.sub === 'gym') S.sub = null; }
   ['step', 'q', 'manual', 'nv', 'flow'].forEach(k => { delete g[k]; });
   if (g.kind !== 'gym') g.kind = null;
   if (g.kind === 'gym' && (!g.id || typeof g.name !== 'string' || !g.name)) g.kind = null;
@@ -276,8 +276,10 @@ function msSessLine(s) {
   if (isMs(s.place.name)) return `<div class="cbline" id="cbLine" data-ms="noentry"><span>아직 입장 전이에요 · 입장하면 경험치 1.5배</span><button class="linkbtn" data-act="msEnter" id="msEnter">입장하기</button></div>`;
   return '';
 }
+/* 첫 운동 시작 때 한 번 — 장소를 안 묻고 바로 시작한 까닭. 바꾸는 길은 바로 아래 «다른 곳에서 운동해요»가 맡는다(v2.91) */
+const msFirstNote = () => `<div class="cbline" id="msFirstNote"><span>멤버십 센터라 장소를 안 묻고 시작했어요</span></div>`;
 /* 자동으로 고른 장소를 바꾸는 길(아직 아무것도 안 적었을 때만) */
-const msChangeLink = s => (s && s.auto && !s.items.length ? `<button class="linkbtn mschg" data-act="msChange" id="msChange">다른 곳에서 운동해요 ›</button>` : '');
+const msChangeLink = s => (s && s.auto && !s.items.length ? `${s.msNote ? msFirstNote() : ''}<button class="linkbtn mschg" data-act="msChange" id="msChange">다른 곳에서 운동해요 ›</button>` : '');
 /* 장소 화면 — 멤버십이 여러 장이고 오늘 입장 기록이 없을 때: 내 멤버십 센터만 먼저, 한 번 눌러 고른다 */
 function msPlaceTop() {
   ensureGym(); const ms = mships(); if (ms.length < 2 || S.placeAll) return '';
@@ -298,12 +300,6 @@ function msBlock() {
   const pend = pd.length ? `<div class="msbox" id="msPendBox" data-ms="pend"><small>센터에서 직접 결제했다고 알려 주신 곳</small>${pd.map(n => `<div class="msrow"><b>${esc(n)}</b><span class="cbtag wait">멤버십 확인 중</span><button class="linkbtn msundo" data-act="msUndo" data-v="${esc(n)}">잘못 눌렀어요</button></div>`).join('')}<div class="muted">센터가 멤버십을 등록하면 그때부터 여기서 운동할 때 경험치를 1.5배로 받아요</div></div>` : '';
   return own && pend ? `${own}<div class="mssep"></div>${pend}` : own || pend;
 }
-/* 처음 설정 마지막 단계 — 장소 질문을 건너뛴 까닭을 한 줄로 */
-function msOnbNote() {
-  const ms = mships(); if (S.onboarded || !ms.length) return '';
-  return `<div class="card msonb" id="msOnbNote"><b>${esc(ms[0])}${ms.length > 1 ? ` 외 ${ms.length - 1}곳` : ''} 멤버십이 있네요</b><small>운동을 시작하면 멤버십 센터로 바로 기록돼요. 집·야외나 다른 헬스장에서 하는 날은 그때 바꾸면 돼요.</small></div>`;
-}
-
 /* ===== 내 헬스장 자동 판정 =====
    최근 30일 헬스장 기록(집·야외 빼고, 입점·입점 전 모두) 가운데 2번 이상 기록한 곳 중 횟수가 가장 많은 곳. 횟수가 같으면 가장 최근에 기록한 곳.
    v1.85: 손으로 고르는 길이 없어졌다 — 아직 잡힌 곳이 없으면 1번만 기록해도 그곳으로 잡는다(바꿀 때는 그대로 2번 이상). 조건에 맞는 곳이 없으면 지금 값 그대로. */

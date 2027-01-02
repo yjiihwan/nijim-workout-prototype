@@ -2,7 +2,7 @@
 /* v1.12 — v1.11(C안 1/4 고객 앱 기록 흐름 전부) + 결정 33: 아이템 경험치는 한도 없음(운동 경험치만 하루 600·주 1,800).
    경험치·레벨·표정·랭킹 계산은 engine.js 한 곳(CFG·sessionXP·capGain·applyXP·judgeIntensity·exprFor·forecastWeek). 이 파일은 화면만 */
 const KEY = 'nijim_workout_proto_v111';
-const VER = 'v2.90';
+const VER = 'v2.91';
 /* 확정 12종(결정 22~25) — design v13 정본 · 레벨 띠 11컷 · 표정 5종. 12종 모두 처음부터 선택 가능(결정 25) */
 const CH = {
   mungchi:   { name: '뭉치', josa: '가', intro: '느긋하고 솔직한 땀방울 슬라임' },
@@ -107,7 +107,7 @@ const seedHist = () => {
   return H;
 };
 
-const fresh = () => ({ type:'mungchi', chosen:false, onboarded:false, perm:{ noti:false },
+const fresh = () => ({ type:'mungchi', chosen:false, onboarded:false, perm:{ noti:false }, notiAsk:null, msNote:null,
   noti:{ entry:true, nudge:true, report:true }, hideTips:false, bodyweight:null,
   level:18, xp:need(18) - 120, exLv:18, exXp:need(18) - 120, points:2450,
   events:[], pending:null, placeholder:false, demo:'none', quitDemo:false,
@@ -138,6 +138,11 @@ function sanitize() {
   ['records', 'events', 'paidLog', 'nextBoosts', 'timedBoosts'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
   if (S.rkMode !== 'pure') S.rkMode = 'all'; delete S.pureOnly;
   ['hist', 'inv', 'owned', 'equipped', 'perm', 'noti'].forEach(k => { if (!plainObj(S[k])) S[k] = k === 'hist' ? {} : F[k]; });
+  /* v2.91: 없앤 처음 설정 화면(알림·사진 안내)에 멈춰 있던 저장본 → 첫 화면으로. 기록을 이미 남긴 사람은 가입일을 그대로 두고 아무것도 새로 묻지 않는다 */
+  if (/^onb/.test(S.sub || '')) S.sub = null;
+  if (!['due', 'ready', 'asked'].includes(S.notiAsk)) S.notiAsk = null;
+  if (!['due', 'done'].includes(S.msNote)) S.msNote = null;
+  if (S.chosen && !S.onboarded) { if (S.session || (Array.isArray(S.records) && S.records.some(r => r && r.id > 1e12))) S.onboarded = true; else obFinish(); setTimeout(save, 0); }
   S.inv = { ...F.inv, ...S.inv }; S.perm = { ...F.perm, ...S.perm }; S.noti = { ...F.noti, ...S.noti };
   ['coach', 'fr', 'me', 'mood', 'calc', 'cmp', 'rest', 'prFx', 'cx', 'gym', 'gymSim', 'eqReq'].forEach(k => { if (S[k] != null && !plainObj(S[k])) S[k] = null; });
   Object.keys(S.hist).forEach(k => { if (!Array.isArray(S.hist[k]) || !EX[k]) delete S.hist[k]; else S.hist[k] = S.hist[k].filter(h => plainObj(h) && typeof h.date === 'string' && (h.sets == null || Array.isArray(h.sets))); });
@@ -396,7 +401,6 @@ const vMembership = () => vDummy('멤버십', ['실제 앱 멤버십 화면 자�
 const vAll = () => vDummy('전체', ['실제 앱 전체 메뉴 자리 (마이페이지 · 설정 · 고객센터 …)', '실제 앱 전체 콘텐츠 자리']);
 
 /* ===== 공통 조각 ===== */
-const obHead = to => `<div class="subhead"><button data-act="obBack" data-v="${to}" id="backBtn"><i>‹</i>이전</button></div>`;   // v1.75: 처음 설정 2·3단계도 위 뒤로가기로 나간다
 function subHead(title, to = '', label = '운동기록') { return `<div class="subhead"><button data-act="back" data-v="${to}" id="backBtn"><i>‹</i>${label}</button><div class="h2">${title}</div></div>`; }
 const vBadge = k => (k = vk(k)) === 'self' ? '<span class="vb v0">자가 기록</span>' : `<span class="vb ${k}">${VERIFY_LABEL[K2V[k]]}</span>`;
 const sfBadge = on => on ? '<span class="vb selfie">📸 오운완</span>' : '';
@@ -429,33 +433,22 @@ function parseW(raw) {
   return { ok: true, w, snapped: Math.abs(w - v) > 1e-9 };
 }
 const sw = (act, on, id = '') => `<button class="sw ${on ? 'on' : ''}" data-act="${act}" ${id ? `id="${id}"` : ''}></button>`;
-const obProg = n0 => { const tot = 2, n = Math.min(n0, tot);   // v1.85: «주로 어디서 운동하세요?» 질문 없앰 → 누구나 2단계
-  return `<div class="obprog" aria-label="${tot}단계 중 ${n}단계">${Array.from({ length: tot }, (_, i) => `<i class="${i + 1 <= n ? 'on' : ''}"></i>`).join('')}<span>${n}/${tot}</span></div>`; };
 const LOCK = '<svg class="ico" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
-const BELL = '<svg class="ico" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
 const CAM = '<svg class="ico" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.2h6.8L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg>';
 const FLASK = '<svg viewBox="0 0 64 64" class="itemsvg"><path d="M25 8h14M27 8v14L14 46a6 6 0 0 0 5.3 9h25.4A6 6 0 0 0 50 46L37 22V8" fill="none" stroke="#16161C" stroke-width="3" stroke-linejoin="round"/><path d="M19 42h26l3.3 6a3 3 0 0 1-2.6 4.5H18.3A3 3 0 0 1 15.7 48z" fill="#FF0065" opacity=".85"/><circle cx="29" cy="35" r="2.2" fill="#39B4FF"/><circle cx="35" cy="30" r="1.6" fill="#39B4FF"/></svg>';
 
-/* ===== C2 온보딩 — 1/2 캐릭터 선택(C2a) · v1.42: «주 몇 회» 질문 화면 삭제로 2단계 ===== */
+/* ===== C2 온보딩 — 캐릭터 선택 한 화면(v2.91, 형 01-02: 아직 안 써 본 기능을 미리 설명하지 않는다 → 처음 쓸 때 한 번만 묻는다) =====
+   S.notiAsk: null(안 물음 — 이 판 전부터 쓰던 회원) → due(방금 시작) → ready(첫 운동 저장) → asked(물어봄)
+   S.msNote : null → due(방금 시작) → done(첫 운동을 시작함) */
+function obFinish() { S.onboarded = true; S.joinAt = Date.now(); S.notiAsk = S.perm.noti ? null : 'due'; S.msNote = 'due'; }
 function vChoose() {
   const pick = S.pick || S.type;
-  return `<div class="sec">${S.onboarded ? '' : obProg(1)}<div class="h2">같이 운동할 짝꿍을 골라 주세요</div><div class="muted" style="margin-bottom:12px" id="chooseSub"><b style="color:var(--ink)">내가 운동한 만큼 짝꿍도 같이 커요.</b><br>능력치는 모두 같고 생김새·말투만 달라요.</div>
+  return `<div class="sec"><div class="h2">같이 운동할 짝꿍을 골라 주세요</div><div class="muted" style="margin-bottom:12px" id="chooseSub"><b style="color:var(--ink)">내가 운동한 만큼 짝꿍도 같이 커요.</b><br>능력치는 모두 같고 생김새·말투만 달라요.</div>
   <div class="choose" id="chooseGrid">${Object.keys(CH).map(k => `<button class="cc ${pick===k?'on':''}" data-act="pick" data-v="${k}">${charHTML(k, 1, 84, false, null, true)}<b>${CH[k].name}</b></button>`).join('')}</div>
   <div class="card" style="text-align:center"><div class="muted"><b style="color:var(--ink)">${esc(CH[pick].name)}</b><br>${esc(CH[pick].intro)} · 레벨이 오르면 모습이 달라져요</div></div>
   <button class="btn" data-act="choose" id="chooseBtn">${esc(CH[pick].name)}${wa(pick)} 시작하기</button>
   <div class="muted demoonly" style="text-align:center;margin-top:8px">시연용: 고른 뒤에도 레벨·경험치는 예시값(Lv.18)을 유지해요</div></div>`;
 }
-/* 2/2 알림 허용 + 사진은 나만 봄 (v1.44: 위치 허용 줄 삭제 — 위치는 어디서도 안 씀) */
-function vOnbPerm() {
-  const row = (ico, title, desc, k) => `<div class="prow">${ico}<div><b>${title}</b><small>${desc}</small></div><button class="btn sm ${S.perm[k] ? 'ghost' : ''}" data-act="perm" data-v="${k}">${S.perm[k] ? '허용됨' : '허용'}</button></div>`;
-  return `${obHead('choose')}<div class="sec">${obProg(2)}<div class="h2">거의 다 됐어요</div><div class="muted" style="margin-bottom:12px">마지막으로 알림만 정하면 돼요.</div>
-  ${msOnbNote()}
-  <div class="card">${row(BELL, '알림', '센터에 들어가면 캐릭터가 기다린다고 한 번 알려요. 설정에서 언제든 끌 수 있어요', 'noti')}</div>
-  <div class="card privacy" id="photoNote">${LOCK}<div><b>사진 공개는 내가 정해요</b><small>오운완 셀카는 피드 공개를 켠 것만 다른 회원에게 보여요. 꺼 두면 나만 보고, 언제든 바꾸거나 지울 수 있어요. 안 찍어도 기록은 그대로 남아요.</small></div></div>
-  <button class="btn" data-act="obDone" id="obDone">${esc(CH[S.type].name)}${wa(S.type)} 시작하기</button>
-  <div class="muted demoonly" style="text-align:center;margin-top:8px">시연용: 실제 권한 요청 창은 띄우지 않아요</div></div>`;
-}
-
 /* ===== C0 운동기록 탭 메인 ===== */
 /* v1.93 첫 화면 경험치(형 11-17): 착용 아이템 글자 칩은 빼고(그림으로 보임), «Lv.19 → Lv.20» 배지 · 10칸 굵은 막대 · «461 XP 남음» · 진화 아이콘 한 줄 */
 const EVO_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></svg>';
@@ -1079,11 +1072,11 @@ function editNoteHTML(r, ed, items) {
 
 const MAIN = { home:vHome, nearby:vNearby, membership:vMembership, workout:vWorkout, all:vAll };
 const SUB = { session:vSession, place:vPlace, pick:vPick, set:vSet, cardio:vCardio, result:vResult, selfie:vSelfie, rec:vRec, calc:vCalc,
-  onbPerm:vOnbPerm, friends:vFriends, me:vMe, shop:vShop, stats:vStats, settings:vSettings };
+  friends:vFriends, me:vMe, shop:vShop, stats:vStats, settings:vSettings };
 /* v1.40 안전망(QA 치6·치8): 화면 그리기가 실패해도 빈 화면으로 두지 않는다 — ① 운동기록 첫 화면으로 ② 그것도 안 되면 «처음 상태로 시작» 화면 */
 const SESS_SUBS = ['session', 'set', 'cardio', 'pick'];
 function viewHTML() {
-  const v = (S.tab === 'workout' && S.sub && (S.chosen || S.sub.startsWith('onb'))) ? (SUB[S.sub] || vWorkout) : (MAIN[S.tab] || vHome);
+  const v = (S.tab === 'workout' && S.sub && S.chosen) ? (SUB[S.sub] || vWorkout) : (MAIN[S.tab] || vHome);
   return S.session && S.tab === 'workout' && SESS_SUBS.includes(S.sub) ? onDay(sessDay(S.session), v) : v();
 }
 function vBroken() {
@@ -1110,9 +1103,9 @@ function render() {
   document.body.classList.toggle('wk', S.tab === 'workout');
   /* v1.75: 운동기록 첫 화면에서 한 번이라도 들어간 화면은 하단 메뉴바를 숨기고 아래 끝까지 쓴다 — 나가는 길은 위 뒤로가기 */
   /* v1.88: 오운완 피드(둘러보기·내 피드)도 메뉴바 없이 — 나가는 길은 맨 위 «내 운동» */
-  document.body.classList.toggle('deep', !!((S.tab === 'workout' && S.sub && (S.chosen || S.sub.startsWith('onb')) && SUB[S.sub]) || (S.tab === 'workout' && !S.sub && S.wseg === 'feed' && !!document.querySelector('#view .wseg')) || (S.tab === 'all' && S.allSub)));
+  document.body.classList.toggle('deep', !!((S.tab === 'workout' && S.sub && S.chosen && SUB[S.sub]) || (S.tab === 'workout' && !S.sub && S.wseg === 'feed' && !!document.querySelector('#view .wseg')) || (S.tab === 'all' && S.allSub)));
   document.body.classList.toggle('hasbar', !!$('endBar')); document.body.classList.toggle('sess', !!$('endBar'));   // sess = 운동 중 화면(글자 단계 v2.57)
-  eatMount(); animMount(); missDue(); gearNoteDue();
+  eatMount(); animMount(); missDue(); gearNoteDue(); notiDue();
   if (typeof ccMount === 'function') ccMount();   // v2.16 짝꿍 대화창: 캐릭터 움직임·덮개 규칙·입력칸 연결
   if (typeof aiFits === 'function' && $('coachSay') && !aiFits($('coachSay').textContent)) $('coachSay').firstElementChild.textContent = coachLineBase();   // v1.78: 좁은 화면에서 AI 문구가 두 줄을 넘으면 기존 문구
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
@@ -1137,6 +1130,7 @@ function startSession() {
 function openSession(place, verify, extra) {
   const now = Date.now();
   S.session = { id: now, startedAt: now, lastAt: now, place, verify, items: [], selfie: null, photo: null, prCount: 0, times: {}, ...(extra || {}) };
+  if (S.msNote === 'due') { S.msNote = 'done'; if (S.session.auto && S.sub !== 'place') S.session.msNote = true; }   // 멤버십 안내는 첫 운동 시작 때 한 번. 장소 화면에서 직접 고른 사람은 거기서 이미 봤다
   S.demo = 'none'; S.holdDemo = false; S.q = ''; S.part = 'all';
   go('workout', 'session');
 }
@@ -1269,6 +1263,7 @@ function endSession(auto = false, defer = null) {
   const snap = JSON.stringify(S);
   const out = onDay(sessDay(s), () => endSession0(s, auto));
   if (!out) return;
+  if (S.notiAsk === 'due') S.notiAsk = 'ready';
   if (!save()) { S = JSON.parse(snap); shClose(); render(); return saveFailSheet(); }   // QA 치3: 저장이 안 됐으면 «저장 완료»·레벨업 연출 없이 운동 화면으로 되돌린다
   S.savedNote = `기록을 저장했어요 · ${out.held ? `${fmt(out.held)} XP는 24시간 뒤에 들어와요` : `+${out.got.toLocaleString()} XP`}`;
   if (defer) return defer(() => afterGain(out.res, {}));
@@ -1464,6 +1459,21 @@ function missDue() {
   } catch (e) { console.error('[miss]', e); }
 }
 
+/* ===== 알림 묻기 v2.91 — 첫 운동을 저장하고 결과 화면을 나온 뒤 운동기록 첫 화면에서 한 번만.
+   다른 창(레벨업·셀카·피드·용품 알림·공유 등)이 떠 있거나 줄 서 있으면 그게 끝난 뒤에 띄운다. 창을 띄우는 순간 «물어봄»으로 적어 두어, 답 없이 닫아도 다시 안 묻는다(알림은 꺼진 채, 설정에서 켠다) */
+let NOTI_T = null;
+const notiHere = () => S.notiAsk === 'ready' && S.chosen && S.onboarded && S.tab === 'workout' && !S.sub && S.wseg === 'mine' && !S.session && !/^#admin/.test(location.hash);
+function notiDue() {
+  if (NOTI_T || !notiHere()) return;
+  NOTI_T = setTimeout(() => { NOTI_T = null; if (!notiHere()) return;
+    if (P || S.pending || slOpen() || (S.gearNotes || []).length) return notiDue();
+    S.notiAsk = 'asked'; S.noti.entry = false; save(); notiSheet(); }, 700);
+}
+const notiSheet = () => sheet(`<div class="h2" id="notiAskT" style="word-break:keep-all">다음에 센터에 오면 ${esc(chJo('이', '가'))} 알려 줄까요?</div>
+    <div class="muted" style="line-height:1.6;word-break:keep-all">센터에 들어갈 때 한 번만 알려요.<br>설정에서 언제든 켜고 끌 수 있어요.</div>
+    <div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="notiLater" id="notiLater">나중에</button><button class="btn" data-act="notiYes" id="notiYes">허용</button></div>
+    <div class="muted demoonly" style="margin-top:8px">시연용: 실제 권한 요청 창은 띄우지 않아요</div>`);
+
 /* ===== 효과형 아이템 사용 — 계산기와 같은 함수로 효과 미리 보여 주기(결정 33: 아이템 경험치는 한도 없음) ===== */
 function useItem(id) {
   const it = ITEMS.find(i => i.id === id), L = ledger();
@@ -1607,6 +1617,7 @@ document.addEventListener('click', e => {
   if (a === 'delRecOk') return deleteRec(+id);
   if (a === 'editSave') return editSave();
   if (a === 'back') { S.editRec = null; return go('workout', v || null); }
+  if (a === 'notiYes' || a === 'notiLater') { const on = a === 'notiYes'; S.perm.noti = S.noti.entry = on; save(); shClose(); return toast(on ? `센터에 오면 ${chJo('이', '가')} 알려 줄게요` : '설정에서 언제든 켤 수 있어요'); }
   if (a === 'start') return startSession();
   if (a === 'place') { S.placeOpen = null; return pickPlace(v); }
   if (a === 'placeLinked') { S.placeOpen = S.placeOpen === v ? null : v; save(); return render(); }
@@ -1695,12 +1706,8 @@ document.addEventListener('click', e => {
   else if (a === 'wseg') { S.wseg = v; if (v === 'feed') S.feedTab = 'browse'; }   // v1.76: 피드는 늘 «둘러보기»부터
   else if (a === 'pick') S.pick = v;
   else if (a === 'choose') { S.type = S.pick || S.type; S.chosen = true; S.pick = null;
-    if (!S.onboarded) { ensureGym(); return go('workout', 'onbPerm'); }
+    if (!S.onboarded) { ensureGym(); obFinish(); toast(`${CH[S.type].name}${wa(S.type)} 운동 시작!`); return go('workout'); }
     S.sub = null; toast(`${CH[S.type].name}${wa(S.type)} 운동 시작!`); }
-  else if (a === 'perm') { S.perm[v] = !S.perm[v]; }
-  else if (a === 'obBack') {
-    S.chosen = false; return go('workout'); }
-  else if (a === 'obDone') { S.onboarded = true; S.joinAt = Date.now(); toast(`${CH[S.type].name}${wa(S.type)} 운동 시작!`); return go('workout'); }
   else if (a === 'saveWorkout') return endAsk();
   else if (a === 'coach') return toast('코칭 대화(C9)는 프로토타입 범위 밖 · 월 20회');
   else if (a === 'invite') return toast('친구 초대(C15b)는 프로토타입 범위 밖');
@@ -1727,7 +1734,7 @@ document.addEventListener('click', e => {
   else if (a === 'equip') { if (GEAR_BY[id]) gearToggle(id); else S.equipped[id] = !S.equipped[id]; }
   else if (a === 'wear') { gearToggle(id); }
   else if (a === 'gslot' || a === 'eqSlot' || a === 'gearShop' || a === 'gearLock' || a === 'gearDay' || a === 'gearDemo') { if (gearAct(a, v, id) === 'done') return; }
-  else if (a === 'noti') S.noti[v] = !S.noti[v];
+  else if (a === 'noti') { S.noti[v] = !S.noti[v]; if (v === 'entry') { if (S.noti.entry) S.perm.noti = true; if (S.notiAsk) S.notiAsk = 'asked'; } }   // 설정에서 직접 정한 사람에게는 다시 안 묻는다
   else if (a === 'hideTips') S.hideTips = !S.hideTips;
   else if (a === 'bw') S.bodyweight = S.bodyweight ? (S.bodyweight + dd < 30 ? null : Math.min(200, S.bodyweight + dd)) : 70;
   else if (a === 'entryDemo') S.entryDemo = !S.entryDemo;

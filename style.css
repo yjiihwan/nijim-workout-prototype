@@ -231,9 +231,6 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--g2)
 .ico{width:22px;height:22px;flex:none;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ico.sm{width:14px;height:14px;vertical-align:-2px;stroke:var(--g5)}
 /* 온보딩 */
-.obprog{display:flex;align-items:center;gap:4px;margin:0 0 10px}
-.obprog i{flex:1;height:4px;border-radius:2px;background:var(--g2)}.obprog i.on{background:var(--rose)}
-.obprog span{font-size:12px;color:var(--g5);margin-left:6px;font-weight:600}
 .opts{padding:4px 16px}
 .opt{display:grid;grid-template-columns:auto 1fr 22px;gap:10px;align-items:center;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--g1)}
 .opt:last-child{border-bottom:0}
@@ -247,8 +244,6 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--g2)
 .prow .btn.sm{flex:none}
 .prow .plus{flex:none;width:28px;height:28px;border-radius:50%;background:var(--g1);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink)}
 .prow .cnt{flex:none;font-size:13px;font-weight:700;color:var(--g5)}
-.privacy{display:flex;gap:12px;align-items:flex-start}
-.privacy b{display:block;font-size:15px}.privacy small{display:block;color:var(--g5);font-size:13px;margin-top:3px;line-height:1.45;word-break:keep-all}
 /* 검증 배지 (VERIFICATION §5) */
 .vb{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#E3F4FF;color:#1E90E0;vertical-align:1px;white-space:nowrap}
 .vb.selfie{background:#FFE3EE;color:var(--rose)}.vb.lesson{background:#FFF3DC;color:#A86B00}.vb.v0{background:var(--g1);color:var(--g5)}
@@ -564,7 +559,7 @@ body.wk .honest svg{flex:none;width:18px;height:18px;margin-top:2px;fill:none;st
 body.wk .honest.end{display:block;background:none;padding:0;color:#3F3F48;font-weight:500;margin:16px 2px 0;text-align:center}
 :where(.wk) .muted{font-size:14px;line-height:1.45}
 body.wk .autoend{font-size:14px;line-height:1.45}
-:where(.wk) :is(.prow,.ex,.rec,.lightrow,.replink,.coachhead,.tile,.entry,.pk,.selfiecta,.opt,.ritem,.privacy,.donec) small{font-size:14px;line-height:1.4}
+:where(.wk) :is(.prow,.ex,.rec,.lightrow,.replink,.coachhead,.tile,.entry,.pk,.selfiecta,.opt,.ritem,.donec) small{font-size:14px;line-height:1.4}
 :where(.wk) .h3{font-size:14px}
 body.wk .setrow span:first-child{font-size:14px}
 body.wk .minreps{font-size:13px}
@@ -892,7 +887,6 @@ button.gydid{font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .mssep{height:1px;background:var(--g1);margin:12px 0}
 .cbtag.wait{background:var(--g1);color:var(--g5)}
 .mschg{display:block;margin:10px 0 0;padding:4px 0;color:var(--g5);font-weight:600;text-align:left}
-.msonb{display:flex;flex-direction:column;gap:4px}.msonb b{font-size:15px;line-height:1.4;word-break:keep-all}.msonb small{font-size:14px;line-height:1.45;color:var(--g5);word-break:keep-all}
 #msPlace #placeNote{margin-top:10px}
 /* v1.61 «회원권이 있으세요?» 질문 · 직접 결제했다고 알려준 센터 */
 .msask .btn{margin-top:8px}.msask .gysub{margin-bottom:8px}
